@@ -5,6 +5,7 @@ import { useParams } from "next/navigation"
 import NextImage from "next/image"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { Checkbox } from "@/components/ui/checkbox"
 import { cn } from "@/lib/utils"
 // @ts-ignore
 import { CldUploadButton, type CldUploadWidgetResults, type CldErrorEvent } from "next-cloudinary"
@@ -21,13 +22,14 @@ import {
   List,
   Pencil,
   FolderInput,
+  X,
 } from "lucide-react"
 import { MediaImageEditor } from "@/components/MediaGallery/media-image-editor"
 import {
   MediaFolderBreadcrumbs,
   MediaFolderTree,
 } from "@/components/MediaGallery/media-folder-tree"
-import { MediaMoveDialog } from "@/components/MediaGallery/media-move-dialog"
+import { MediaMoveDialog, type MediaMoveResult } from "@/components/MediaGallery/media-move-dialog"
 import type { Media } from "@/types/media-gallery"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
@@ -108,45 +110,105 @@ export function MediaGalleryClient({ onSelect }: MediaGalleryClientProps) {
   const [itemToDelete, setItemToDelete] = useState<Media | null>(null)
   const [editingItem, setEditingItem] = useState<Media | null>(null)
   const [editorOpen, setEditorOpen] = useState(false)
-  const [moveItem, setMoveItem] = useState<Media | null>(null)
+  const [moveItems, setMoveItems] = useState<Media[]>([])
   const [moveOpen, setMoveOpen] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
 
   const filtersActive = hasActiveFilters(filters)
+
+  const selectedMedia = useMemo(
+    () => filteredItems.filter((item) => item.public_id && selectedIds.has(item.public_id)),
+    [filteredItems, selectedIds],
+  )
+
+  const allFilteredSelected =
+    filteredItems.length > 0 &&
+    filteredItems.every((item) => item.public_id && selectedIds.has(item.public_id))
+
+  const toggleSelect = (publicId: string | undefined) => {
+    if (!publicId) return
+    setSelectedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(publicId)) next.delete(publicId)
+      else next.add(publicId)
+      return next
+    })
+  }
+
+  const toggleSelectAllFiltered = () => {
+    if (allFilteredSelected) {
+      setSelectedIds((prev) => {
+        const next = new Set(prev)
+        for (const item of filteredItems) {
+          if (item.public_id) next.delete(item.public_id)
+        }
+        return next
+      })
+    } else {
+      setSelectedIds((prev) => {
+        const next = new Set(prev)
+        for (const item of filteredItems) {
+          if (item.public_id) next.add(item.public_id)
+        }
+        return next
+      })
+    }
+  }
+
+  const clearSelection = () => setSelectedIds(new Set())
 
   const handleEditClick = (item: Media) => {
     setEditingItem(item)
     setEditorOpen(true)
   }
 
+  const withFolder = (item: Media): Media => ({
+    ...item,
+    folder: item.folder || (item.public_id ? getFolderFromPublicId(item.public_id) : undefined),
+  })
+
   const handleMoveClick = (item: Media) => {
-    setMoveItem({
-      ...item,
-      folder: item.folder || (item.public_id ? getFolderFromPublicId(item.public_id) : undefined),
-    })
+    setMoveItems([withFolder(item)])
     setMoveOpen(true)
   }
 
-  const handleMoved = (result: { public_id: string; url: string; folder: string }) => {
-    if (!moveItem?.public_id) {
+  const handleBulkMoveClick = () => {
+    if (selectedMedia.length === 0) return
+    setMoveItems(selectedMedia.map(withFolder))
+    setMoveOpen(true)
+  }
+
+  const handleMoved = (results: MediaMoveResult[]) => {
+    if (results.length === 0) {
       refetch()
       return
     }
-    const oldId = moveItem.public_id
+    const byFrom = new Map(results.map((r) => [r.from_public_id, r]))
     setMedia((prev) =>
-      prev.map((m) =>
-        m.public_id === oldId
-          ? {
-              ...m,
-              public_id: result.public_id,
-              id: result.public_id,
-              url: result.url,
-              folder: result.folder,
-              name: result.public_id.split("/").pop() || m.name,
-            }
-          : m,
-      ),
+      prev.map((m) => {
+        if (!m.public_id) return m
+        const result = byFrom.get(m.public_id)
+        if (!result) return m
+        return {
+          ...m,
+          public_id: result.public_id,
+          id: result.public_id,
+          url: result.url,
+          folder: result.folder,
+          name: result.public_id.split("/").pop() || m.name,
+        }
+      }),
     )
-    setMoveItem(null)
+    setSelectedIds((prev) => {
+      const next = new Set(prev)
+      for (const r of results) {
+        next.delete(r.from_public_id)
+        next.delete(r.public_id)
+      }
+      return next
+    })
+    setMoveItems([])
+    refetchFolders()
   }
 
   const handleEditorComplete = (result: { url: string; public_id?: string }) => {
@@ -338,47 +400,67 @@ export function MediaGalleryClient({ onSelect }: MediaGalleryClientProps) {
 
   const GridView = () => (
     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6 p-6">
-      {filteredItems.map((item) => (
-        <div key={item.public_id} className="group relative flex flex-col gap-2">
-          <div
-            className={cn(
-              "relative aspect-square w-full rounded-md border bg-muted/20 overflow-hidden shadow-sm transition-all duration-200 hover:shadow-md",
-              onSelect && "cursor-pointer ring-offset-2 hover:ring-2 ring-primary/20",
-            )}
-            onClick={() => onSelect && onSelect(item.url)}
-          >
-            <NextImage
-              src={item.url}
-              alt={item.alt || item.name || "Image"}
-              fill
-              className="object-cover transition-transform duration-500 group-hover:scale-105"
-            />
-            {!onSelect && (
-              <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="secondary" size="icon" className="h-6 w-6 shadow-sm">
-                      <MoreVertical className="h-3 w-3" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-44">
-                    {itemActions(item)}
-                  </DropdownMenuContent>
-                </DropdownMenu>
+      {filteredItems.map((item) => {
+        const isChecked = !!(item.public_id && selectedIds.has(item.public_id))
+        return (
+          <div key={item.public_id} className="group relative flex flex-col gap-2">
+            <div
+              className={cn(
+                "relative aspect-square w-full rounded-md border bg-muted/20 overflow-hidden shadow-sm transition-all duration-200 hover:shadow-md",
+                onSelect && "cursor-pointer ring-offset-2 hover:ring-2 ring-primary/20",
+                isChecked && "ring-2 ring-primary",
+              )}
+              onClick={() => onSelect && onSelect(item.url)}
+            >
+              <NextImage
+                src={item.url}
+                alt={item.alt || item.name || "Image"}
+                fill
+                className="object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+              {!onSelect && (
+                <>
+                  <div
+                    className={cn(
+                      "absolute top-2 left-2 z-10",
+                      isChecked ? "opacity-100" : "opacity-0 group-hover:opacity-100",
+                    )}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <Checkbox
+                      checked={isChecked}
+                      onCheckedChange={() => toggleSelect(item.public_id)}
+                      className="h-5 w-5 border-background bg-background/90 shadow-sm data-[state=checked]:bg-primary"
+                      aria-label={`Select ${item.name || "asset"}`}
+                    />
+                  </div>
+                  <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="secondary" size="icon" className="h-6 w-6 shadow-sm">
+                          <MoreVertical className="h-3 w-3" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-44">
+                        {itemActions(item)}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </>
+              )}
+            </div>
+            <div className="space-y-0.5 px-0.5">
+              <p className="text-xs font-medium truncate select-all" title={item.name || item.public_id}>
+                {item.name || item.public_id}
+              </p>
+              <div className="flex items-center justify-between text-[10px] text-muted-foreground uppercase tracking-wide">
+                <span>{item.type?.split("/")[1] || "—"}</span>
+                <span>{formatFileSize(item.size)}</span>
               </div>
-            )}
-          </div>
-          <div className="space-y-0.5 px-0.5">
-            <p className="text-xs font-medium truncate select-all" title={item.name || item.public_id}>
-              {item.name || item.public_id}
-            </p>
-            <div className="flex items-center justify-between text-[10px] text-muted-foreground uppercase tracking-wide">
-              <span>{item.type?.split("/")[1] || "—"}</span>
-              <span>{formatFileSize(item.size)}</span>
             </div>
           </div>
-        </div>
-      ))}
+        )
+      })}
     </div>
   )
 
@@ -388,6 +470,15 @@ export function MediaGalleryClient({ onSelect }: MediaGalleryClientProps) {
         <Table>
           <TableHeader className="bg-muted/40">
             <TableRow className="hover:bg-transparent border-b">
+              {!onSelect && (
+                <TableHead className="w-10">
+                  <Checkbox
+                    checked={allFilteredSelected}
+                    onCheckedChange={toggleSelectAllFiltered}
+                    aria-label="Select all"
+                  />
+                </TableHead>
+              )}
               <TableHead className="w-[100px]">Preview</TableHead>
               <TableHead>Name</TableHead>
               <TableHead>Usage</TableHead>
@@ -400,8 +491,24 @@ export function MediaGalleryClient({ onSelect }: MediaGalleryClientProps) {
           <TableBody>
             {filteredItems.map((item) => {
               const usageBadges = getUsageBadges(item)
+              const isChecked = !!(item.public_id && selectedIds.has(item.public_id))
               return (
-                <TableRow key={item.public_id} className="group border-b last:border-0 hover:bg-muted/40">
+                <TableRow
+                  key={item.public_id}
+                  className={cn(
+                    "group border-b last:border-0 hover:bg-muted/40",
+                    isChecked && "bg-muted/30",
+                  )}
+                >
+                  {!onSelect && (
+                    <TableCell className="py-2">
+                      <Checkbox
+                        checked={isChecked}
+                        onCheckedChange={() => toggleSelect(item.public_id)}
+                        aria-label={`Select ${item.name || "asset"}`}
+                      />
+                    </TableCell>
+                  )}
                   <TableCell className="py-2">
                     <div className="relative h-12 w-12 rounded-md overflow-hidden bg-muted border">
                       <NextImage src={item.url} alt={item.name || "Image"} fill className="object-cover" />
@@ -487,7 +594,10 @@ export function MediaGalleryClient({ onSelect }: MediaGalleryClientProps) {
         siteId={siteId}
         folders={folders}
         selectedFolder={selectedFolder}
-        onSelect={setSelectedFolder}
+        onSelect={(folder) => {
+          setSelectedFolder(folder)
+          clearSelection()
+        }}
         onCreate={createFolder}
         onRename={renameFolder}
         onDelete={deleteFolder}
@@ -520,7 +630,10 @@ export function MediaGalleryClient({ onSelect }: MediaGalleryClientProps) {
               <MediaFolderBreadcrumbs
                 siteId={siteId}
                 selectedFolder={selectedFolder}
-                onSelect={setSelectedFolder}
+                onSelect={(folder) => {
+                  setSelectedFolder(folder)
+                  clearSelection()
+                }}
                 className="min-w-0"
               />
             </div>
@@ -553,6 +666,29 @@ export function MediaGalleryClient({ onSelect }: MediaGalleryClientProps) {
             totalCount={folderScopedMedia.length}
           />
         </div>
+
+        {!onSelect && selectedIds.size > 0 && (
+          <div className="flex items-center gap-3 border-b bg-muted/40 px-6 py-2.5">
+            <Checkbox
+              checked={allFilteredSelected}
+              onCheckedChange={toggleSelectAllFiltered}
+              aria-label="Select all visible"
+            />
+            <span className="text-sm font-medium">
+              {selectedMedia.length} selected
+            </span>
+            <div className="ml-auto flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={handleBulkMoveClick}>
+                <FolderInput className="mr-2 h-4 w-4" />
+                Move to folder
+              </Button>
+              <Button variant="ghost" size="sm" onClick={clearSelection}>
+                <X className="mr-1 h-4 w-4" />
+                Clear
+              </Button>
+            </div>
+          </div>
+        )}
 
         <ScrollArea className="flex-1">
           {filteredItems.length === 0 ? (
@@ -588,10 +724,15 @@ export function MediaGalleryClient({ onSelect }: MediaGalleryClientProps) {
 
       <MediaMoveDialog
         open={moveOpen}
-        onOpenChange={setMoveOpen}
+        onOpenChange={(open) => {
+          setMoveOpen(open)
+          if (!open) setMoveItems([])
+        }}
         siteId={siteId}
-        item={moveItem}
+        items={moveItems}
         folders={folders}
+        createParentPath={selectedFolder === "all" ? siteId : String(selectedFolder)}
+        onCreateFolder={createFolder}
         onMoved={handleMoved}
       />
 

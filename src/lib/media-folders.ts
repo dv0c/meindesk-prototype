@@ -2,17 +2,20 @@ import cloudinary from "@/lib/cloudinary"
 import {
   assertSiteAssetPublicId,
   assertSiteFolderPath,
+  buildChildFolderPath,
 } from "@/lib/media-folder-path"
 import type { MediaFolderNode } from "@/types/media-gallery"
 
 export {
   assertSiteAssetPublicId,
   assertSiteFolderPath,
+  buildChildFolderPath,
   buildDefaultUploadFolder,
   getFolderFromPublicId,
   isDirectChildOfFolder,
   isUnderFolder,
   normalizeFolderPath,
+  sanitizeFolderSegment,
 } from "@/lib/media-folder-path"
 
 async function listDirectSubFolders(path: string): Promise<{ name: string; path: string }[]> {
@@ -54,7 +57,14 @@ export async function buildFolderTree(siteId: string): Promise<MediaFolderNode[]
 }
 
 export async function createFolder(siteId: string, path: string): Promise<string> {
-  const safePath = assertSiteFolderPath(siteId, path)
+  // Sanitize leaf segment so names like "X - 30/05/2025-v1" become "X - 30-05-2025-v1"
+  const parts = path.split("/").filter(Boolean)
+  if (parts.length < 2 || parts[0] !== siteId) {
+    throw new Error("Folder path must be under this site")
+  }
+  const leaf = parts[parts.length - 1]
+  const parent = parts.slice(0, -1).join("/")
+  const { path: safePath } = buildChildFolderPath(siteId, parent, leaf)
   if (safePath === siteId) {
     throw new Error("Cannot create the site root folder")
   }
@@ -115,7 +125,10 @@ export async function renameFolder(
   toPath: string,
 ): Promise<string> {
   const from = assertSiteFolderPath(siteId, fromPath)
-  const to = assertSiteFolderPath(siteId, toPath)
+  const toParts = toPath.split("/").filter(Boolean)
+  const toLeaf = toParts[toParts.length - 1] || ""
+  const toParent = toParts.slice(0, -1).join("/") || siteId
+  const { path: to } = buildChildFolderPath(siteId, toParent, toLeaf)
 
   if (from === siteId || to === siteId) {
     throw new Error("Cannot rename the site root folder")

@@ -177,21 +177,55 @@ export async function PATCH(
   try {
     await requireSiteAccess(siteId, session.user.id);
     const body = await req.json().catch(() => ({}));
-    const publicId = typeof body.public_id === "string" ? body.public_id : "";
     const toFolder = typeof body.to_folder === "string" ? body.to_folder : "";
+    const singleId = typeof body.public_id === "string" ? body.public_id : "";
+    const bulkIds = Array.isArray(body.public_ids)
+      ? body.public_ids.filter((id: unknown): id is string => typeof id === "string" && id.length > 0)
+      : [];
 
-    if (!publicId || !toFolder) {
+    const publicIds = bulkIds.length > 0 ? bulkIds : singleId ? [singleId] : [];
+
+    if (publicIds.length === 0 || !toFolder) {
       return NextResponse.json(
-        { error: "public_id and to_folder are required" },
+        { error: "public_id (or public_ids) and to_folder are required" },
         { status: 400 }
       );
     }
 
-    const result = await moveAsset(siteId, publicId, toFolder);
+    // Single-item response stays backward-compatible
+    if (publicIds.length === 1 && bulkIds.length === 0) {
+      const result = await moveAsset(siteId, publicIds[0], toFolder);
+      return NextResponse.json({
+        public_id: result.public_id,
+        url: result.secure_url,
+        folder: getFolderFromPublicId(result.public_id),
+      });
+    }
+
+    const moved: { public_id: string; url: string; folder: string; from_public_id: string }[] = [];
+    const failed: { public_id: string; error: string }[] = [];
+
+    for (const publicId of publicIds) {
+      try {
+        const result = await moveAsset(siteId, publicId, toFolder);
+        moved.push({
+          from_public_id: publicId,
+          public_id: result.public_id,
+          url: result.secure_url,
+          folder: getFolderFromPublicId(result.public_id),
+        });
+      } catch (err) {
+        failed.push({
+          public_id: publicId,
+          error: err instanceof Error ? err.message : "Failed to move asset",
+        });
+      }
+    }
+
     return NextResponse.json({
-      public_id: result.public_id,
-      url: result.secure_url,
-      folder: getFolderFromPublicId(result.public_id),
+      moved,
+      failed,
+      folder: toFolder,
     });
   } catch (error: any) {
     const message = error instanceof Error ? error.message : "Failed to move asset";

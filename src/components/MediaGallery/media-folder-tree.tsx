@@ -48,6 +48,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { cn } from "@/lib/utils"
+import { buildChildFolderPath, sanitizeFolderSegment } from "@/lib/media-folder-path"
 import type { MediaFolderNode, MediaFolderSelection } from "@/types/media-gallery"
 
 interface MediaFolderTreeProps {
@@ -288,15 +289,13 @@ export function MediaFolderTree({
     setRenameOpen(true)
   }
 
+  const createPreview = sanitizeFolderSegment(createName)
+  const renamePreview = sanitizeFolderSegment(renameName)
+
   const handleCreate = async () => {
-    const name = createName.trim()
-    if (!name) {
-      toast.error("Enter a folder name")
-      return
-    }
     setBusy(true)
     try {
-      const path = createParent === siteId ? `${siteId}/${name}` : `${createParent}/${name}`
+      const { path } = buildChildFolderPath(siteId, createParent, createName)
       const created = await onCreate(path)
       if (created) {
         setExpanded((prev) => new Set(prev).add(createParent))
@@ -311,17 +310,12 @@ export function MediaFolderTree({
   }
 
   const handleRename = async () => {
-    const name = renameName.trim()
-    if (!name) {
-      toast.error("Enter a folder name")
-      return
-    }
     const parent = renamePath.includes("/")
       ? renamePath.slice(0, renamePath.lastIndexOf("/"))
       : siteId
-    const to = `${parent}/${name}`
     setBusy(true)
     try {
+      const { path: to } = buildChildFolderPath(siteId, parent, renameName)
       await onRename(renamePath, to)
       setRenameOpen(false)
     } catch (err) {
@@ -412,11 +406,16 @@ export function MediaFolderTree({
             </p>
             <Input
               autoFocus
-              placeholder="Folder name"
+              placeholder="e.g. PSYXOTHERPAIA - 30/05/2025-v1"
               value={createName}
               onChange={(e) => setCreateName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleCreate()}
             />
+            {createPreview.rewrittenSlash && createPreview.sanitized && (
+              <p className="text-xs text-muted-foreground">
+                Saved as &quot;{createPreview.sanitized}&quot; (slashes become hyphens).
+              </p>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setCreateOpen(false)} disabled={busy}>
@@ -434,12 +433,19 @@ export function MediaFolderTree({
           <DialogHeader>
             <DialogTitle>Rename folder</DialogTitle>
           </DialogHeader>
-          <Input
-            autoFocus
-            value={renameName}
-            onChange={(e) => setRenameName(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleRename()}
-          />
+          <div className="space-y-2">
+            <Input
+              autoFocus
+              value={renameName}
+              onChange={(e) => setRenameName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleRename()}
+            />
+            {renamePreview.rewrittenSlash && renamePreview.sanitized && (
+              <p className="text-xs text-muted-foreground">
+                Saved as &quot;{renamePreview.sanitized}&quot; (slashes become hyphens).
+              </p>
+            )}
+          </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setRenameOpen(false)} disabled={busy}>
               Cancel
