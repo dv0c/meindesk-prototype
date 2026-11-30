@@ -5,12 +5,14 @@ import { toast } from "sonner"
 import { MediaLibraryBrowser } from "@/components/MediaGallery/media-library-browser"
 import { useMediaGallery } from "@/hooks/use-media-gallery"
 import { useMediaFolders } from "@/hooks/use-media-folders"
+import { useMediaGalleryUsage } from "@/hooks/use-media-gallery-usage"
 
 export function MediaGalleryClient() {
   const params = useParams()
   const siteId = params.siteId as string
 
   const { media, isLoading, refetch, removeMedia, setMedia } = useMediaGallery(siteId)
+  const { usageIndex } = useMediaGalleryUsage(siteId)
   const {
     folders,
     isLoading: foldersLoading,
@@ -43,6 +45,7 @@ export function MediaGalleryClient() {
       selectedFolder={selectedFolder}
       onSelectFolder={setSelectedFolder}
       uploadFolderPath={uploadFolderPath}
+      usageIndex={usageIndex}
       isLoading={isLoading}
       foldersLoading={foldersLoading}
       selectionMode="organize"

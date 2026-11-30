@@ -40,19 +40,32 @@ import {
 } from "@/components/ui/alert-dialog"
 import { MediaMoveDialog, type MediaMoveResult } from "@/components/MediaGallery/media-move-dialog"
 import { MediaImageEditor } from "@/components/MediaGallery/media-image-editor"
-import { filterMediaByFolder } from "@/lib/media-gallery-filters"
+import { MediaGalleryFilters } from "@/components/MediaGallery/media-gallery-filters"
+import { applyMediaFilters, filterMediaByFolder } from "@/lib/media-gallery-filters"
+import { useMediaGalleryFilters } from "@/hooks/use-media-gallery-filters"
 import {
+  UNFILED_FOLDER,
+  countUnfiledMedia,
   filterMediaByKind,
   folderBreadcrumbSegments,
   getChildFolderTiles,
+  getUnfiledMedia,
+  isUnfiledSelection,
   matchFolderTilesSearch,
   matchMediaSearch,
   type MediaChildFolderTile,
 } from "@/lib/media-folder-nav"
 import { buildChildFolderPath, getFolderFromPublicId, sanitizeFolderSegment } from "@/lib/media-folder-path"
-import type { Media, MediaFolderNode, MediaFolderSelection } from "@/types/media-gallery"
+import type {
+  Media,
+  MediaFolderNode,
+  MediaFolderSelection,
+  MediaUsageIndex,
+} from "@/types/media-gallery"
 
 type KindFilter = "" | "IMAGE" | "VIDEO" | "DOCUMENT"
+
+const EMPTY_USAGE: MediaUsageIndex = { byUrl: {}, articles: [], categories: [] }
 
 export interface MediaLibraryBrowserProps {
   siteId: string
@@ -61,6 +74,7 @@ export interface MediaLibraryBrowserProps {
   selectedFolder: MediaFolderSelection
   onSelectFolder: (folder: MediaFolderSelection) => void
   uploadFolderPath: string
+  usageIndex?: MediaUsageIndex
   isLoading?: boolean
   foldersLoading?: boolean
   compact?: boolean
@@ -86,6 +100,7 @@ export function MediaLibraryBrowser({
   selectedFolder,
   onSelectFolder,
   uploadFolderPath,
+  usageIndex = EMPTY_USAGE,
   isLoading,
   foldersLoading,
   compact,
@@ -101,7 +116,6 @@ export function MediaLibraryBrowser({
   onDeleteMedia,
   className,
 }: MediaLibraryBrowserProps) {
-  const [search, setSearch] = useState("")
   const [kind, setKind] = useState<KindFilter>("")
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [newFolderOpen, setNewFolderOpen] = useState(false)
@@ -117,12 +131,23 @@ export function MediaLibraryBrowser({
   const [itemToDelete, setItemToDelete] = useState<Media | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const searching = Boolean(search.trim())
+  const {
+    filters,
+    updateFilters,
+    clearFilters,
+    availableMonths,
+    articleOptions,
+    categoryOptions,
+  } = useMediaGalleryFilters(media, usageIndex)
+
+  const searching = Boolean(filters.search.trim())
   const atRoot = !selectedFolder || selectedFolder === "all" || selectedFolder === siteId
+  const viewingUnfiled = isUnfiledSelection(selectedFolder)
+  const unfiledCount = useMemo(() => countUnfiledMedia(media, siteId), [media, siteId])
 
   useEffect(() => {
     setSelectedIds(new Set())
-  }, [selectedFolder, kind, search])
+  }, [selectedFolder, kind, filters.search, filters.month, filters.articleId, filters.categoryId, filters.usage, filters.sort])
 
   const childTiles = useMemo(
     () => getChildFolderTiles(folders, selectedFolder, siteId, media),
@@ -135,11 +160,13 @@ export function MediaLibraryBrowser({
   )
 
   const folderScoped = useMemo(() => {
-    if (atRoot && !searching) return [] as Media[]
-    return filterMediaByFolder(media, selectedFolder)
-  }, [media, selectedFolder, atRoot, searching])
+    if (searching) return matchMediaSearch(media, filters.search)
+    if (atRoot) return getUnfiledMedia(media, siteId)
+    return filterMediaByFolder(media, selectedFolder, siteId)
+  }, [media, selectedFolder, atRoot, searching, filters.search, siteId])
 
   const visibleFolders: MediaChildFolderTile[] = useMemo(() => {
+    if (viewingUnfiled) return []
     if (searching) {
       const deep: MediaChildFolderTile[] = []
       const walk = (nodes: MediaFolderNode[]) => {
@@ -156,21 +183,27 @@ export function MediaLibraryBrowser({
         }
       }
       walk(folders)
-      return matchFolderTilesSearch(deep, search)
+      return matchFolderTilesSearch(deep, filters.search)
     }
     return childTiles
-  }, [searching, search, folders, media, childTiles])
+  }, [searching, filters.search, folders, media, childTiles, viewingUnfiled])
 
   const visibleMedia = useMemo(() => {
-    let items = searching ? matchMediaSearch(media, search) : folderScoped
-    items = filterMediaByKind(items, kind)
-    return items
-  }, [searching, search, media, folderScoped, kind])
+    const scoped = searching ? matchMediaSearch(media, filters.search) : folderScoped
+    return applyMediaFilters(
+      filterMediaByKind(scoped, kind),
+      { ...filters, search: "" },
+      usageIndex,
+    )
+  }, [folderScoped, kind, filters, usageIndex, searching, media])
 
-  const showFolderTiles = !searching || visibleFolders.length > 0
-  const hasFolderTiles = !searching && childTiles.length > 0
+  const showFolderTiles = (!searching && !viewingUnfiled && (atRoot || childTiles.length > 0)) || (searching && visibleFolders.length > 0)
+  const showUnfiledTile = atRoot && !searching
+  const hasFolderTiles = showUnfiledTile || (!searching && !viewingUnfiled && childTiles.length > 0) || (searching && visibleFolders.length > 0)
   const isEmpty =
-    (searching ? visibleFolders.length === 0 && visibleMedia.length === 0 : !hasFolderTiles && visibleMedia.length === 0)
+    searching
+      ? visibleFolders.length === 0 && visibleMedia.length === 0
+      : !hasFolderTiles && visibleMedia.length === 0
 
   const pageIds = visibleMedia.map((m) => m.public_id).filter(Boolean) as string[]
   const allPageSelected =
@@ -234,7 +267,7 @@ export function MediaLibraryBrowser({
   const handleCreateFolder = async () => {
     setBusy(true)
     try {
-      const parent = atRoot ? siteId : String(selectedFolder)
+      const parent = atRoot || viewingUnfiled ? siteId : String(selectedFolder)
       const { path } = buildChildFolderPath(siteId, parent, newFolderName)
       const created = await onCreateFolder(path)
       if (created) {
@@ -352,8 +385,8 @@ export function MediaLibraryBrowser({
           <div className="relative min-w-[12rem] flex-1">
             <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              value={filters.search}
+              onChange={(e) => updateFilters({ search: e.target.value })}
               placeholder="Search alt, file, folder"
               className="h-10 rounded-lg pl-9"
             />
@@ -409,13 +442,27 @@ export function MediaLibraryBrowser({
           </Button>
         </div>
 
+        <MediaGalleryFilters
+          compact={compact}
+          hideSearch
+          hideCount
+          filters={filters}
+          onFiltersChange={updateFilters}
+          onClear={clearFilters}
+          availableMonths={availableMonths}
+          articleOptions={articleOptions}
+          categoryOptions={categoryOptions}
+          resultCount={visibleMedia.length}
+          totalCount={folderScoped.length}
+        />
+
         {newFolderOpen && (
           <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-muted/40 px-3 py-2">
             <Input
               value={newFolderName}
               onChange={(e) => setNewFolderName(e.target.value)}
               placeholder={
-                atRoot
+                atRoot || viewingUnfiled
                   ? "e.g. PSYXOTHERPAIA - 30/05/2025-v1"
                   : `name (creates under current folder)`
               }
@@ -458,7 +505,7 @@ export function MediaLibraryBrowser({
           <button
             type="button"
             onClick={() => {
-              setSearch("")
+              updateFilters({ search: "" })
               onSelectFolder("all")
             }}
             className={cn(
@@ -555,13 +602,27 @@ export function MediaLibraryBrowser({
           </div>
         ) : (
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7">
+            {showUnfiledTile && (
+              <button
+                type="button"
+                onClick={() => onSelectFolder(UNFILED_FOLDER)}
+                className="flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-lg border border-border/80 bg-muted/30 px-2 text-center transition hover:border-muted-foreground/40 hover:bg-muted/50"
+              >
+                <Folder className="h-10 w-10 text-muted-foreground" strokeWidth={1.5} />
+                <span className="w-full truncate text-[12px] font-semibold text-foreground">
+                  Unfiled
+                </span>
+                <span className="text-[11px] text-muted-foreground/70">{unfiledCount}</span>
+              </button>
+            )}
+
             {showFolderTiles &&
               (searching ? visibleFolders : childTiles).map((child) => (
                 <div key={child.path} className="group relative">
                   <button
                     type="button"
                     onClick={() => {
-                      setSearch("")
+                      updateFilters({ search: "" })
                       onSelectFolder(child.path)
                     }}
                     className="flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-lg border border-border/80 bg-muted/30 px-2 text-center transition hover:border-muted-foreground/40 hover:bg-muted/50"
@@ -726,7 +787,10 @@ export function MediaLibraryBrowser({
         siteId={siteId}
         items={moveItems}
         folders={folders}
-        createParentPath={atRoot ? siteId : String(selectedFolder)}
+        media={media}
+        createParentPath={
+          atRoot || viewingUnfiled ? siteId : String(selectedFolder)
+        }
         onCreateFolder={onCreateFolder}
         onMoved={handleMoved}
       />

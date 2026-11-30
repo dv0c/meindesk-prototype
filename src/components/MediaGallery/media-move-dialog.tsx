@@ -1,7 +1,8 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
+import { ChevronRight, Folder, FolderPlus } from "lucide-react"
 import {
   Dialog,
   DialogContent,
@@ -13,16 +14,14 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { flattenFolderPaths } from "@/components/MediaGallery/media-folder-tree"
+import { cn } from "@/lib/utils"
 import { buildChildFolderPath, sanitizeFolderSegment } from "@/lib/media-folder-path"
-import type { Media, MediaFolderNode } from "@/types/media-gallery"
+import {
+  folderBreadcrumbSegments,
+  getChildFolderTiles,
+  type MediaChildFolderTile,
+} from "@/lib/media-folder-nav"
+import type { Media, MediaFolderNode, MediaFolderSelection } from "@/types/media-gallery"
 
 export type MediaMoveResult = {
   from_public_id: string
@@ -35,10 +34,10 @@ interface MediaMoveDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   siteId: string
-  /** One or many assets to move */
   items: Media[]
   folders: MediaFolderNode[]
-  /** Parent path for new folders (active gallery folder, or site root) */
+  media?: Media[]
+  /** Starting browse path when dialog opens */
   createParentPath?: string
   onCreateFolder?: (path: string) => Promise<string | null>
   onMoved: (results: MediaMoveResult[]) => void
@@ -50,13 +49,13 @@ export function MediaMoveDialog({
   siteId,
   items,
   folders,
+  media = [],
   createParentPath,
   onCreateFolder,
   onMoved,
 }: MediaMoveDialogProps) {
-  const options = flattenFolderPaths(folders)
   const count = items.length
-  const [target, setTarget] = useState("")
+  const [browsePath, setBrowsePath] = useState<MediaFolderSelection>("all")
   const [busy, setBusy] = useState(false)
   const [showNewFolder, setShowNewFolder] = useState(false)
   const [newFolderName, setNewFolderName] = useState("")
@@ -66,12 +65,33 @@ export function MediaMoveDialog({
     [newFolderName],
   )
 
-  const parentForCreate =
-    createParentPath && createParentPath !== "all" ? createParentPath : siteId
+  const atRoot = !browsePath || browsePath === "all" || browsePath === siteId
+  const canMoveHere = !atRoot && browsePath !== siteId
+
+  const childTiles: MediaChildFolderTile[] = useMemo(
+    () => getChildFolderTiles(folders, browsePath, siteId, media),
+    [folders, browsePath, siteId, media],
+  )
+
+  const crumbs = useMemo(
+    () => folderBreadcrumbSegments(siteId, browsePath),
+    [siteId, browsePath],
+  )
+
+  useEffect(() => {
+    if (!open) return
+    const start =
+      createParentPath && createParentPath !== "all" && createParentPath !== siteId
+        ? createParentPath
+        : "all"
+    setBrowsePath(start)
+    setShowNewFolder(false)
+    setNewFolderName("")
+  }, [open, createParentPath, siteId])
 
   const handleOpenChange = (next: boolean) => {
     if (!next) {
-      setTarget("")
+      setBrowsePath("all")
       setShowNewFolder(false)
       setNewFolderName("")
     }
@@ -82,10 +102,11 @@ export function MediaMoveDialog({
     if (!onCreateFolder) return
     setBusy(true)
     try {
-      const { path } = buildChildFolderPath(siteId, parentForCreate, newFolderName)
+      const parent = atRoot ? siteId : String(browsePath)
+      const { path } = buildChildFolderPath(siteId, parent, newFolderName)
       const created = await onCreateFolder(path)
       if (created) {
-        setTarget(created)
+        setBrowsePath(created)
         setShowNewFolder(false)
         setNewFolderName("")
         toast.success("Folder created")
@@ -102,11 +123,12 @@ export function MediaMoveDialog({
       .map((item) => item.public_id)
       .filter((id): id is string => Boolean(id))
 
-    if (publicIds.length === 0 || !target) {
+    if (publicIds.length === 0 || !canMoveHere) {
       toast.error("Choose a destination folder")
       return
     }
 
+    const target = String(browsePath)
     setBusy(true)
     try {
       const isBulk = publicIds.length > 1
@@ -173,36 +195,75 @@ export function MediaMoveDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
             {count > 1 ? `Move ${count} assets to folder` : "Move to folder"}
           </DialogTitle>
           <DialogDescription>
-            Moving changes the Cloudinary path. Links that use the old URL may break.
+            Browse folders like the media library, then move here. Moving changes the
+            Cloudinary path — old links may break.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-3">
-          {options.length === 0 && !showNewFolder ? (
-            <p className="text-sm text-muted-foreground">
-              No folders yet. Create one below, then move assets into it.
+        <nav aria-label="Folder path" className="flex flex-wrap items-center gap-1 text-[13px]">
+          <button
+            type="button"
+            onClick={() => setBrowsePath("all")}
+            className={cn(
+              "font-semibold transition",
+              atRoot ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            Media
+          </button>
+          {crumbs.map((crumb) => (
+            <span key={crumb.path} className="flex items-center gap-1">
+              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/60" />
+              <button
+                type="button"
+                onClick={() => setBrowsePath(crumb.path)}
+                className={cn(
+                  "font-semibold capitalize transition",
+                  crumb.path === browsePath
+                    ? "text-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {crumb.label}
+              </button>
+            </span>
+          ))}
+        </nav>
+
+        <div className="min-h-0 flex-1 space-y-3 overflow-auto">
+          {childTiles.length === 0 ? (
+            <p className="rounded-lg border border-dashed px-3 py-8 text-center text-sm text-muted-foreground">
+              {atRoot
+                ? "No folders yet. Create one below, then move here."
+                : "No subfolders. You can move assets into this folder."}
             </p>
           ) : (
-            <div className="space-y-1.5">
-              <Label className="text-xs">Destination</Label>
-              <Select value={target} onValueChange={setTarget}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select folder" />
-                </SelectTrigger>
-                <SelectContent>
-                  {options.map((opt) => (
-                    <SelectItem key={opt.path} value={opt.path}>
-                      {opt.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+              {childTiles.map((child) => (
+                <button
+                  key={child.path}
+                  type="button"
+                  onClick={() => setBrowsePath(child.path)}
+                  className="flex aspect-square flex-col items-center justify-center gap-1.5 rounded-lg border border-border/80 bg-muted/30 px-2 text-center transition hover:border-muted-foreground/40 hover:bg-muted/50"
+                >
+                  <Folder
+                    className="h-8 w-8 text-foreground"
+                    strokeWidth={1.5}
+                    fill="currentColor"
+                    fillOpacity={0.08}
+                  />
+                  <span className="w-full truncate text-[11px] font-semibold capitalize text-foreground">
+                    {child.label}
+                  </span>
+                  <span className="text-[10px] text-muted-foreground/70">{child.count}</span>
+                </button>
+              ))}
             </div>
           )}
 
@@ -213,10 +274,11 @@ export function MediaMoveDialog({
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="w-full"
+                  className="w-full gap-1.5"
                   onClick={() => setShowNewFolder(true)}
                   disabled={busy}
                 >
+                  <FolderPlus className="h-4 w-4" />
                   New folder
                 </Button>
               ) : (
@@ -227,7 +289,7 @@ export function MediaMoveDialog({
                     placeholder="e.g. PSYXOTHERPAIA - 30/05/2025-v1"
                     value={newFolderName}
                     onChange={(e) => setNewFolderName(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && handleCreateFolder()}
+                    onKeyDown={(e) => e.key === "Enter" && void handleCreateFolder()}
                   />
                   {newFolderPreview.rewrittenSlash && newFolderPreview.sanitized && (
                     <p className="text-xs text-muted-foreground">
@@ -250,7 +312,7 @@ export function MediaMoveDialog({
                     <Button
                       type="button"
                       size="sm"
-                      onClick={handleCreateFolder}
+                      onClick={() => void handleCreateFolder()}
                       disabled={busy || !newFolderPreview.sanitized}
                     >
                       Create
@@ -262,15 +324,20 @@ export function MediaMoveDialog({
           )}
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="gap-2 sm:justify-between">
+          <p className="mr-auto text-xs text-muted-foreground">
+            {canMoveHere
+              ? `Move into “${String(browsePath).replace(`${siteId}/`, "")}”`
+              : "Open a folder to move here"}
+          </p>
           <Button variant="outline" onClick={() => handleOpenChange(false)} disabled={busy}>
             Cancel
           </Button>
           <Button
-            onClick={handleMove}
-            disabled={busy || !target || items.length === 0}
+            onClick={() => void handleMove()}
+            disabled={busy || !canMoveHere || items.length === 0}
           >
-            {count > 1 ? `Move ${count}` : "Move"}
+            {count > 1 ? `Move ${count} here` : "Move here"}
           </Button>
         </DialogFooter>
       </DialogContent>

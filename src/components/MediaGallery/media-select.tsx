@@ -10,6 +10,7 @@ import { MediaImageEditor } from "@/components/MediaGallery/media-image-editor"
 import { MediaLibraryBrowser } from "@/components/MediaGallery/media-library-browser"
 import { useMediaGallery } from "@/hooks/use-media-gallery"
 import { useMediaFolders } from "@/hooks/use-media-folders"
+import { useMediaGalleryUsage } from "@/hooks/use-media-gallery-usage"
 import type { Media } from "@/types/media-gallery"
 
 export interface MediaItem {
@@ -64,6 +65,7 @@ export default function MediaLibraryDialog({
   const { media: mediaItems, isLoading, refetch, removeMedia, setMedia } = useMediaGallery(siteId, {
     enabled: isOpen,
   })
+  const { usageIndex } = useMediaGalleryUsage(siteId, { enabled: isOpen })
   const {
     folders,
     isLoading: foldersLoading,
@@ -163,6 +165,7 @@ export default function MediaLibraryDialog({
               selectedFolder={selectedFolder}
               onSelectFolder={setSelectedFolder}
               uploadFolderPath={uploadFolderPath}
+              usageIndex={usageIndex}
               isLoading={isLoading}
               foldersLoading={foldersLoading}
               compact

@@ -24,6 +24,10 @@ interface MediaGalleryFiltersProps {
   resultCount: number
   totalCount: number
   compact?: boolean
+  /** When true, omit the search input (e.g. header already has search). */
+  hideSearch?: boolean
+  /** When true, omit the result count line. */
+  hideCount?: boolean
   className?: string
 }
 
@@ -37,6 +41,8 @@ export function MediaGalleryFilters({
   resultCount,
   totalCount,
   compact = false,
+  hideSearch = false,
+  hideCount = false,
   className,
 }: MediaGalleryFiltersProps) {
   const activeCount = countActiveFilters(filters)
@@ -47,16 +53,18 @@ export function MediaGalleryFilters({
   return (
     <div className={cn("space-y-3", className)}>
       <div className={cn("flex flex-wrap items-center gap-2", compact && "gap-1.5")}>
-        <div className={cn("relative", compact ? "w-full sm:flex-1 sm:min-w-[180px]" : "w-full max-w-sm")}>
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            type="search"
-            placeholder="Search assets..."
-            value={filters.search}
-            onChange={(e) => onFiltersChange({ search: e.target.value })}
-            className={cn("pl-9", compact ? "h-8 text-xs" : "h-9")}
-          />
-        </div>
+        {!hideSearch && (
+          <div className={cn("relative", compact ? "w-full sm:flex-1 sm:min-w-[180px]" : "w-full max-w-sm")}>
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              type="search"
+              placeholder="Search assets..."
+              value={filters.search}
+              onChange={(e) => onFiltersChange({ search: e.target.value })}
+              className={cn("pl-9", compact ? "h-8 text-xs" : "h-9")}
+            />
+          </div>
+        )}
 
         <Select
           value={filters.month ?? "all"}
@@ -156,11 +164,13 @@ export function MediaGalleryFilters({
         )}
       </div>
 
-      <p className={cn("text-muted-foreground", compact ? "text-xs" : "text-sm")}>
-        {resultCount === totalCount
-          ? `${resultCount} asset${resultCount === 1 ? "" : "s"}`
-          : `${resultCount} of ${totalCount} assets`}
-      </p>
+      {!hideCount && (
+        <p className={cn("text-muted-foreground", compact ? "text-xs" : "text-sm")}>
+          {resultCount === totalCount
+            ? `${resultCount} asset${resultCount === 1 ? "" : "s"}`
+            : `${resultCount} of ${totalCount} assets`}
+        </p>
+      )}
     </div>
   )
 }

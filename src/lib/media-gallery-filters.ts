@@ -1,14 +1,28 @@
 import { getFolderFromPublicId, isDirectChildOfFolder } from "@/lib/media-folder-path"
+import {
+  getUnfiledMedia,
+  isUnfiledSelection,
+} from "@/lib/media-folder-nav"
 import { isMediaUsed, mediaUrlsMatch } from "@/lib/media-gallery-usage"
 import type { Media, MediaFolderSelection } from "@/types/media-gallery"
 import type { MediaGalleryFilterState, MediaUsageIndex } from "@/types/media-gallery"
 
-/** When a folder is selected, show only direct children (not nested descendants). */
+/**
+ * Scope media to the current folder view.
+ * - `all`: caller decides (root shows unfiled only; search may pass full list)
+ * - `__unfiled__`: assets whose parent is exactly siteId
+ * - otherwise: direct children of that folder only
+ */
 export function filterMediaByFolder(
   media: Media[],
   selectedFolder: MediaFolderSelection,
+  siteId?: string,
 ): Media[] {
   if (!selectedFolder || selectedFolder === "all") return media
+  if (isUnfiledSelection(selectedFolder)) {
+    if (!siteId) return []
+    return getUnfiledMedia(media, siteId)
+  }
   return media.filter((item) => {
     const publicId = item.public_id
     if (!publicId) return false

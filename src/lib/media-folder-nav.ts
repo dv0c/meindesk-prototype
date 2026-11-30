@@ -1,10 +1,34 @@
 import { getFolderFromPublicId, isUnderFolder } from "@/lib/media-folder-path"
 import type { Media, MediaFolderNode, MediaFolderSelection } from "@/types/media-gallery"
 
+/** Virtual folder for assets whose parent path is exactly the site root */
+export const UNFILED_FOLDER = "__unfiled__"
+
 export type MediaChildFolderTile = {
   path: string
   label: string
   count: number
+}
+
+export function getMediaFolderPath(item: Media): string {
+  return item.folder || (item.public_id ? getFolderFromPublicId(item.public_id) : "")
+}
+
+export function isUnfiledMedia(item: Media, siteId: string): boolean {
+  const folder = getMediaFolderPath(item)
+  return folder === siteId
+}
+
+export function getUnfiledMedia(media: Media[], siteId: string): Media[] {
+  return media.filter((item) => isUnfiledMedia(item, siteId))
+}
+
+export function countUnfiledMedia(media: Media[], siteId: string): number {
+  return getUnfiledMedia(media, siteId).length
+}
+
+export function isUnfiledSelection(selected: MediaFolderSelection): boolean {
+  return selected === UNFILED_FOLDER
 }
 
 function findNode(nodes: MediaFolderNode[], path: string): MediaFolderNode | null {
@@ -22,6 +46,7 @@ export function getChildFoldersAtPath(
   selectedFolder: MediaFolderSelection,
   siteId: string,
 ): MediaFolderNode[] {
+  if (isUnfiledSelection(selectedFolder)) return []
   if (!selectedFolder || selectedFolder === "all" || selectedFolder === siteId) {
     return tree
   }
@@ -62,6 +87,9 @@ export function folderBreadcrumbSegments(
 ): Array<{ path: string; label: string }> {
   if (!selectedFolder || selectedFolder === "all" || selectedFolder === siteId) {
     return []
+  }
+  if (isUnfiledSelection(selectedFolder)) {
+    return [{ path: UNFILED_FOLDER, label: "Unfiled" }]
   }
   const relative = selectedFolder.startsWith(`${siteId}/`)
     ? selectedFolder.slice(siteId.length + 1)
