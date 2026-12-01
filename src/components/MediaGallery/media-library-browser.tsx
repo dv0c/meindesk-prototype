@@ -143,7 +143,10 @@ export function MediaLibraryBrowser({
   const searching = Boolean(filters.search.trim())
   const atRoot = !selectedFolder || selectedFolder === "all" || selectedFolder === siteId
   const viewingUnfiled = isUnfiledSelection(selectedFolder)
-  const unfiledCount = useMemo(() => countUnfiledMedia(media, siteId), [media, siteId])
+  const unfiledCount = useMemo(
+    () => countUnfiledMedia(media, siteId, folders),
+    [media, siteId, folders],
+  )
 
   useEffect(() => {
     setSelectedIds(new Set())
@@ -161,9 +164,9 @@ export function MediaLibraryBrowser({
 
   const folderScoped = useMemo(() => {
     if (searching) return matchMediaSearch(media, filters.search)
-    if (atRoot) return getUnfiledMedia(media, siteId)
-    return filterMediaByFolder(media, selectedFolder, siteId)
-  }, [media, selectedFolder, atRoot, searching, filters.search, siteId])
+    if (atRoot) return getUnfiledMedia(media, siteId, folders)
+    return filterMediaByFolder(media, selectedFolder, siteId, folders)
+  }, [media, selectedFolder, atRoot, searching, filters.search, siteId, folders])
 
   const visibleFolders: MediaChildFolderTile[] = useMemo(() => {
     if (viewingUnfiled) return []

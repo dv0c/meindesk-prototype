@@ -14,17 +14,60 @@ export function getMediaFolderPath(item: Media): string {
   return item.folder || (item.public_id ? getFolderFromPublicId(item.public_id) : "")
 }
 
-export function isUnfiledMedia(item: Media, siteId: string): boolean {
+/** Flatten every folder path in the tree. */
+export function collectFolderPaths(tree: MediaFolderNode[]): string[] {
+  const paths: string[] = []
+  const walk = (nodes: MediaFolderNode[]) => {
+    for (const node of nodes) {
+      paths.push(node.path)
+      walk(node.children)
+    }
+  }
+  walk(tree)
+  return paths
+}
+
+/**
+ * Unfiled = site-scoped asset whose folder is not equal to and not under
+ * any path in the Cloudinary folder tree (e.g. default `uploads` when that
+ * folder is not an Admin API folder entry).
+ */
+export function isUnfiledMedia(
+  item: Media,
+  siteId: string,
+  treeOrPaths: MediaFolderNode[] | string[],
+): boolean {
   const folder = getMediaFolderPath(item)
-  return folder === siteId
+  if (!folder) return false
+  if (folder !== siteId && !folder.startsWith(`${siteId}/`)) return false
+
+  const knownPaths =
+    treeOrPaths.length > 0 && typeof treeOrPaths[0] === "string"
+      ? (treeOrPaths as string[])
+      : collectFolderPaths(treeOrPaths as MediaFolderNode[])
+
+  for (const known of knownPaths) {
+    if (folder === known || folder.startsWith(`${known}/`)) {
+      return false
+    }
+  }
+  return true
 }
 
-export function getUnfiledMedia(media: Media[], siteId: string): Media[] {
-  return media.filter((item) => isUnfiledMedia(item, siteId))
+export function getUnfiledMedia(
+  media: Media[],
+  siteId: string,
+  treeOrPaths: MediaFolderNode[] | string[],
+): Media[] {
+  return media.filter((item) => isUnfiledMedia(item, siteId, treeOrPaths))
 }
 
-export function countUnfiledMedia(media: Media[], siteId: string): number {
-  return getUnfiledMedia(media, siteId).length
+export function countUnfiledMedia(
+  media: Media[],
+  siteId: string,
+  treeOrPaths: MediaFolderNode[] | string[],
+): number {
+  return getUnfiledMedia(media, siteId, treeOrPaths).length
 }
 
 export function isUnfiledSelection(selected: MediaFolderSelection): boolean {
