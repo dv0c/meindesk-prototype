@@ -1,0 +1,203 @@
+/* MEINDESK Studio v2 — Warm stone + orange accent, isolated from html.dark */
+
+html:has(.studio-root),
+body:has(.studio-root) {
+  background-color: #f6f5f1 !important;
+  color: #121211 !important;
+  scroll-behavior: smooth;
+}
+
+.studio-root {
+  --studio-bg: #f6f5f1;
+  --studio-bg-alt: #eeece4;
+  --studio-surface: #ffffff;
+  --studio-ink: #121211;
+  --studio-ink-secondary: #53514b;
+  --studio-ink-muted: #7d7a72;
+  --studio-border: #dfddd5;
+  --studio-border-strong: #c6c3b8;
+  --studio-accent: #ea580c;
+  --studio-accent-hover: #c2410c;
+  --studio-accent-soft: #fff1e8;
+  --studio-success: #183a32;
+  --studio-success-soft: #e6efea;
+  --studio-dark-bg: #121211;
+  --studio-dark-surface: #1b1b19;
+  --studio-dark-border: #2c2b28;
+  --studio-dark-ink: #f6f5f1;
+  --studio-dark-muted: #a3a097;
+
+  background-color: var(--studio-bg);
+  color: var(--studio-ink);
+  font-family: var(--font-studio-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  letter-spacing: -0.011em;
+  min-height: 100vh;
+}
+
+.studio-root ::selection {
+  background-color: var(--studio-accent);
+  color: #ffffff;
+}
+
+.studio-serif {
+  font-family: var(--font-studio-serif), Georgia, serif;
+}
+
+.studio-mono {
+  font-family: var(--font-studio-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.studio-display {
+  font-family: var(--font-studio-display), "Bebas Neue", Impact, sans-serif;
+}
+
+.studio-container {
+  width: 100%;
+  max-width: 1320px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+}
+
+@media (min-width: 768px) {
+  .studio-container {
+    padding-left: 2.5rem;
+    padding-right: 2.5rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .studio-container {
+    padding-left: 3.5rem;
+    padding-right: 3.5rem;
+  }
+}
+
+.studio-input {
+  width: 100%;
+  background-color: var(--studio-surface);
+  border: 1px solid var(--studio-border-strong);
+  color: var(--studio-ink);
+  padding: 0.75rem 0.95rem;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  border-radius: 6px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.studio-input::placeholder {
+  color: var(--studio-ink-muted);
+}
+
+.studio-input:focus {
+  outline: none;
+  border-color: var(--studio-accent);
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12);
+}
+
+/* ----- Logo mark (static) ----- */
+.studio-root .studio-logo-letter {
+  color: #121211;
+}
+
+.studio-root .group:hover .studio-logo-letter {
+  color: #ea580c;
+}
+
+/* ----- Marquee ----- */
+@keyframes studioMarquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.studio-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: studioMarquee var(--marquee-duration, 40s) linear infinite;
+}
+
+.studio-marquee-track[data-reverse="true"] {
+  animation-direction: reverse;
+}
+
+.studio-marquee:hover .studio-marquee-track {
+  animation-play-state: paused;
+}
+
+.studio-marquee-fade {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 8%,
+    #000 92%,
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 8%,
+    #000 92%,
+    transparent
+  );
+}
+
+/* ----- Scroll progress ----- */
+.studio-scroll-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--studio-accent);
+  transform-origin: left;
+  transition: width 80ms linear;
+}
+
+/* ----- Screenshot hover scroll ----- */
+.studio-shot-frame {
+  overflow: hidden;
+  position: relative;
+}
+
+.studio-shot-frame img {
+  width: 100%;
+  height: auto;
+  min-height: 100%;
+  object-fit: cover;
+  object-position: top;
+  transition: transform 4s ease-in-out;
+}
+
+.studio-shot-frame:hover img {
+  transform: translateY(calc(-100% + 220px));
+}
+
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-marquee-track,
+  .studio-shot-frame img {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .studio-shot-frame:hover img {
+    transform: none;
+  }
+
+  html:has(.studio-root),
+  body:has(.studio-root) {
+    scroll-behavior: auto;
+  }
+}

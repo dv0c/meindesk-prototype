@@ -7,6 +7,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Static marketing routes
     const staticRoutes = [
         '',
+        '/start',
         '/pricing',
         '/product/blog-builder',
         '/product/cms',

@@ -6,6 +6,8 @@ import { getToken } from "next-auth/jwt";
 // Define your application's base domain here
 const APP_BASE_DOMAIN = process.env.NODE_ENV === "development" ? "localhost:3000" : "meindesk.gr";
 const DEFAULT_TENANT_SUBDOMAIN = "prototype"; // The slug for the default tenant app
+/** Subdomains handled by other Vercel projects — do not rewrite as tenants here. */
+const IGNORED_SUBDOMAINS = new Set(["demo"]);
 
 export async function proxy(req: NextRequest) {
   const url = req.nextUrl.clone();
@@ -49,6 +51,11 @@ export async function proxy(req: NextRequest) {
     const res = NextResponse.next();
     res.headers.set("x-tenant", DEFAULT_TENANT_SUBDOMAIN);
     return res;
+  }
+
+  // Reserved for other deployments (e.g. demo.meindesk.gr → separate Vercel project)
+  if (normalizedSubdomain && IGNORED_SUBDOMAINS.has(normalizedSubdomain)) {
+    return NextResponse.next();
   }
 
   // 3. Handle Tenant (Prototype or Custom)
