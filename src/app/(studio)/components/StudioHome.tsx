@@ -22,7 +22,7 @@ import { BlogSection } from "./sections/BlogSection"
 import { ContactSection } from "./sections/ContactSection"
 import { StudioFooter } from "./sections/StudioFooter"
 import { StudioCookieBanner } from "./StudioCookieBanner"
-import type { StudioArticleListItem } from "../lib/studio-articles"
+import type { StudioArticleListItem } from "../lib/studio-articles-shared"
 
 export function StudioHome({
   latestArticles = [],

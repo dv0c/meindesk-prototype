@@ -867,7 +867,240 @@ html[data-studio-intro="run"] .studio-festive-banner {
   }
 }
 
+/* Article / blog view-transition morph (greece-tours + athens blog) */
+::view-transition-group(.morph) {
+  animation-duration: 400ms;
+}
+
+::view-transition-image-pair(.morph) {
+  animation-name: studio-via-blur;
+}
+
+@keyframes studio-via-blur {
+  30% {
+    filter: blur(3px);
+  }
+}
+
+/* WordPress-like article prose */
+.studio-article-prose {
+  color: #3f3d38;
+  font-family: var(--font-studio-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.8;
+  letter-spacing: -0.011em;
+}
+
+.studio-article-prose > *:first-child {
+  margin-top: 0;
+}
+
+.studio-article-prose p {
+  margin: 1.15em 0;
+}
+
+.studio-article-prose a {
+  color: #ea580c;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: color 0.15s ease;
+}
+
+.studio-article-prose a:hover {
+  color: #c2410c;
+}
+
+.studio-article-prose h2,
+.studio-article-prose h3,
+.studio-article-prose h4 {
+  color: #121211;
+  font-family: var(--font-studio-sans), system-ui, sans-serif;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.studio-article-prose h2 {
+  margin: 2.4em 0 0.7em;
+  font-size: 1.55rem;
+}
+
+.studio-article-prose h3 {
+  margin: 2em 0 0.55em;
+  font-size: 1.28rem;
+}
+
+.studio-article-prose h4 {
+  margin: 1.6em 0 0.45em;
+  font-size: 1.1rem;
+}
+
+.studio-article-prose ul,
+.studio-article-prose ol {
+  margin: 1.1em 0;
+  padding-left: 1.35em;
+}
+
+.studio-article-prose ul {
+  list-style: disc;
+}
+
+.studio-article-prose ol {
+  list-style: decimal;
+}
+
+.studio-article-prose li {
+  margin: 0.35em 0;
+  padding-left: 0.15em;
+}
+
+.studio-article-prose li::marker {
+  color: #ea580c;
+}
+
+.studio-article-prose blockquote {
+  margin: 1.6em 0;
+  border-left: 3px solid #ea580c;
+  background: #f6f5f1;
+  padding: 0.85em 1.15em;
+  color: #53514b;
+  font-style: italic;
+}
+
+.studio-article-prose blockquote p {
+  margin: 0.4em 0;
+}
+
+.studio-article-prose hr {
+  margin: 2.4em 0;
+  border: 0;
+  border-top: 1px solid #dfddd5;
+}
+
+.studio-article-prose img,
+.studio-article-prose figure {
+  margin: 2em 0;
+  max-width: 100%;
+}
+
+.studio-article-prose img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+  box-shadow: 0 12px 40px rgba(18, 18, 17, 0.08);
+}
+
+.studio-article-prose figcaption {
+  margin-top: 0.65em;
+  font-family: var(--font-studio-sans), system-ui, sans-serif;
+  font-size: 0.85rem;
+  color: #7d7a72;
+  text-align: center;
+}
+
+.studio-article-prose code {
+  font-family: var(--font-studio-mono), ui-monospace, Menlo, monospace;
+  font-size: 0.86em;
+  background: #f0eee7;
+  color: #1b1b19;
+  padding: 0.15em 0.4em;
+  border-radius: 3px;
+}
+
+.studio-article-prose pre {
+  margin: 1.6em 0;
+  overflow-x: auto;
+  background: #121211;
+  color: #f6f5f1;
+  padding: 1.1em 1.2em;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
+.studio-article-prose pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border-radius: 0;
+  font-size: inherit;
+}
+
+.studio-article-prose table {
+  width: 100%;
+  margin: 1.75em 0;
+  border-collapse: collapse;
+  border: 1px solid #dfddd5;
+  background: #fff;
+  font-family: var(--font-studio-sans), system-ui, sans-serif;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  box-shadow: 0 1px 2px rgba(18, 18, 17, 0.04);
+  overflow: hidden;
+}
+
+.studio-article-prose thead {
+  background: #f6f5f1;
+}
+
+.studio-article-prose th,
+.studio-article-prose td {
+  padding: 0.85em 1em;
+  border-bottom: 1px solid #eceae3;
+  text-align: left;
+  vertical-align: top;
+}
+
+.studio-article-prose th {
+  color: #121211;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.studio-article-prose tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.studio-article-prose tbody tr:nth-child(even) {
+  background: #fafaf7;
+}
+
+.studio-article-prose caption {
+  caption-side: bottom;
+  padding-top: 0.75em;
+  font-size: 0.85rem;
+  color: #7d7a72;
+  text-align: left;
+}
+
+.studio-article-prose .EditorTheme__table,
+.studio-article-prose table[class*="EditorTheme"] {
+  width: 100%;
+}
+
+@media (max-width: 640px) {
+  .studio-article-prose {
+    font-size: 1.05rem;
+    line-height: 1.8;
+  }
+
+  .studio-article-prose table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
   .studio-marquee-track,
   .studio-shot-frame img {
     animation: none !important;

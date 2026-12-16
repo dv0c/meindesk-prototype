@@ -2,9 +2,10 @@
 
 import Image from "next/image"
 import Link from "next/link"
+import { ViewTransition } from "react"
 import { ArrowRight } from "lucide-react"
 import type { StudioLang } from "../../data/studio-content"
-import type { StudioArticleListItem } from "../../lib/studio-articles"
+import type { StudioArticleListItem } from "../../lib/studio-articles-shared"
 
 export function BlogSection({
   lang,
@@ -42,50 +43,67 @@ export function BlogSection({
           </Link>
         </div>
 
-        <ul className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
+        <ul className="mt-10 grid grid-cols-1 gap-x-7 gap-y-10 md:grid-cols-3">
           {articles.slice(0, 3).map((article) => (
             <li key={article.slug}>
-              <Link
-                href={`/articles/${article.slug}`}
-                className="group flex h-full flex-col overflow-hidden border border-[#DFDDD5] bg-[#F6F5F1] transition-colors hover:border-[#EA580C]"
-              >
-                <div className="relative aspect-[16/10] overflow-hidden bg-[#EAE8E1]">
-                  {article.coverImage &&
-                  /^https?:\/\//i.test(article.coverImage) ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={article.coverImage}
-                      alt=""
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                    />
-                  ) : (
-                    <Image
-                      src={article.coverImage || "/studio/hero-bg.jpg"}
-                      alt=""
-                      fill
-                      className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                      sizes="(max-width: 768px) 100vw, 33vw"
-                    />
-                  )}
-                </div>
-                <div className="flex flex-1 flex-col p-5">
+              <article className="group flex h-full flex-col">
+                <Link
+                  href={`/articles/${article.slug}`}
+                  className="relative mb-5 block aspect-[4/3] overflow-hidden bg-[#EAE8E1]"
+                >
                   {article.categories[0] ? (
-                    <span className="studio-mono text-[10px] uppercase tracking-[0.14em] text-[#7D7A72]">
+                    <span className="absolute top-4 left-4 z-10 inline-block border border-white/10 bg-black/35 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur-md">
                       {article.categories[0]}
                     </span>
                   ) : null}
-                  <h3 className="mt-3 text-[16px] font-semibold tracking-tight text-[#121211] group-hover:text-[#EA580C]">
-                    {article.title}
-                  </h3>
-                  <p className="mt-2 flex-1 text-[13.5px] leading-[1.65] text-[#6B6860]">
-                    {article.brief}
-                  </p>
-                  <span className="mt-5 inline-flex items-center gap-1.5 text-[13px] font-medium text-[#EA580C]">
-                    {isEl ? "Διαβάστε" : "Read"}
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </span>
-                </div>
-              </Link>
+                  <ViewTransition
+                    name={`article-cover-${article.slug}`}
+                    share="morph"
+                    default="none"
+                  >
+                    <div className="relative h-full w-full overflow-hidden">
+                      {article.coverImage &&
+                      /^https?:\/\//i.test(article.coverImage) ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={article.coverImage}
+                          alt=""
+                          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        />
+                      ) : (
+                        <Image
+                          src={article.coverImage || "/studio/hero-bg.jpg"}
+                          alt=""
+                          fill
+                          className="object-cover transition-transform duration-700 group-hover:scale-105"
+                          sizes="(max-width: 768px) 100vw, 33vw"
+                        />
+                      )}
+                    </div>
+                  </ViewTransition>
+                </Link>
+                <Link href={`/articles/${article.slug}`} className="block">
+                  <ViewTransition
+                    name={`article-title-${article.slug}`}
+                    share="morph"
+                    default="none"
+                  >
+                    <h3 className="line-clamp-2 text-[1.15rem] font-bold leading-snug tracking-tight text-[#121211] transition-colors group-hover:text-[#53514B]">
+                      {article.title}
+                    </h3>
+                  </ViewTransition>
+                </Link>
+                <p className="mt-3 flex-1 text-[13.5px] leading-[1.65] text-[#6B6860] line-clamp-2">
+                  {article.brief}
+                </p>
+                <Link
+                  href={`/articles/${article.slug}`}
+                  className="mt-5 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#EA580C]"
+                >
+                  {isEl ? "Διαβάστε" : "Read"}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </article>
             </li>
           ))}
         </ul>

@@ -30,9 +30,11 @@ const ALLOWED_TAGS = new Set([
   "table",
   "thead",
   "tbody",
+  "tfoot",
   "tr",
   "th",
   "td",
+  "caption",
   "span",
   "div",
 ])
@@ -98,6 +100,15 @@ function sanitizeAttributes(tag: string, rawAttrs: string): string {
 
     if (tag === "img" && (name === "alt" || name === "width" || name === "height")) {
       attrs.push(`${name}="${value.replace(/"/g, "&quot;").slice(0, 300)}"`)
+      continue
+    }
+
+    if (
+      (tag === "td" || tag === "th") &&
+      (name === "colspan" || name === "rowspan" || name === "scope")
+    ) {
+      const cleaned = value.replace(/[^0-9a-zA-Z_\-]/g, "").slice(0, 20)
+      if (cleaned) attrs.push(`${name}="${cleaned}"`)
       continue
     }
 

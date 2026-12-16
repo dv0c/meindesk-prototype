@@ -1,19 +1,25 @@
-import { db } from "@/lib/db"
+import "server-only"
 
-export type StudioArticleListItem = {
-  slug: string
-  title: string
-  brief: string
-  coverImage: string | null
-  categories: string[]
-  publishedAt: Date
-}
+import { db } from "@/lib/db"
+import {
+  normalizeStudioArticleLocale,
+  type StudioArticleListItem,
+} from "./studio-articles-shared"
+
+export type {
+  StudioArticleLocale,
+  StudioArticleListItem,
+} from "./studio-articles-shared"
+export {
+  normalizeStudioArticleLocale,
+  pickArticlesForLocale,
+} from "./studio-articles-shared"
 
 export async function listPublishedStudioArticles(
   take = 100
 ): Promise<StudioArticleListItem[]> {
   try {
-    return await db.studioArticle.findMany({
+    const rows = await db.studioArticle.findMany({
       where: { status: "published" },
       orderBy: { publishedAt: "desc" },
       take,
@@ -23,9 +29,14 @@ export async function listPublishedStudioArticles(
         brief: true,
         coverImage: true,
         categories: true,
+        locale: true,
         publishedAt: true,
       },
     })
+    return rows.map((row) => ({
+      ...row,
+      locale: normalizeStudioArticleLocale(row.locale),
+    }))
   } catch {
     return []
   }
@@ -33,9 +44,11 @@ export async function listPublishedStudioArticles(
 
 export async function getPublishedStudioArticle(slug: string) {
   try {
-    return await db.studioArticle.findFirst({
+    const row = await db.studioArticle.findFirst({
       where: { slug, status: "published" },
     })
+    if (!row) return null
+    return { ...row, locale: normalizeStudioArticleLocale(row.locale) }
   } catch {
     return null
   }

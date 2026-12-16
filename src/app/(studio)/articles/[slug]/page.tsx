@@ -43,6 +43,13 @@ export default async function ArticlePage({ params }: Props) {
   const article = await getPublishedStudioArticle(slug)
   if (!article) notFound()
 
+  const all = await listPublishedStudioArticles(40)
+  const others = all.filter((a) => a.slug !== article.slug)
+  const sameCategory = others.filter((a) =>
+    a.categories.some((c) => article.categories.includes(c))
+  )
+  const related = (sameCategory.length > 0 ? sameCategory : others).slice(0, 3)
+
   const url = `https://meindesk.gr/articles/${article.slug}`
   const jsonLd = {
     "@context": "https://schema.org",
@@ -114,7 +121,9 @@ export default async function ArticlePage({ params }: Props) {
           coverImage: article.coverImage,
           categories: article.categories,
           publishedAt: article.publishedAt,
+          locale: article.locale,
         }}
+        related={related}
       />
     </>
   )

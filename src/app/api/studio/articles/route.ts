@@ -8,14 +8,17 @@
  *
  * JSON body example:
  * {
- *   "title": "Κατασκευή ιστοσελίδας στην Αμαλιάδα",
- *   "brief": "Πώς μια καθαρή ιστοσελίδα φέρνει τοπικούς πελάτες.",
+ *   "title": "Website design in Amaliada",
+ *   "brief": "How a clean site brings local customers.",
  *   "bodyHtml": "<p>…</p>",
  *   "categories": ["SEO", "Web Design"],
  *   "coverImage": "https://example.com/cover.jpg",
- *   "slug": "kataskevi-istoselidas-amaliada",
+ *   "slug": "website-design-amaliada",
+ *   "locale": "en",
  *   "status": "published"
  * }
+ *
+ * locale: "el" | "en" (default "el"). Write the full article in that language.
  *
  * Upserts by slug. Returns { ok, slug, url }. Unauthorized → 404.
  */
@@ -45,6 +48,16 @@ type ArticlePayload = {
   image?: unknown
   slug?: unknown
   status?: unknown
+  locale?: unknown
+  lang?: unknown
+  language?: unknown
+}
+
+function resolveLocale(value: unknown): "el" | "en" {
+  const raw =
+    typeof value === "string" ? value.trim().toLowerCase() : ""
+  if (raw === "en" || raw === "english" || raw.startsWith("en-")) return "en"
+  return "el"
 }
 
 function sanitizeText(value: unknown, maxLen: number): string {
@@ -120,6 +133,9 @@ export async function POST(req: NextRequest) {
   const coverImage =
     sanitizeCoverUrl(payload.coverImage) || sanitizeCoverUrl(payload.image)
   const status = resolveStatus(payload.status)
+  const locale = resolveLocale(
+    payload.locale ?? payload.lang ?? payload.language
+  )
 
   if (!title || title.length < 3) {
     return NextResponse.json({ error: "title required" }, { status: 400 })
@@ -149,6 +165,7 @@ export async function POST(req: NextRequest) {
             bodyHtml,
             coverImage,
             categories,
+            locale,
             status,
             ...(status === "published" && existing.status !== "published"
               ? { publishedAt: new Date() }
@@ -163,6 +180,7 @@ export async function POST(req: NextRequest) {
             bodyHtml,
             coverImage,
             categories,
+            locale,
             status,
             publishedAt: publishedAt ?? new Date(),
           },
@@ -173,6 +191,7 @@ export async function POST(req: NextRequest) {
       slug: article.slug,
       url: `https://meindesk.gr/articles/${article.slug}`,
       status: article.status,
+      locale: article.locale,
       updated: Boolean(existing),
     })
   } catch (error) {
