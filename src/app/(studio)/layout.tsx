@@ -67,14 +67,21 @@ export const metadata: Metadata = {
     locale: "el_GR",
     siteName: "MEINDESK Studio",
     url: "https://meindesk.gr",
-    images: [{ url: "/studio/hero-bg.jpg", width: 1200, height: 630, alt: "MEINDESK Studio" }],
+    images: [
+      {
+        url: "https://meindesk.gr/studio/hero-bg.jpg",
+        width: 1200,
+        height: 630,
+        alt: "MEINDESK Studio — hero",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "MEINDESK Studio — Ιστοσελίδες, E-shop, PDA",
     description:
       "Ιστοσελίδες, e-shops, PDA παραγγελιοληψία και web εφαρμογές από την Αμαλιάδα.",
-    images: ["/studio/hero-bg.jpg"],
+    images: ["https://meindesk.gr/studio/hero-bg.jpg"],
   },
   robots: {
     index: true,

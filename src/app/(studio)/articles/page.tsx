@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { ArticlesHubView } from "../components/pages/StudioArticlesViews"
 import { listPublishedStudioArticles } from "../lib/studio-articles"
-import { studioPageMeta } from "../lib/studio-seo-meta"
+import { STUDIO_HERO_OG, studioPageMeta } from "../lib/studio-seo-meta"
 
 export const dynamic = "force-static"
 export const revalidate = 60
@@ -12,6 +12,8 @@ export const metadata: Metadata = studioPageMeta({
     "Άρθρα του MEINDESK Studio για κατασκευή ιστοσελίδας, τοπικό SEO, e-shop και ψηφιακή παρουσία επιχειρήσεων στην Ελλάδα.",
   path: "/articles",
   absoluteTitle: true,
+  image: STUDIO_HERO_OG,
+  imageAlt: "MEINDESK Studio — άρθρα",
   keywords: [
     "άρθρα web design",
     "SEO Ελλάδα",

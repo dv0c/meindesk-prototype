@@ -120,17 +120,15 @@ export function ArticleDetailView({
                 ))}
               </div>
 
-              {article.coverImage ? (
-                <div className="relative mt-8 aspect-[16/9] overflow-hidden border border-[#DFDDD5] bg-[#EAE8E1]">
-                  {/* External AI covers — next/image needs remotePatterns; use img for arbitrary HTTPS */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={article.coverImage}
-                    alt={article.title}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-              ) : null}
+              <div className="relative mt-8 aspect-[16/9] overflow-hidden border border-[#DFDDD5] bg-[#EAE8E1]">
+                {/* External AI covers — next/image needs remotePatterns; use img for arbitrary HTTPS */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={article.coverImage || "/studio/hero-bg.jpg"}
+                  alt={article.title}
+                  className="h-full w-full object-cover"
+                />
+              </div>
 
               <article
                 className="studio-article-prose mt-10 text-[16px] leading-[1.8] text-[#53514B] [&_a]:text-[#EA580C] [&_h2]:mt-10 [&_h2]:mb-3 [&_h2]:text-[1.5rem] [&_h2]:font-semibold [&_h2]:text-[#121211] [&_h3]:mt-8 [&_h3]:mb-2 [&_h3]:text-[1.2rem] [&_h3]:font-semibold [&_h3]:text-[#121211] [&_li]:my-1 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-4 [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-5"
@@ -178,20 +176,12 @@ function ArticleCard({ article }: { article: StudioArticleListItem }) {
       className="group flex h-full flex-col border border-[#DFDDD5] bg-[#F6F5F1] transition-colors hover:border-[#EA580C]"
     >
       <div className="relative aspect-[16/10] overflow-hidden bg-[#EAE8E1]">
-        {article.coverImage ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={article.coverImage}
-            alt=""
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-          />
-        ) : (
-          <div className="flex h-full items-end bg-[radial-gradient(ellipse_at_20%_0%,rgba(234,88,12,0.18),transparent_50%)] p-5">
-            <span className="studio-mono text-[11px] uppercase tracking-[0.16em] text-[#EA580C]">
-              MEINDESK
-            </span>
-          </div>
-        )}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={article.coverImage || "/studio/hero-bg.jpg"}
+          alt=""
+          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+        />
       </div>
       <div className="flex flex-1 flex-col p-5">
         <div className="flex flex-wrap gap-2">

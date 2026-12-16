@@ -5,7 +5,7 @@ import {
   getPublishedStudioArticle,
   listPublishedStudioArticles,
 } from "../../lib/studio-articles"
-import { studioPageMeta } from "../../lib/studio-seo-meta"
+import { STUDIO_HERO_OG, studioPageMeta } from "../../lib/studio-seo-meta"
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -26,6 +26,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: article.brief,
     path: `/articles/${article.slug}`,
     absoluteTitle: true,
+    image: article.coverImage || undefined,
+    imageAlt: article.title,
     keywords: [
       article.title,
       ...article.categories,
@@ -49,7 +51,7 @@ export default async function ArticlePage({ params }: Props) {
         "@type": "Article",
         headline: article.title,
         description: article.brief,
-        image: article.coverImage || "https://meindesk.gr/studio/hero-bg.jpg",
+        image: article.coverImage || STUDIO_HERO_OG,
         datePublished: article.publishedAt.toISOString(),
         dateModified: article.updatedAt.toISOString(),
         author: {
