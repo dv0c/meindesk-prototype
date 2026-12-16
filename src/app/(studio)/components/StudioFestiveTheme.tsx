@@ -5,10 +5,13 @@ import { usePathname } from "next/navigation"
 import { useEffect, useMemo, useState, type CSSProperties } from "react"
 import { X } from "lucide-react"
 import { STUDIO_CONTENT, type StudioLang } from "../data/studio-content"
+import { useStudioIntroFinished } from "./StudioIntro"
 
 export const STUDIO_FESTIVE_BANNER_KEY = "meindesk-studio-festive-banner-dismissed"
 
 const FLAKE_COUNT = 52
+const BANNER_HIDE_SCROLL = 140
+const BANNER_PARALLAX = 0.65
 
 function FestiveTree({ className }: { className?: string }) {
   return (
@@ -42,8 +45,12 @@ function FestiveGarland() {
 export function StudioFestiveTheme() {
   const pathname = usePathname()
   const isStart = pathname === "/start" || pathname.startsWith("/start/")
+  const introReady = useStudioIntroFinished()
   const [lang, setLang] = useState<StudioLang>("el")
-  const [bannerOpen, setBannerOpen] = useState(false)
+  const [bannerAllowed, setBannerAllowed] = useState(false)
+  const [scrollY, setScrollY] = useState(0)
+  const [entered, setEntered] = useState(false)
+  const [enterDone, setEnterDone] = useState(false)
   const copy = STUDIO_CONTENT[lang].festive
 
   const flakes = useMemo(
@@ -59,6 +66,17 @@ export function StudioFestiveTheme() {
     []
   )
 
+  const hideProgress = Math.min(1, Math.max(0, scrollY / BANNER_HIDE_SCROLL))
+  const bannerVisible =
+    !isStart && bannerAllowed && introReady && hideProgress < 0.98
+  const bannerOpacity = bannerVisible ? (1 - hideProgress) * (entered ? 1 : 0) : 0
+  const bannerY = bannerVisible
+    ? entered
+      ? -scrollY * BANNER_PARALLAX
+      : -72
+    : -72
+  const bannerOffsetActive = bannerVisible && hideProgress < 0.35 && entered
+
   useEffect(() => {
     const root = document.querySelector(".studio-root")
     if (!(root instanceof HTMLElement)) return
@@ -72,9 +90,9 @@ export function StudioFestiveTheme() {
     root.setAttribute("data-festive", "1")
 
     try {
-      setBannerOpen(sessionStorage.getItem(STUDIO_FESTIVE_BANNER_KEY) !== "1")
+      setBannerAllowed(sessionStorage.getItem(STUDIO_FESTIVE_BANNER_KEY) !== "1")
     } catch {
-      setBannerOpen(true)
+      setBannerAllowed(true)
     }
 
     const syncLang = () => {
@@ -99,12 +117,40 @@ export function StudioFestiveTheme() {
     if (isStart) return
     const root = document.querySelector(".studio-root")
     if (!(root instanceof HTMLElement)) return
-    if (bannerOpen) root.setAttribute("data-festive-banner", "1")
+    if (bannerOffsetActive) root.setAttribute("data-festive-banner", "1")
     else root.removeAttribute("data-festive-banner")
-  }, [bannerOpen, isStart])
+  }, [bannerOffsetActive, isStart])
+
+  useEffect(() => {
+    if (!bannerAllowed || !introReady || isStart) {
+      setEntered(false)
+      setEnterDone(false)
+      return
+    }
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    if (reduce) {
+      setEntered(true)
+      setEnterDone(true)
+      return
+    }
+    const id = window.requestAnimationFrame(() => setEntered(true))
+    const doneTimer = window.setTimeout(() => setEnterDone(true), 540)
+    return () => {
+      window.cancelAnimationFrame(id)
+      window.clearTimeout(doneTimer)
+    }
+  }, [bannerAllowed, introReady, isStart])
+
+  useEffect(() => {
+    if (isStart || !bannerAllowed) return
+    const onScroll = () => setScrollY(window.scrollY)
+    onScroll()
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => window.removeEventListener("scroll", onScroll)
+  }, [isStart, bannerAllowed])
 
   function dismissBanner() {
-    setBannerOpen(false)
+    setBannerAllowed(false)
     try {
       sessionStorage.setItem(STUDIO_FESTIVE_BANNER_KEY, "1")
     } catch {
@@ -141,8 +187,20 @@ export function StudioFestiveTheme() {
         <span className="studio-festive-bauble studio-festive-bauble--c" />
       </div>
 
-      {bannerOpen ? (
-        <div className="studio-festive-banner">
+      {bannerAllowed && introReady ? (
+        <div
+          className="studio-festive-banner"
+          style={{
+            opacity: bannerOpacity,
+            transform: `translate3d(0, ${bannerY}px, 0)`,
+            pointerEvents: bannerVisible && bannerOpacity > 0.2 ? "auto" : "none",
+            transition: enterDone
+              ? "opacity 120ms linear"
+              : "opacity 480ms ease, transform 520ms cubic-bezier(0.22, 1, 0.36, 1)",
+            willChange: "transform, opacity",
+          }}
+          aria-hidden={!bannerVisible}
+        >
           <FestiveGarland />
           <div className="studio-container flex items-center justify-between gap-3 py-2.5 sm:py-3">
             <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">

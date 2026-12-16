@@ -78,7 +78,7 @@ export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderP
 
   return (
     <header
-      className="pointer-events-none fixed inset-x-0 z-40"
+      className="pointer-events-none fixed inset-x-0 z-40 transition-[top] duration-300 ease-out"
       style={{ top: "var(--studio-festive-banner-offset, 0px)" }}
     >
       <motion.div
@@ -95,7 +95,11 @@ export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderP
         >
           <div className="flex h-12 sm:h-[3.25rem] items-center gap-2 sm:gap-3 px-2.5 sm:px-3">
             <div data-site-logo className="min-w-0 shrink-0 pl-1.5 pr-1">
-              <StudioLogo size="md" tone={overHero ? "light" : "dark"} />
+              <StudioLogo
+                size="md"
+                tone={overHero ? "light" : "dark"}
+                className="studio-intro-logo"
+              />
             </div>
 
             <nav

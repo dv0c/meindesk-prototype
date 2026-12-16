@@ -2,30 +2,42 @@
 
 import { useGSAP } from "@gsap/react"
 import gsap from "gsap"
-import { useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { StudioLogo } from "./StudioLogo"
 
 gsap.registerPlugin(useGSAP)
 
+/** Kept for non-home pages / beacon consumers; intro itself no longer skips on reload. */
 export const STUDIO_INTRO_KEY = "meindesk-studio-intro-seen"
 export const STUDIO_INTRO_ATTR = "data-studio-intro"
 export const STUDIO_INTRO_COVER_ID = "studio-intro-cover"
+export const STUDIO_INTRO_COMPLETE_EVENT = "studio-intro-complete"
+
+declare global {
+  interface Window {
+    __studioIntroPlayed?: boolean
+  }
+}
 
 function shouldPlayIntro() {
   if (typeof window === "undefined") return false
-  try {
-    if (sessionStorage.getItem(STUDIO_INTRO_KEY)) return false
-  } catch {
-    return false
-  }
+  // Replay on every full reload; only skip remounts within the same page load (SPA).
+  if (window.__studioIntroPlayed) return false
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     return false
+  }
+  // Drop stale "seen" from a previous load so banners wait for this intro.
+  try {
+    sessionStorage.removeItem(STUDIO_INTRO_KEY)
+  } catch {
+    /* ignore */
   }
   return true
 }
 
 function markIntroSeen() {
+  window.__studioIntroPlayed = true
   try {
     sessionStorage.setItem(STUDIO_INTRO_KEY, "1")
   } catch {
@@ -33,6 +45,7 @@ function markIntroSeen() {
   }
   document.documentElement.removeAttribute(STUDIO_INTRO_ATTR)
   document.getElementById(STUDIO_INTRO_COVER_ID)?.remove()
+  window.dispatchEvent(new Event(STUDIO_INTRO_COMPLETE_EVENT))
 }
 
 function ensureCover(): HTMLElement {
@@ -95,20 +108,55 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
       const restSections = gsap.utils.toArray<HTMLElement>("[data-home-rest] > *")
       const heroMedia = document.querySelector<HTMLElement>("[data-hero-media]")
       const logoMark = () => floatLogo.querySelector<HTMLElement>("[data-logo-mark]")
+      const headerMark = siteLogo.querySelector<HTMLElement>("[data-logo-mark]")
 
       const fullHeight = window.innerHeight
+
+      // Same component size as header (md). Measure slot, then collapse closed.
+      gsap.set(siteLogo, { opacity: 0, overflow: "hidden", width: "auto" })
+      const slotRect = siteLogo.getBoundingClientRect()
+      const markRect = headerMark?.getBoundingClientRect()
+      const naturalWidth = Math.ceil(slotRect.width)
+      const markWidth = Math.ceil(markRect?.width || slotRect.width)
+      const markHeight = Math.ceil(markRect?.height || slotRect.height)
+      const markOffsetX = (markRect?.left || slotRect.left) - slotRect.left
+      const markOffsetY = (markRect?.top || slotRect.top) - slotRect.top
+      gsap.set(siteLogo, {
+        width: 0,
+        minWidth: 0,
+        paddingLeft: 0,
+        paddingRight: 0,
+        marginRight: 0,
+        opacity: 0,
+        overflow: "hidden",
+      })
+
+      // Island stays centered: shrink equally so the left edge sits on the logo/nav seam,
+      // then grow both sides — center never moves.
+      const islandFullWidth = Math.ceil(headerIsland.getBoundingClientRect().width)
+      const embraceWidth = Math.max(naturalWidth, 1)
+      const islandStartWidth = Math.max(islandFullWidth - embraceWidth * 2, 0)
+      gsap.set(headerIsland, {
+        width: islandStartWidth,
+        marginLeft: "auto",
+        marginRight: "auto",
+        maxWidth: "none",
+        boxSizing: "border-box",
+        opacity: 0,
+      })
+
+      // Center intro scale: md mark blown up, lands at scale 1 = exact header match
+      const INTRO_SCALE = Math.min(2.75, Math.max(2.1, (fullHeight * 0.08) / Math.max(markHeight, 1)))
 
       gsap.set(hero, {
         height: fullHeight,
         minHeight: fullHeight,
         overflow: "hidden",
       })
-      gsap.set(siteLogo, { opacity: 0 })
-      gsap.set(headerIsland, { opacity: 0 })
       gsap.set(headerChrome, { opacity: 1 })
       gsap.set(introItems, { opacity: 0, y: 36 })
       gsap.set(restSections, { opacity: 0, y: 32 })
-      gsap.set(floatLogo, { opacity: 0, scale: 0.88 })
+      gsap.set(floatLogo, { opacity: 0, scale: INTRO_SCALE * 0.92 })
       gsap.set(cover, { opacity: 1 })
       if (heroMedia) {
         gsap.set(heroMedia, { scale: 1.06 })
@@ -117,16 +165,21 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
       gsap.set(inlineMedia, { opacity: 0, scale: 0.82 })
 
       const finish = () => {
-        // Keep final painted state, drop intro attr first, then clear inlines
-        // (clearing logo opacity while attr still locks it caused a white flash)
         document.body.style.backgroundColor = "#f6f5f1"
         const restRoot = document.querySelector<HTMLElement>("[data-home-rest]")
         if (restRoot) {
           restRoot.style.backgroundColor = "#f6f5f1"
         }
 
-        gsap.set(siteLogo, { opacity: 1 })
-        gsap.set(headerIsland, { opacity: 1 })
+        gsap.set(headerIsland, {
+          opacity: 1,
+          clearProps: "width,marginLeft,marginRight,maxWidth,boxSizing",
+        })
+        gsap.set(siteLogo, {
+          opacity: 1,
+          width: "auto",
+          clearProps: "width,minWidth,padding,margin,overflow,opacity",
+        })
         ;[...introItems, ...restSections, ...inlineMedia].forEach((el) => {
           gsap.set(el, { clearProps: "opacity,transform" })
         })
@@ -136,8 +189,22 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
         clearInline(hero, ["height", "min-height", "overflow"])
         if (heroMedia) clearInline(heroMedia, ["transform"])
         clearInline(restRoot, ["background-color", "min-height"])
-        clearInline(siteLogo, ["opacity"])
-        clearInline(headerIsland, ["opacity"])
+        clearInline(headerIsland, [
+          "opacity",
+          "width",
+          "margin-left",
+          "margin-right",
+          "max-width",
+          "box-sizing",
+        ])
+        clearInline(siteLogo, [
+          "width",
+          "min-width",
+          "padding",
+          "margin",
+          "overflow",
+          "opacity",
+        ])
       }
 
       tl = gsap.timeline({
@@ -145,10 +212,10 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
         onComplete: finish,
       })
 
-      // 1. Logo on dark cover
+      // 1. Logo on dark cover (md mark at large scale — same DOM as header)
       tl.to(floatLogo, {
         opacity: 1,
-        scale: 1,
+        scale: INTRO_SCALE,
         duration: 0.7,
       })
 
@@ -196,7 +263,7 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
         "fill",
       )
 
-      // 4. Show header (logo slot still empty), then fly logo into place
+      // 4. Header appears starting at the logo/nav seam (red marker)
       tl.add("headerIn", "+=0.35")
       tl.to(
         headerIsland,
@@ -208,6 +275,7 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
         "headerIn",
       )
 
+      // 5. Island opens left to embrace logo while the mark flies in
       tl.add("flight", "+=0.12")
 
       const logoFlight = { x: 0, y: 0, scale: 1 }
@@ -215,12 +283,38 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
         () => {
           gsap.set(hero, { overflow: "visible" })
           const from = floatLogo.getBoundingClientRect()
-          const to = siteLogo.getBoundingClientRect()
-          logoFlight.x = to.left + to.width / 2 - (from.left + from.width / 2)
-          logoFlight.y = to.top + to.height / 2 - (from.top + from.height / 2)
-          logoFlight.scale = to.width / Math.max(from.width, 1)
+          const slot = siteLogo.getBoundingClientRect()
+          // Centered grow: left edge moves left by embraceWidth
+          const destCenterX =
+            slot.left - embraceWidth + markOffsetX + markWidth / 2
+          const destCenterY = slot.top + markOffsetY + markHeight / 2
+          logoFlight.x = destCenterX - (from.left + from.width / 2)
+          logoFlight.y = destCenterY - (from.top + from.height / 2)
+          logoFlight.scale = 1
         },
         undefined,
+        "flight",
+      )
+
+      tl.to(
+        headerIsland,
+        {
+          width: islandFullWidth,
+          duration: 0.95,
+          ease: "power3.inOut",
+        },
+        "flight",
+      )
+
+      tl.to(
+        siteLogo,
+        {
+          width: naturalWidth,
+          paddingLeft: 6,
+          paddingRight: 4,
+          duration: 0.95,
+          ease: "power3.inOut",
+        },
         "flight",
       )
 
@@ -236,39 +330,43 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
         "flight",
       )
 
-      // Keep hero full viewport height — no settle shrink
       gsap.set(hero, {
         height: fullHeight,
         minHeight: fullHeight,
       })
 
-      // 5. Crossfade logos + close hover while content appears
+      // 6. Swap: lock fill (no animate-in), then later animate-out hover
       tl.add("handoff", "flight+=0.95")
-      tl.to(
-        floatLogo,
-        {
-          opacity: 0,
-          duration: 0.4,
-          ease: "power2.out",
-        },
-        "handoff",
-      )
-      tl.to(
-        siteLogo,
-        {
-          opacity: 1,
-          duration: 0.45,
-          ease: "power2.out",
-        },
-        "handoff",
-      )
       tl.call(
         () => {
-          logoMark()?.classList.remove("is-logo-filled")
-          gsap.set(floatLogo, { display: "none" })
+          logoMark()?.classList.add("is-logo-filled")
+          // Instant filled state for seamless swap — does not touch normal hover CSS
+          siteLogo.setAttribute("data-logo-fill-lock", "1")
+
+          gsap.set(headerIsland, {
+            width: "100%",
+            clearProps: "width,marginLeft,marginRight,maxWidth,boxSizing",
+          })
+          gsap.set(siteLogo, {
+            opacity: 1,
+            width: "auto",
+            clearProps: "width,minWidth,padding,margin,overflow",
+          })
+          gsap.set(floatLogo, { autoAlpha: 0 })
+
+          // Keep filled, re-enable transitions, then animate out of hover
+          gsap.delayedCall(1.15, () => {
+            siteLogo.setAttribute("data-logo-filled", "1")
+            siteLogo.removeAttribute("data-logo-fill-lock")
+            // Reflow so the browser registers filled + transition before release
+            void siteLogo.offsetWidth
+            requestAnimationFrame(() => {
+              siteLogo.removeAttribute("data-logo-filled")
+            })
+          })
         },
         undefined,
-        "handoff+=0.4",
+        "handoff",
       )
 
       tl.to(
@@ -323,12 +421,65 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
     <div className="pointer-events-none fixed inset-0 z-[101]" aria-hidden>
       <div className="absolute inset-0 flex items-center justify-center">
         <div ref={logoRef} className="will-change-transform" style={{ opacity: 0 }}>
-          <StudioLogo href={null} size="xl" tone="light" className="studio-intro-logo" />
+          <StudioLogo href={null} size="md" tone="light" className="studio-intro-logo" />
         </div>
       </div>
     </div>,
-    portalRoot,
+    portalRoot
   )
+}
+
+export function useStudioIntroFinished() {
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    let settleTimer = 0
+
+    const markReady = () => {
+      if (cancelled) return
+      setReady(true)
+    }
+
+    const introPlaying = () =>
+      document.documentElement.hasAttribute(STUDIO_INTRO_ATTR)
+
+    if (window.__studioIntroPlayed && !introPlaying()) {
+      markReady()
+    }
+
+    const onComplete = () => markReady()
+    window.addEventListener(STUDIO_INTRO_COMPLETE_EVENT, onComplete)
+
+    const observer = new MutationObserver(() => {
+      if (!introPlaying() && (window.__studioIntroPlayed || document.readyState === "complete")) {
+        // Only mark ready once intro finished (or never started)
+        if (window.__studioIntroPlayed || !document.querySelector("[data-home-hero]")) {
+          markReady()
+        }
+      }
+    })
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: [STUDIO_INTRO_ATTR],
+    })
+
+    settleTimer = window.setTimeout(() => {
+      if (introPlaying()) return
+      if (window.__studioIntroPlayed || !document.querySelector("[data-home-hero]")) {
+        markReady()
+      }
+    }, 120)
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(settleTimer)
+      window.removeEventListener(STUDIO_INTRO_COMPLETE_EVENT, onComplete)
+      observer.disconnect()
+    }
+  }, [])
+
+  return ready
 }
 
 export function StudioIntro({ children }: { children: React.ReactNode }) {
@@ -341,6 +492,7 @@ export function StudioIntro({ children }: { children: React.ReactNode }) {
     if (!shouldPlayIntro()) {
       document.documentElement.removeAttribute(STUDIO_INTRO_ATTR)
       document.getElementById(STUDIO_INTRO_COVER_ID)?.remove()
+      window.dispatchEvent(new Event(STUDIO_INTRO_COMPLETE_EVENT))
       setPhase("done")
       return
     }

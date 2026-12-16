@@ -155,8 +155,14 @@ body:has(.studio-root) {
 
 .group:hover .studio-logo-letter,
 .is-logo-filled .studio-logo-letter,
-[data-logo-filled] .studio-logo-letter {
+[data-site-logo][data-logo-filled] .studio-logo-letter {
   background-position: bottom;
+}
+
+/* Intro handoff only: already-filled, no animate-in (hover transition stays intact otherwise) */
+[data-site-logo][data-logo-fill-lock] .studio-logo-letter {
+  transition: none !important;
+  background-position: bottom !important;
 }
 
 /* ----- Marquee ----- */
@@ -244,6 +250,11 @@ html[data-studio-intro] {
   overflow: hidden;
 }
 
+html[data-studio-intro="run"],
+html[data-studio-intro="run"] body {
+  background: #121211 !important;
+}
+
 /* Dark curtain only while run — reveal stays clear (avoids end flash) */
 html[data-studio-intro="run"]::before {
   content: "";
@@ -277,21 +288,34 @@ html[data-studio-intro="run"] [data-header-island] {
   opacity: 0;
 }
 
-/* Only the header logo is hidden until handoff — nav/actions stay visible */
-html[data-studio-intro] [data-site-logo],
+/* Intro items stay hidden until handoff — logo slot is driven by GSAP width */
 html[data-studio-intro] [data-intro-item] {
   opacity: 0;
   pointer-events: none;
 }
 
-html[data-studio-intro="run"] [data-home-rest] > * {
-  opacity: 0;
+html[data-studio-intro] [data-site-logo] {
   pointer-events: none;
 }
 
-/* Intro float logo: match header display face, slightly heavier stroke */
+html[data-studio-intro="run"] [data-home-rest],
+html[data-studio-intro="run"] [data-home-rest] > *,
+html[data-studio-intro="run"] #top > footer,
+html[data-studio-intro="run"] .studio-festive-snow,
+html[data-studio-intro="run"] .studio-festive-trees,
+html[data-studio-intro="run"] .studio-festive-ornaments,
+html[data-studio-intro="run"] .studio-festive-banner {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Intro + header logo share the same face so the flight handoff is seamless */
 .studio-intro-logo .studio-display {
   letter-spacing: -0.02em;
+}
+
+.studio-intro-logo .studio-logo-letter--light {
   -webkit-text-stroke: 0.4px rgba(246, 245, 241, 0.35);
 }
 
@@ -668,6 +692,10 @@ html[data-studio-intro="run"] [data-home-rest] > * {
 .studio-festive-bulb.is-green {
   background: #4ade80;
   box-shadow: 0 0 8px rgba(74, 222, 128, 0.85);
+}
+
+.studio-root {
+  --studio-festive-banner-offset: 0px;
 }
 
 .studio-root[data-festive-banner="1"] {

@@ -9,7 +9,7 @@ import Script from "next/script";
 import "./globals.css";
 import { ThemeProvider } from "@/components/Providers/ThemeProvider";
 
-const STUDIO_INTRO_BOOT = `(function(){try{var p=location.pathname.replace(/\\/+$/,"")||"/";if(p!=="/")return;if(sessionStorage.getItem("meindesk-studio-intro-seen"))return;if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;document.documentElement.setAttribute("data-studio-intro","");if(!document.getElementById("studio-intro-cover")){var el=document.createElement("div");el.id="studio-intro-cover";el.setAttribute("aria-hidden","true");el.style.cssText="position:fixed;inset:0;z-index:100;background:#121211;pointer-events:none;";(document.body||document.documentElement).appendChild(el);}}catch(e){}})();`;
+const STUDIO_INTRO_BOOT = `(function(){try{var p=location.pathname.replace(/\\/+$/,"")||"/";if(p!=="/")return;if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;document.documentElement.setAttribute("data-studio-intro","run");document.documentElement.style.backgroundColor="#121211";try{sessionStorage.removeItem("meindesk-studio-intro-seen")}catch(e){}if(!document.getElementById("studio-intro-cover")){var el=document.createElement("div");el.id="studio-intro-cover";el.setAttribute("aria-hidden","true");el.style.cssText="position:fixed;inset:0;z-index:100;background:#121211;pointer-events:none;opacity:1;";if(document.body)document.body.appendChild(el);else document.addEventListener("DOMContentLoaded",function(){if(!document.getElementById("studio-intro-cover"))document.body.appendChild(el)})}}catch(e){}})();`;
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
