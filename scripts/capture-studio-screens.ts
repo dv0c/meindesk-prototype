@@ -173,6 +173,15 @@ async function main() {
   const page = await browser.newPage()
   await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 })
 
+  // Skip Studio cinematic intro if we ever capture meindesk.gr homepage
+  await page.evaluateOnNewDocument(() => {
+    try {
+      sessionStorage.setItem("meindesk-studio-intro-seen", "1")
+    } catch {
+      /* ignore */
+    }
+  })
+
   for (const item of WORK) {
     await capture(page, item.url, path.join(ROOT, "work", `${item.id}.jpg`), false)
     await capture(page, item.url, path.join(ROOT, "work", `${item.id}-full.jpg`), true)

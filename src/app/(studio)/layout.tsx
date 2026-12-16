@@ -1,9 +1,9 @@
 import type React from "react"
 import type { Metadata } from "next"
-import { Manrope, EB_Garamond, JetBrains_Mono, Bebas_Neue } from "next/font/google"
+import { Poppins, EB_Garamond, JetBrains_Mono, Bebas_Neue } from "next/font/google"
 import "./studio.css"
 
-const manrope = Manrope({
+const poppins = Poppins({
   weight: ["400", "500", "600", "700"],
   subsets: ["latin", "greek"],
   variable: "--font-studio-sans",
@@ -106,7 +106,7 @@ export default function StudioLayout({
 }>) {
   return (
     <div
-      className={`studio-root ${manrope.variable} ${ebGaramond.variable} ${jetbrainsMono.variable} ${bebasNeue.variable} antialiased`}
+      className={`studio-root ${poppins.variable} ${ebGaramond.variable} ${jetbrainsMono.variable} ${bebasNeue.variable} antialiased`}
     >
       <script
         type="application/ld+json"

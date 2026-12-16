@@ -5,8 +5,11 @@ import { Toaster } from "@/components/ui/sonner";
 import { ScrollToTop } from "@/hooks/scrollToTop";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 import { ThemeProvider } from "@/components/Providers/ThemeProvider";
+
+const STUDIO_INTRO_BOOT = `(function(){try{var p=location.pathname.replace(/\\/+$/,"")||"/";if(p!=="/")return;if(sessionStorage.getItem("meindesk-studio-intro-seen"))return;if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;document.documentElement.setAttribute("data-studio-intro","");if(!document.getElementById("studio-intro-cover")){var el=document.createElement("div");el.id="studio-intro-cover";el.setAttribute("aria-hidden","true");el.style.cssText="position:fixed;inset:0;z-index:100;background:#121211;pointer-events:none;";(document.body||document.documentElement).appendChild(el);}}catch(e){}})();`;
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -95,6 +98,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <Script
+          id="studio-intro-boot"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{ __html: STUDIO_INTRO_BOOT }}
+        />
+      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >

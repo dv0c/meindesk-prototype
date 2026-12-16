@@ -133,12 +133,15 @@ export interface StudioCopy {
   }
   hero: {
     eyebrow: string
-    titleBefore: string
-    titleItalic: string
+    badge: string
+    titleStart: string
+    titleMid: string
+    titleEnd: string
     description: string
     primaryCta: string
     secondaryCta: string
     counters: { value: string; label: string }[]
+    trust: { icon: "bookmark" | "message" | "sparkles"; label: string }[]
     liveBadge: string
     demosBadge: string
   }
@@ -441,16 +444,23 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
     },
     hero: {
       eyebrow: "MEINDESK STUDIO — ΣΧΕΔΙΑΣΜΟΣ & ΑΝΑΠΤΥΞΗ",
-      titleBefore: "Ιστοσελίδες και ψηφιακά προϊόντα ",
-      titleItalic: "φτιαγμένα για να πουλάνε.",
+      badge: "5+ live έργα πελατών",
+      titleStart: "Τίποτα σαν ένα στούντιο ",
+      titleMid: " να σχεδιάζει προϊόντα ",
+      titleEnd: "φτιαγμένα για να πουλάνε",
       description:
-        "Ανεξάρτητο στούντιο στην Αμαλιάδα. Επαγγελματικές ιστοσελίδες, e-shops και web εφαρμογές με μετρήσιμο αποτέλεσμα.",
+        "Ανεξάρτητο στούντιο στην Αμαλιάδα. Επαγγελματικές ιστοσελίδες, e-shops και web εφαρμογές με μετρήσιμο αποτέλεσμα — από το πρώτο brief μέχρι το launch.",
       primaryCta: "Ξεκινήστε Έργο",
       secondaryCta: "Δείτε έτοιμα sites",
       counters: [
         { value: "5+", label: "Live έργα πελατών" },
         { value: "12", label: "Έτοιμα demos ανά κλάδο" },
         { value: "24h", label: "Χρόνος πρώτης απάντησης" },
+      ],
+      trust: [
+        { icon: "bookmark", label: "Έμπειρη ομάδα" },
+        { icon: "message", label: "Προσωπική υποστήριξη" },
+        { icon: "sparkles", label: "Ειδίκευση ανά κλάδο" },
       ],
       liveBadge: "Live · greece-tours.efindly.gr",
       demosBadge: "12 έτοιμα demos",
@@ -1105,16 +1115,23 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
     },
     hero: {
       eyebrow: "MEINDESK STUDIO — DESIGN & ENGINEERING",
-      titleBefore: "Websites and digital products ",
-      titleItalic: "built to sell.",
+      badge: "5+ live client projects",
+      titleStart: "Nothing like a studio ",
+      titleMid: " that shapes products ",
+      titleEnd: "built to sell",
       description:
-        "Independent studio in Amaliada. Commercial websites, storefronts, and web apps with measurable results.",
+        "Independent studio in Amaliada. Commercial websites, storefronts, and web apps with measurable results — from first brief to launch.",
       primaryCta: "Start a Project",
       secondaryCta: "Browse ready sites",
       counters: [
         { value: "5+", label: "Live client projects" },
         { value: "12", label: "Industry demos" },
         { value: "24h", label: "First response time" },
+      ],
+      trust: [
+        { icon: "bookmark", label: "Experienced team" },
+        { icon: "message", label: "Tailored support" },
+        { icon: "sparkles", label: "Industry focus" },
       ],
       liveBadge: "Live · greece-tours.efindly.gr",
       demosBadge: "12 ready demos",

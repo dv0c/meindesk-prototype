@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { Menu, X, ArrowUpRight } from "lucide-react"
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { StudioLogo } from "./StudioLogo"
 import type { StudioCopy, StudioLang } from "../data/studio-content"
 
@@ -13,15 +14,12 @@ interface StudioSiteHeaderProps {
 
 export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderProps) {
   const [open, setOpen] = useState(false)
-  const [progress, setProgress] = useState(0)
   const [scrolled, setScrolled] = useState(false)
   const [active, setActive] = useState("")
+  const reduce = useReducedMotion()
 
   useEffect(() => {
     const onScroll = () => {
-      const doc = document.documentElement
-      const max = doc.scrollHeight - window.innerHeight
-      setProgress(max > 0 ? (window.scrollY / max) * 100 : 0)
       setScrolled(window.scrollY > 24)
 
       const ids = ["services", "demos", "work", "process", "packages", "contact"]
@@ -47,134 +45,173 @@ export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderP
   ]
 
   const overHero = !scrolled && !open
-  const navIdle = overHero ? "text-[#E5E3DC]/85 hover:text-white" : "text-[#53514B] hover:text-[#121211]"
-  const navActive = overHero ? "text-white after:w-full" : "text-[#121211] after:w-full"
+  const chipTone = overHero
+    ? "border-white/20 bg-[#0c0b0a]/72 text-white shadow-[0_12px_40px_rgba(0,0,0,0.45)]"
+    : "border-[#DFDDD5] bg-[#F6F5F1]/95 text-[#121211] shadow-[0_12px_40px_rgba(18,18,17,0.12)]"
 
-  const langToggle = (
-    <div
-      role="group"
-      aria-label="Language"
-      className={`inline-flex h-10 items-center rounded-[6px] border p-1 text-[12px] studio-mono transition-colors ${
-        overHero
-          ? "border-white/25 bg-white/10 backdrop-blur-sm"
-          : "border-[#D4D1C7] bg-white"
-      }`}
-    >
-      <button
-        type="button"
-        onClick={() => onLangChange("el")}
-        className={`inline-flex h-8 items-center justify-center rounded-[4px] px-3 cursor-pointer transition-colors ${
-          lang === "el"
-            ? "bg-[#FFF1E8] text-[#C2410C] font-medium"
-            : overHero
-              ? "text-[#E5E3DC] hover:text-white"
-              : "text-[#6B6860] hover:text-[#121211]"
-        }`}
-      >
-        ΕΛ
-      </button>
-      <button
-        type="button"
-        onClick={() => onLangChange("en")}
-        className={`inline-flex h-8 items-center justify-center rounded-[4px] px-3 cursor-pointer transition-colors ${
-          lang === "en"
-            ? "bg-[#FFF1E8] text-[#C2410C] font-medium"
-            : overHero
-              ? "text-[#E5E3DC] hover:text-white"
-              : "text-[#6B6860] hover:text-[#121211]"
-        }`}
-      >
-        EN
-      </button>
-    </div>
-  )
+  const navIdle = overHero
+    ? "text-white/75 hover:text-white"
+    : "text-[#53514B] hover:text-[#121211]"
+  const navActive = overHero ? "text-white" : "text-[#121211]"
 
   return (
-    <header
-      className={`sticky top-0 z-40 transition-colors duration-300 ${
-        overHero
-          ? "bg-transparent border-b border-transparent"
-          : "bg-[#F6F5F1]/95 backdrop-blur-md border-b border-[#DFDDD5]"
-      }`}
-    >
-      <div className="studio-container h-[4.5rem] sm:h-20 grid grid-cols-[1fr_auto] lg:grid-cols-[1fr_auto_1fr] items-center gap-4">
-        <div className="justify-self-start">
-          <StudioLogo size="lg" tone={overHero ? "light" : "dark"} />
-        </div>
-
-        <nav
-          aria-label="Primary"
-          className={`hidden lg:flex items-center justify-center gap-8 text-[14px] font-medium transition-colors ${
-            overHero ? "text-[#E5E3DC]" : "text-[#53514B]"
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-40">
+      <motion.div
+        className="studio-container pointer-events-auto pt-3 sm:pt-4"
+        initial={reduce ? false : { y: -18, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <div
+          data-header-island
+          className={`mx-auto flex w-full flex-col overflow-hidden rounded-[22px] border backdrop-blur-2xl transition-[max-width,background-color,border-color,box-shadow] duration-300 ${chipTone} ${
+            scrolled ? "max-w-3xl lg:max-w-4xl" : "max-w-5xl"
           }`}
         >
-          {links.map((link) => (
-            <a
-              key={link.id}
-              href={link.href}
-              className={`relative py-1 transition-colors after:absolute after:left-0 after:-bottom-0.5 after:h-[2px] after:bg-[#EA580C] after:transition-all after:duration-200 ${navIdle} ${
-                active === link.id ? navActive : "after:w-0 hover:after:w-full"
-              }`}
+          <div className="flex h-12 sm:h-[3.25rem] items-center gap-2 sm:gap-3 px-2.5 sm:px-3">
+            <div data-site-logo className="min-w-0 shrink-0 pl-1.5 pr-1">
+              <StudioLogo size="md" tone={overHero ? "light" : "dark"} />
+            </div>
+
+            <nav
+              aria-label="Primary"
+              data-header-chrome
+              className="hidden lg:flex flex-1 items-center justify-center gap-0.5 px-1"
             >
-              {link.label}
-            </a>
-          ))}
-        </nav>
+              {links.map((link) => {
+                const isActive = active === link.id
+                return (
+                  <a
+                    key={link.id}
+                    href={link.href}
+                    className={`relative inline-flex h-9 items-center rounded-full px-3.5 text-[13px] font-medium transition-colors ${
+                      isActive ? navActive : navIdle
+                    }`}
+                  >
+                    {isActive ? (
+                      <motion.span
+                        layoutId="nav-chip"
+                        className={`absolute inset-0 rounded-full ${
+                          overHero ? "bg-white/12" : "bg-white"
+                        }`}
+                        transition={{ type: "spring", stiffness: 380, damping: 34 }}
+                      />
+                    ) : null}
+                    <span className="relative z-[1]">{link.label}</span>
+                  </a>
+                )
+              })}
+            </nav>
 
-        <div className="justify-self-end flex items-center gap-2.5">
-          {langToggle}
-
-          <a
-            href="/start"
-            className="hidden sm:inline-flex h-10 items-center gap-1.5 rounded-[6px] bg-[#EA580C] hover:bg-[#C2410C] text-white px-4 text-[13.5px] font-medium transition-colors"
-          >
-            {copy.nav.cta}
-            <ArrowUpRight className="w-3.5 h-3.5" />
-          </a>
-
-          <button
-            type="button"
-            aria-label="Menu"
-            onClick={() => setOpen((v) => !v)}
-            className={`lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-[6px] border cursor-pointer transition-colors ${
-              overHero
-                ? "border-white/30 bg-white/10 text-white"
-                : "border-[#D4D1C7] bg-white text-[#121211]"
-            }`}
-          >
-            {open ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-          </button>
-        </div>
-      </div>
-
-      <div
-        className={`studio-scroll-progress ${overHero ? "opacity-0" : "opacity-100"}`}
-        style={{ width: `${progress}%` }}
-      />
-
-      {open ? (
-        <div className="lg:hidden border-t border-[#DFDDD5] bg-[#F6F5F1]">
-          <div className="studio-container py-5 flex flex-col gap-3 text-[15px] font-medium text-[#121211]">
-            {links.map((link) => (
-              <a
-                key={link.id}
-                href={link.href}
-                onClick={() => setOpen(false)}
-                className="py-2 border-b border-[#E5E3DC]"
+            <div
+              className="ml-auto flex items-center gap-1.5 sm:gap-2"
+              data-header-chrome
+            >
+              <div
+                role="group"
+                aria-label="Language"
+                className={`inline-flex h-9 items-center rounded-full border p-0.5 text-[11px] studio-mono ${
+                  overHero
+                    ? "border-white/20 bg-white/8"
+                    : "border-[#D4D1C7] bg-white"
+                }`}
               >
-                {link.label}
+                <button
+                  type="button"
+                  onClick={() => onLangChange("el")}
+                  className={`inline-flex h-7 items-center justify-center rounded-full px-2.5 cursor-pointer transition-colors ${
+                    lang === "el"
+                      ? "bg-[#FFF1E8] text-[#C2410C] font-medium"
+                      : overHero
+                        ? "text-white/75 hover:text-white"
+                        : "text-[#6B6860] hover:text-[#121211]"
+                  }`}
+                >
+                  ΕΛ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onLangChange("en")}
+                  className={`inline-flex h-7 items-center justify-center rounded-full px-2.5 cursor-pointer transition-colors ${
+                    lang === "en"
+                      ? "bg-[#FFF1E8] text-[#C2410C] font-medium"
+                      : overHero
+                        ? "text-white/75 hover:text-white"
+                        : "text-[#6B6860] hover:text-[#121211]"
+                  }`}
+                >
+                  EN
+                </button>
+              </div>
+
+              <a
+                href="/start"
+                className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-full bg-[#EA580C] hover:bg-[#C2410C] text-white px-3.5 text-[12.5px] font-medium transition-colors"
+              >
+                {copy.nav.cta}
+                <ArrowUpRight className="w-3.5 h-3.5" />
               </a>
-            ))}
-            <a
-              href="/start"
-              className="mt-2 inline-flex items-center justify-center gap-2 rounded-[6px] bg-[#EA580C] text-white px-4 py-3"
-            >
-              {copy.nav.cta}
-              <ArrowUpRight className="w-4 h-4" />
-            </a>
+
+              <button
+                type="button"
+                aria-label="Menu"
+                aria-expanded={open}
+                onClick={() => setOpen((v) => !v)}
+                className={`lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-full border cursor-pointer transition-colors ${
+                  overHero
+                    ? "border-white/25 bg-white/10 text-white"
+                    : "border-[#D4D1C7] bg-white text-[#121211]"
+                }`}
+              >
+                {open ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
+
+          <AnimatePresence initial={false}>
+            {open ? (
+              <motion.div
+                key="mobile-nav"
+                initial={reduce ? false : { height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                className={`lg:hidden overflow-hidden border-t ${
+                  overHero ? "border-white/10" : "border-[#DFDDD5]"
+                }`}
+              >
+                <div className="flex flex-col gap-1 px-3 py-3">
+                  {links.map((link, i) => (
+                    <motion.a
+                      key={link.id}
+                      href={link.href}
+                      onClick={() => setOpen(false)}
+                      initial={reduce ? false : { opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.04 * i, duration: 0.25 }}
+                      className={`rounded-xl px-3 py-2.5 text-[14px] font-medium ${
+                        overHero
+                          ? "text-white/90 hover:bg-white/10"
+                          : "text-[#121211] hover:bg-white"
+                      }`}
+                    >
+                      {link.label}
+                    </motion.a>
+                  ))}
+                  <a
+                    href="/start"
+                    onClick={() => setOpen(false)}
+                    className="mt-1 inline-flex items-center justify-center gap-2 rounded-full bg-[#EA580C] text-white px-4 py-3 text-[14px] font-medium"
+                  >
+                    {copy.nav.cta}
+                    <ArrowUpRight className="w-4 h-4" />
+                  </a>
+                </div>
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
         </div>
-      ) : null}
+      </motion.div>
     </header>
   )
 }

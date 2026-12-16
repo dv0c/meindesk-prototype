@@ -51,6 +51,30 @@ body:has(.studio-root) {
   font-family: var(--font-studio-display), "Bebas Neue", Impact, sans-serif;
 }
 
+/* MEINDESK + Studio lockup — optical mid of Bebas caps */
+.studio-logo-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38em;
+  line-height: 1;
+}
+
+.studio-logo-mark .studio-logo-word {
+  display: flex;
+  font-size: 1em;
+  line-height: 0.84;
+  letter-spacing: -0.012em;
+  font-weight: 400;
+}
+
+.studio-logo-mark .studio-logo-studio {
+  font-size: 0.58em;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.005em;
+}
+
 .studio-container {
   width: 100%;
   max-width: 1320px;
@@ -96,13 +120,41 @@ body:has(.studio-root) {
   box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12);
 }
 
-/* ----- Logo mark (static) ----- */
-.studio-root .studio-logo-letter {
-  color: #121211;
+/* ----- Logo mark (Prototype-style gradient fill; works outside .studio-root for intro portal) ----- */
+.studio-logo-letter {
+  background-size: 100% 200%;
+  background-position: top;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  transition: background-position 0.3s ease-out;
 }
 
-.studio-root .group:hover .studio-logo-letter {
-  color: #ea580c;
+.studio-logo-letter--dark {
+  background-image: linear-gradient(
+    to top,
+    #ea580c 0%,
+    #ea580c 50%,
+    #121211 50%,
+    #121211 100%
+  );
+}
+
+.studio-logo-letter--light {
+  background-image: linear-gradient(
+    to top,
+    #ea580c 0%,
+    #ea580c 50%,
+    #f6f5f1 50%,
+    #f6f5f1 100%
+  );
+}
+
+.group:hover .studio-logo-letter,
+.is-logo-filled .studio-logo-letter,
+[data-logo-filled] .studio-logo-letter {
+  background-position: bottom;
 }
 
 /* ----- Marquee ----- */
@@ -183,6 +235,66 @@ body:has(.studio-root) {
 
 .scrollbar-none::-webkit-scrollbar {
   display: none;
+}
+
+/* ----- First-visit cinematic intro ----- */
+html[data-studio-intro] {
+  overflow: hidden;
+}
+
+/* Dark curtain only while run — reveal stays clear (avoids end flash) */
+html[data-studio-intro="run"]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #121211;
+  pointer-events: none;
+}
+
+html[data-studio-intro="reveal"] body {
+  background: #f6f5f1;
+}
+
+html[data-studio-intro="reveal"] [data-home-rest] {
+  background: #f6f5f1;
+  min-height: 50vh;
+}
+
+html[data-studio-intro] [data-home-hero] {
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+}
+
+html[data-studio-intro="run"] [data-hero-media] {
+  opacity: 0;
+}
+
+html[data-studio-intro="run"] [data-header-island] {
+  opacity: 0;
+}
+
+/* Only the header logo is hidden until handoff — nav/actions stay visible */
+html[data-studio-intro] [data-site-logo],
+html[data-studio-intro] [data-intro-item] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+html[data-studio-intro="run"] [data-home-rest] > * {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Intro float logo: match header display face, slightly heavier stroke */
+.studio-intro-logo .studio-display {
+  letter-spacing: -0.02em;
+  -webkit-text-stroke: 0.4px rgba(246, 245, 241, 0.35);
+}
+
+.studio-intro-logo .text-\[\#EA580C\] {
+  -webkit-text-stroke: 0.4px rgba(234, 88, 12, 0.25);
 }
 
 @media (prefers-reduced-motion: reduce) {

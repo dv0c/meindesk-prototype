@@ -6,6 +6,7 @@ import {
   type StudioLang,
   type DemoCategory,
 } from "../data/studio-content"
+import { StudioIntro } from "./StudioIntro"
 import { StudioSiteHeader } from "./StudioSiteHeader"
 import { HeroSection } from "./sections/HeroSection"
 import { ClientsSection } from "./sections/ClientsSection"
@@ -31,24 +32,32 @@ export function StudioHome() {
   }, [lang])
 
   return (
-    <div id="top" className="min-h-screen flex flex-col">
-      <StudioSiteHeader copy={copy} lang={lang} onLangChange={setLang} />
+    <StudioIntro>
+      <div id="top" className="min-h-screen flex flex-col">
+        <StudioSiteHeader copy={copy} lang={lang} onLangChange={setLang} />
 
-      <main className="flex-1">
-        <HeroSection copy={copy} />
-        <ClientsSection copy={copy} />
-        <ServicesMarqueeSection copy={copy} />
-        <ServicesSection copy={copy} />
-        <DemosSection copy={copy} demoFilter={demoFilter} onFilterChange={setDemoFilter} />
-        <WorkSection copy={copy} />
-        <TestimonialsSection copy={copy} />
-        <ProcessSection copy={copy} />
-        <PackagesSection copy={copy} />
-        <FaqSection copy={copy} openFaq={openFaq} onToggle={setOpenFaq} />
-        <ContactSection copy={copy} />
-      </main>
+        <main className="flex-1">
+          <HeroSection copy={copy} lang={lang} />
+          <div data-home-rest>
+            <ClientsSection copy={copy} />
+            <ServicesMarqueeSection copy={copy} />
+            <ServicesSection copy={copy} />
+            <DemosSection
+              copy={copy}
+              demoFilter={demoFilter}
+              onFilterChange={setDemoFilter}
+            />
+            <WorkSection copy={copy} />
+            <TestimonialsSection copy={copy} />
+            <ProcessSection copy={copy} />
+            <PackagesSection copy={copy} />
+            <FaqSection copy={copy} openFaq={openFaq} onToggle={setOpenFaq} />
+            <ContactSection copy={copy} />
+          </div>
+        </main>
 
-      <StudioFooter copy={copy} />
-    </div>
+        <StudioFooter copy={copy} />
+      </div>
+    </StudioIntro>
   )
 }

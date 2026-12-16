@@ -2,97 +2,232 @@
 
 import Image from "next/image"
 import Link from "next/link"
-import { ArrowRight } from "lucide-react"
-import type { StudioCopy } from "../../data/studio-content"
-import { StudioLogo } from "../StudioLogo"
-import { CountUp } from "../CountUp"
+import { useLayoutEffect, useState } from "react"
+import { motion, useReducedMotion } from "framer-motion"
+import { ArrowRight, Bookmark, MessageCircle, Sparkles } from "lucide-react"
+import type { StudioCopy, StudioLang } from "../../data/studio-content"
+import { STUDIO_INTRO_KEY } from "../StudioIntro"
 
 interface HeroSectionProps {
   copy: StudioCopy
+  lang: StudioLang
 }
 
-export function HeroSection({ copy }: HeroSectionProps) {
+const HERO_MEDIA = [
+  {
+    src: "/studio/hero-pill-1.jpg",
+    alt: "",
+  },
+  {
+    src: "/studio/hero-pill-2.jpg",
+    alt: "",
+  },
+] as const
+
+const TRUST_ICONS = {
+  bookmark: Bookmark,
+  message: MessageCircle,
+  sparkles: Sparkles,
+} as const
+
+function Laurel({ mirror = false }: { mirror?: boolean }) {
   return (
-    <>
-      {/* Negative margin pulls hero under the sticky transparent header */}
-      <section className="relative isolate -mt-[4.5rem] sm:-mt-20 min-h-[68svh] sm:min-h-[72svh] overflow-hidden bg-[#1a1917] text-[#F6F5F1]">
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/studio/laurel.png"
+      alt=""
+      aria-hidden
+      draggable={false}
+      className={`h-[28px] w-auto sm:h-[30px] shrink-0 object-contain ${
+        mirror ? "-scale-x-100" : ""
+      }`}
+    />
+  )
+}
+
+function InlineMedia({ src, alt }: { src: string; alt: string }) {
+  return (
+    <span
+      data-inline-media
+      className="mx-[0.22em] inline-flex h-[0.78em] w-[1.55em] translate-y-[-0.08em] align-middle overflow-hidden rounded-[999px] border border-white/25 bg-[#1a1917] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt={alt}
+        className="h-full w-full object-cover"
+        draggable={false}
+      />
+    </span>
+  )
+}
+
+function shouldSelfAnimate() {
+  if (typeof window === "undefined") return false
+  try {
+    if (sessionStorage.getItem(STUDIO_INTRO_KEY)) return true
+  } catch {
+    return true
+  }
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return true
+  return false
+}
+
+export function HeroSection({ copy, lang }: HeroSectionProps) {
+  const reduce = useReducedMotion()
+  const [selfAnimate, setSelfAnimate] = useState(false)
+  const isEl = lang === "el"
+
+  useLayoutEffect(() => {
+    setSelfAnimate(shouldSelfAnimate())
+  }, [])
+
+  const entrance = selfAnimate && !reduce
+  const item = (delay: number) =>
+    entrance
+      ? {
+          initial: { opacity: 0, y: 28 },
+          animate: { opacity: 1, y: 0 },
+          transition: {
+            duration: 0.7,
+            delay,
+            ease: [0.22, 1, 0.36, 1] as const,
+          },
+        }
+      : {}
+
+  const mediaItem = (delay: number) =>
+    entrance
+      ? {
+          initial: { opacity: 0, scale: 0.84 },
+          animate: { opacity: 1, scale: 1 },
+          transition: {
+            duration: 0.65,
+            delay,
+            ease: [0.22, 1, 0.36, 1] as const,
+          },
+        }
+      : {}
+
+  return (
+    <section
+      data-home-hero
+      className="relative isolate h-[100svh] min-h-[100svh] overflow-hidden bg-[#0c0b0a] text-[#F6F5F1]"
+    >
+      <div
+        data-hero-media
+        className="absolute inset-0 origin-center will-change-transform"
+      >
         <Image
           src="/studio/hero-bg.jpg"
           alt=""
           fill
           priority
           unoptimized
-          className="object-cover object-[72%_40%]"
+          className="object-cover object-center scale-105"
           sizes="100vw"
         />
-        <div
-          aria-hidden
-          className="absolute inset-0 bg-gradient-to-t from-[#121211]/90 via-[#121211]/30 to-[#121211]/20"
-        />
-        <div
-          aria-hidden
-          className="absolute inset-0 bg-gradient-to-r from-[#121211]/85 via-[#121211]/45 to-transparent"
-        />
+      </div>
 
-        <div className="relative studio-container flex min-h-[68svh] sm:min-h-[72svh] flex-col justify-end pb-10 pt-24 sm:pb-12 sm:pt-28">
-          <div className="max-w-[42rem]">
-            <StudioLogo href={null} size="xl" tone="light" />
+      <div
+        aria-hidden
+        className="absolute inset-0 bg-gradient-to-b from-[#0c0b0a]/50 via-[#0c0b0a]/30 to-[#0c0b0a]/78"
+      />
+      <div
+        aria-hidden
+        className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_10%,rgba(12,11,10,0.5)_72%,rgba(12,11,10,0.82)_100%)]"
+      />
 
-            <h1 className="mt-4 text-[2.15rem] sm:text-[3rem] xl:text-[3.5rem] font-semibold leading-[1.08] tracking-[-0.036em] text-[#F6F5F1] max-w-[18ch] sm:max-w-[22ch]">
-              {copy.hero.titleBefore}
-              <span className="studio-serif italic font-normal text-[#EA580C]">
-                {copy.hero.titleItalic}
-              </span>
-            </h1>
+      <div
+        data-hero-shell
+        className="relative studio-container flex h-full min-h-[100svh] flex-col pt-[7.5rem] pb-11 sm:pt-36 sm:pb-14"
+      >
+        <div className="flex flex-1 flex-col items-center justify-center text-center">
+          <motion.div
+            data-intro-item="badge"
+            className="inline-flex items-center gap-2 sm:gap-2.5 text-[13px] sm:text-[14px] font-medium tracking-[-0.01em] text-white"
+            {...item(0.05)}
+          >
+            <Laurel />
+            <span className="pt-0.5">{copy.hero.badge}</span>
+            <Laurel mirror />
+          </motion.div>
 
-            <p className="mt-3 text-[16px] sm:text-[17px] leading-[1.55] text-[#C8C5BC] max-w-[42ch]">
-              {copy.hero.description}
-            </p>
+          <motion.h1
+            data-intro-item="title"
+            className={`mt-6 sm:mt-7 font-semibold text-white ${
+              isEl
+                ? "max-w-[22ch] sm:max-w-[28ch] xl:max-w-[30ch] text-[1.7rem] sm:text-[2.35rem] xl:text-[2.75rem] leading-[1.22] tracking-[-0.028em]"
+                : "max-w-[18ch] sm:max-w-[22ch] xl:max-w-[24ch] text-[2.15rem] sm:text-[3.15rem] xl:text-[3.85rem] leading-[1.14] tracking-[-0.038em]"
+            }`}
+            {...item(0.14)}
+          >
+            {copy.hero.titleStart}
+            <motion.span className="inline" {...mediaItem(0.32)}>
+              <InlineMedia src={HERO_MEDIA[0].src} alt={HERO_MEDIA[0].alt} />
+            </motion.span>
+            {copy.hero.titleMid}
+            {copy.hero.titleEnd}
+            <motion.span className="inline" {...mediaItem(0.44)}>
+              <InlineMedia src={HERO_MEDIA[1].src} alt={HERO_MEDIA[1].alt} />
+            </motion.span>
+          </motion.h1>
 
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Link
-                href="/start"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-[6px] bg-[#EA580C] hover:bg-[#C2410C] text-white px-6 text-[14px] font-medium transition-colors"
-              >
-                {copy.hero.primaryCta}
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <a
-                href="#demos"
-                className="inline-flex h-11 items-center gap-2 rounded-[6px] border border-white/40 bg-transparent hover:border-white hover:bg-white/5 px-6 text-[14px] font-medium transition-colors"
-              >
-                {copy.hero.secondaryCta}
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
+          <motion.p
+            data-intro-item="description"
+            className="mt-5 sm:mt-6 max-w-[52ch] sm:max-w-[58ch] text-[13.5px] sm:text-[14.5px] leading-[1.58] tracking-[-0.01em] text-[#BDB9AF]"
+            {...item(0.26)}
+          >
+            {copy.hero.description}
+          </motion.p>
 
-      <section className="border-b border-[#DFDDD5] bg-[#F6F5F1]">
-        <div className="studio-container py-6 sm:py-7 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="grid grid-cols-3 gap-4 sm:gap-8 max-w-xl w-full">
-            {copy.hero.counters.map((c) => (
-              <div key={c.label} className="border-l border-[#DFDDD5] pl-3">
-                <div className="text-[20px] sm:text-[24px] font-semibold tracking-tight text-[#121211]">
-                  <CountUp value={c.value} />
-                </div>
-                <div className="text-[11px] studio-mono text-[#7D7A72] mt-0.5">{c.label}</div>
-              </div>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap gap-x-6 gap-y-2 text-[12px] studio-mono text-[#6B6860] lg:justify-end">
-            <span>{copy.contact.locationLabel}</span>
-            <span>{copy.contact.responseTime}</span>
-            <a
-              href={`mailto:${copy.contact.email}`}
-              className="text-[#121211] underline underline-offset-4 decoration-[#C6C3B8] hover:decoration-[#EA580C]"
+          <motion.div
+            data-intro-item="ctas"
+            className="mt-8 sm:mt-9 flex flex-wrap items-center justify-center gap-2.5"
+            {...item(0.38)}
+          >
+            <Link
+              href="/start"
+              className="group inline-flex h-11 items-center justify-center gap-2 rounded-[6px] bg-[#EA580C] hover:bg-[#C2410C] text-white px-6 text-[14px] font-medium tracking-[-0.01em] transition-colors"
             >
-              {copy.contact.email}
+              {copy.hero.primaryCta}
+              <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+            </Link>
+            <a
+              href="#demos"
+              className="inline-flex h-11 items-center gap-2 rounded-[6px] border border-white/30 bg-transparent hover:border-white/55 hover:bg-white/[0.04] px-6 text-[14px] font-medium tracking-[-0.01em] text-[#F6F5F1] transition-colors"
+            >
+              {copy.hero.secondaryCta}
             </a>
-          </div>
+          </motion.div>
         </div>
-      </section>
-    </>
+
+        <motion.div
+          data-intro-item="trust"
+          className="mt-10 sm:mt-12 flex flex-wrap items-center justify-center gap-y-3 text-[12.5px] sm:text-[13.5px] text-[#C8C5BC]"
+          {...item(0.5)}
+        >
+          {copy.hero.trust.map((itemTrust, i) => {
+            const Icon = TRUST_ICONS[itemTrust.icon]
+            return (
+              <div key={itemTrust.label} className="flex items-center">
+                {i > 0 ? (
+                  <span
+                    aria-hidden
+                    className="mx-4 sm:mx-5 h-3.5 w-px bg-white/18"
+                  />
+                ) : null}
+                <span className="inline-flex items-center gap-2">
+                  <Icon className="h-[15px] w-[15px] text-white/55" strokeWidth={1.6} />
+                  <span className="font-medium tracking-[-0.012em]">
+                    {itemTrust.label}
+                  </span>
+                </span>
+              </div>
+            )
+          })}
+        </motion.div>
+      </div>
+    </section>
   )
 }

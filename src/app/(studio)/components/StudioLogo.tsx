@@ -8,6 +8,8 @@ interface StudioLogoProps {
   showStudio?: boolean
   tone?: "dark" | "light"
   className?: string
+  /** Force the Prototype-style fill (intro / programmatic). */
+  filled?: boolean
 }
 
 const SIZE = {
@@ -23,29 +25,33 @@ export function StudioLogo({
   showStudio = true,
   tone = "dark",
   className = "",
+  filled = false,
 }: StudioLogoProps) {
   const letters = "EINDESK".split("")
-  const letterClass =
-    tone === "light"
-      ? "text-[#F6F5F1]"
-      : "studio-logo-letter transition-colors duration-200"
+  const letterTone =
+    tone === "light" ? "studio-logo-letter--light" : "studio-logo-letter--dark"
   const studioClass =
-    tone === "light" ? "text-[#D8D5CC]" : "text-[#53514B]"
+    tone === "light" ? "text-[#E8E5DC]" : "text-[#6B6860]"
 
   const content = (
-    <span className={`group inline-flex items-baseline gap-2 ${className}`}>
-      <span
-        className={`studio-display ${SIZE[size]} tracking-tight flex leading-none`}
-      >
+    <span
+      className={`studio-logo-mark group ${SIZE[size]} ${filled ? "is-logo-filled" : ""} ${className}`}
+      data-logo-mark=""
+    >
+      <span className="studio-logo-word studio-display">
         <span className="text-[#EA580C]">M</span>
         {letters.map((letter, i) => (
-          <span key={`${letter}-${i}`} className={letterClass}>
+          <span
+            key={`${letter}-${i}`}
+            className={`studio-logo-letter ${letterTone}`}
+            style={{ transitionDelay: `${i * 30}ms` }}
+          >
             {letter}
           </span>
         ))}
       </span>
       {showStudio ? (
-        <span className={`studio-serif italic text-[0.95em] leading-none ${studioClass}`}>
+        <span className={`studio-logo-studio studio-serif ${studioClass}`}>
           Studio
         </span>
       ) : null}
