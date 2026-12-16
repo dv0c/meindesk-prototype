@@ -32,19 +32,35 @@ const DEMOS = [
 ]
 
 const COOKIE_BUTTON_TEXTS = [
-  "Accept",
-  "Accept All",
   "Accept all",
+  "Accept All",
+  "Accept cookies",
+  "Accept",
+  "Αποδοχή όλων",
   "Αποδοχή",
   "Αποδοχη",
-  "OK",
   "I agree",
   "Agree",
   "Allow all",
   "Allow All",
   "Got it",
   "Συμφωνώ",
+  "Εντάξει",
 ]
+
+/** Pre-accept known consent keys so sites stay on the homepage. */
+const CONSENT_BOOTSTRAP = `
+  try {
+    localStorage.setItem("efindly_cookie_consent", JSON.stringify({ necessary: true, analytics: true, accepted: true, ts: Date.now() }));
+    localStorage.setItem("cookie_consent", "accepted");
+    localStorage.setItem("cookiesAccepted", "true");
+    localStorage.setItem("cookieConsent", "true");
+    localStorage.setItem("ls_cookie_consent", "accepted");
+    localStorage.setItem("lifesquare_cookie_consent", "accepted");
+    document.cookie = "cookie_consent=1; path=/; max-age=31536000; SameSite=Lax";
+    document.cookie = "cookies_accepted=1; path=/; max-age=31536000; SameSite=Lax";
+  } catch (_) {}
+`
 
 const HIDE_OVERLAY_CSS = `
   [id*="cookie" i],
@@ -99,18 +115,24 @@ const HIDE_OVERLAY_CSS = `
 async function dismissOverlays(
   page: Awaited<ReturnType<Awaited<ReturnType<typeof puppeteer.launch>>["newPage"]>>
 ) {
+  await page.evaluate(CONSENT_BOOTSTRAP).catch(() => {})
   await page.addStyleTag({ content: HIDE_OVERLAY_CSS }).catch(() => {})
 
   await page.evaluate(`(() => {
     const texts = ${JSON.stringify(COOKIE_BUTTON_TEXTS)};
     const normalize = (s) => s.replace(/\\s+/g, " ").trim().toLowerCase();
     const wanted = texts.map(normalize);
+    const isPolicyLink = (el) => {
+      const href = (el.getAttribute("href") || "").toLowerCase();
+      return /cookie|privacy|policy|legal|terms|gdpr/.test(href);
+    };
     const candidates = Array.from(
       document.querySelectorAll(
         "button, a, [role='button'], input[type='button'], input[type='submit']"
       )
     );
     for (const el of candidates) {
+      if (isPolicyLink(el)) continue;
       const label = normalize(
         (el.innerText || "") +
           " " +
@@ -119,7 +141,8 @@ async function dismissOverlays(
           (el.value || "")
       );
       if (!label) continue;
-      if (wanted.some((t) => label === t || label.includes(t))) {
+      // Prefer exact / starts-with match so we don't click "Cookie Policy" links
+      if (wanted.some((t) => label === t || label.startsWith(t + " ") || label.startsWith(t))) {
         try { el.click(); } catch (_) {}
       }
     }
@@ -127,6 +150,10 @@ async function dismissOverlays(
 
   await new Promise((r) => setTimeout(r, 400))
   await page.addStyleTag({ content: HIDE_OVERLAY_CSS }).catch(() => {})
+}
+
+function isLegalPage(url: string) {
+  return /cookie|privacy|policy|legal|terms|gdpr/i.test(url)
 }
 
 async function capture(
@@ -139,6 +166,14 @@ async function capture(
     await page.goto(url, { waitUntil: "networkidle2", timeout: 45000 })
     await new Promise((r) => setTimeout(r, 1200))
     await dismissOverlays(page)
+
+    // If dismiss clicked a policy link, bounce back to the intended homepage
+    if (isLegalPage(page.url()) && !isLegalPage(url)) {
+      await page.goto(url, { waitUntil: "networkidle2", timeout: 45000 })
+      await new Promise((r) => setTimeout(r, 1000))
+      await dismissOverlays(page)
+    }
+
     await new Promise((r) => setTimeout(r, 600))
     await page.screenshot({
       // Puppeteer path typing is stricter than Node string paths
@@ -147,7 +182,7 @@ async function capture(
       quality: 82,
       fullPage,
     })
-    console.log("OK", outPath)
+    console.log("OK", outPath, "→", page.url())
   } catch (err) {
     console.error("FAIL", url, err)
   }
@@ -177,20 +212,37 @@ async function main() {
   await page.evaluateOnNewDocument(() => {
     try {
       sessionStorage.setItem("meindesk-studio-intro-seen", "1")
+      localStorage.setItem(
+        "efindly_cookie_consent",
+        JSON.stringify({ necessary: true, analytics: true, accepted: true, ts: Date.now() })
+      )
+      localStorage.setItem("cookie_consent", "accepted")
+      localStorage.setItem("cookiesAccepted", "true")
+      localStorage.setItem("cookieConsent", "true")
+      localStorage.setItem("ls_cookie_consent", "accepted")
+      localStorage.setItem("lifesquare_cookie_consent", "accepted")
     } catch {
       /* ignore */
     }
   })
 
-  for (const item of WORK) {
+  const only = process.argv.slice(2)
+  const workItems = only.length
+    ? WORK.filter((item) => only.includes(item.id))
+    : WORK
+  const captureDemos = only.length === 0
+
+  for (const item of workItems) {
     await capture(page, item.url, path.join(ROOT, "work", `${item.id}.jpg`), false)
     await capture(page, item.url, path.join(ROOT, "work", `${item.id}-full.jpg`), true)
   }
 
-  for (const slug of DEMOS) {
-    const url = `https://demo.meindesk.gr/${slug}/`
-    await capture(page, url, path.join(ROOT, "demos", `${slug}.jpg`), false)
-    await capture(page, url, path.join(ROOT, "demos", `${slug}-full.jpg`), true)
+  if (captureDemos) {
+    for (const slug of DEMOS) {
+      const url = `https://demo.meindesk.gr/${slug}/`
+      await capture(page, url, path.join(ROOT, "demos", `${slug}.jpg`), false)
+      await capture(page, url, path.join(ROOT, "demos", `${slug}-full.jpg`), true)
+    }
   }
 
   await browser.close()

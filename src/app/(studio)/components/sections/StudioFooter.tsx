@@ -1,62 +1,88 @@
 "use client"
 
+import Link from "next/link"
 import { ArrowUp } from "lucide-react"
 import type { StudioCopy } from "../../data/studio-content"
 import { StudioLogo } from "../StudioLogo"
 
 export function StudioFooter({ copy }: { copy: StudioCopy }) {
   return (
-    <footer className="border-t border-[#DFDDD5]">
-      <div className="studio-container py-14">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-[#DFDDD5]">
-          <div className="md:col-span-6">
-            <StudioLogo />
-            <p className="mt-4 text-[14px] leading-[1.6] text-[#53514B] max-w-md">{copy.footer.tagline}</p>
-            <p className="mt-3 text-[13px] text-[#6B6860]">
+    <footer className="relative overflow-hidden border-t border-white/10 bg-[#0c0b0a] text-[#F6F5F1]">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_15%_0%,rgba(234,88,12,0.12),transparent_45%),radial-gradient(ellipse_at_90%_100%,rgba(246,245,241,0.05),transparent_40%)]"
+      />
+
+      <div className="relative studio-container py-14 sm:py-16">
+        <div className="grid grid-cols-1 gap-10 border-b border-white/10 pb-10 md:grid-cols-12">
+          <div className="md:col-span-5">
+            <StudioLogo tone="light" />
+            <p className="mt-5 max-w-md text-[14px] leading-[1.65] text-[#A3A097]">
+              {copy.footer.tagline}
+            </p>
+            <p className="mt-3 studio-mono text-[12px] text-[#7D7A72]">
               {copy.contact.addressLine}, {copy.contact.city} {copy.contact.postalCode}
             </p>
           </div>
-          <div className="md:col-span-3">
-            <div className="text-[11px] studio-mono uppercase tracking-[0.14em] text-[#7D7A72] mb-3.5">
+          <div className="md:col-span-2">
+            <div className="mb-4 studio-mono text-[11px] uppercase tracking-[0.16em] text-[#7D7A72]">
               {copy.footer.navigationHeading}
             </div>
-            <ul className="space-y-2 text-[13.5px] text-[#53514B]">
+            <ul className="space-y-2.5 text-[13.5px] text-[#C6C3B8]">
               <li>
-                <a href="#services" className="hover:text-[#121211]">
+                <Link href="/services" className="transition-colors hover:text-[#EA580C]">
                   {copy.nav.services}
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#demos" className="hover:text-[#121211]">
-                  {copy.nav.demos}
-                </a>
-              </li>
-              <li>
-                <a href="#work" className="hover:text-[#121211]">
+                <Link href="/work" className="transition-colors hover:text-[#EA580C]">
                   {copy.nav.work}
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#packages" className="hover:text-[#121211]">
+                <Link href="/process" className="transition-colors hover:text-[#EA580C]">
+                  {copy.nav.process}
+                </Link>
+              </li>
+              <li>
+                <Link href="/packages" className="transition-colors hover:text-[#EA580C]">
                   {copy.nav.pricing}
-                </a>
+                </Link>
+              </li>
+              <li>
+                <Link href="/demos" className="transition-colors hover:text-[#EA580C]">
+                  {copy.nav.demos}
+                </Link>
+              </li>
+              <li>
+                <Link href="/faq" className="transition-colors hover:text-[#EA580C]">
+                  FAQ
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" className="transition-colors hover:text-[#EA580C]">
+                  {copy.contactPage.eyebrow}
+                </Link>
               </li>
             </ul>
           </div>
           <div className="md:col-span-3">
-            <div className="text-[11px] studio-mono uppercase tracking-[0.14em] text-[#7D7A72] mb-3.5">
+            <div className="mb-4 studio-mono text-[11px] uppercase tracking-[0.16em] text-[#7D7A72]">
               {copy.footer.connectHeading}
             </div>
-            <ul className="space-y-2 text-[13.5px] text-[#53514B]">
+            <ul className="space-y-2.5 text-[13.5px] text-[#C6C3B8]">
               <li>
-                <a href={`mailto:${copy.contact.email}`} className="hover:text-[#121211]">
+                <a
+                  href={`mailto:${copy.contact.email}`}
+                  className="transition-colors hover:text-[#EA580C]"
+                >
                   {copy.contact.email}
                 </a>
               </li>
               <li>
                 <a
                   href={`tel:${copy.contact.phoneLandline.replace(/\s/g, "")}`}
-                  className="hover:text-[#121211]"
+                  className="transition-colors hover:text-[#EA580C]"
                 >
                   {copy.contact.phoneLandline}
                 </a>
@@ -64,21 +90,46 @@ export function StudioFooter({ copy }: { copy: StudioCopy }) {
               <li>
                 <a
                   href={`tel:${copy.contact.phoneMobile.replace(/\s/g, "")}`}
-                  className="hover:text-[#121211]"
+                  className="transition-colors hover:text-[#EA580C]"
                 >
                   {copy.contact.phoneMobile}
                 </a>
               </li>
             </ul>
           </div>
+          <div className="md:col-span-2">
+            <div className="mb-4 studio-mono text-[11px] uppercase tracking-[0.16em] text-[#7D7A72]">
+              {copy.footer.legalHeading}
+            </div>
+            <ul className="space-y-2.5 text-[13.5px] text-[#C6C3B8]">
+              <li>
+                <Link href="/privacy" className="transition-colors hover:text-[#EA580C]">
+                  {copy.legalPages.privacyLink}
+                </Link>
+              </li>
+              <li>
+                <Link href="/cookies" className="transition-colors hover:text-[#EA580C]">
+                  {copy.legalPages.cookiesLink}
+                </Link>
+              </li>
+              <li>
+                <Link href="/terms" className="transition-colors hover:text-[#EA580C]">
+                  {copy.legalPages.termsLink}
+                </Link>
+              </li>
+            </ul>
+          </div>
         </div>
-        <div className="pt-6 flex flex-col sm:flex-row justify-between gap-4 text-[12px] studio-mono text-[#7D7A72]">
+        <div className="flex flex-col justify-between gap-4 pt-6 studio-mono text-[12px] text-[#7D7A72] sm:flex-row">
           <p>
             © {new Date().getFullYear()} {copy.footer.rights}
           </p>
-          <a href="#top" className="inline-flex items-center gap-1.5 hover:text-[#121211]">
+          <a
+            href="#top"
+            className="inline-flex items-center gap-1.5 transition-colors hover:text-[#EA580C]"
+          >
             {copy.footer.backToTop}
-            <ArrowUp className="w-3.5 h-3.5" />
+            <ArrowUp className="h-3.5 w-3.5" />
           </a>
         </div>
       </div>

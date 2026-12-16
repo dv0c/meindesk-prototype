@@ -1,4 +1,12 @@
+import {
+  STUDIO_LEGAL_ENTITY,
+  STUDIO_LEGAL_PAGES,
+  type StudioLegalEntity,
+  type StudioLegalPages,
+} from "./studio-legal"
+
 export type StudioLang = "el" | "en"
+export type { StudioLegalEntity, StudioLegalPages }
 
 export type DemoCategory =
   | "all"
@@ -37,7 +45,11 @@ export interface StudioService {
   description: string
   deliverables: string[]
   timeline: string
+  /** Display fallback when amountExVat is null (e.g. on request). */
   startingPrice: string
+  /** Numeric ex-VAT amount for VAT toggle. Null = non-numeric / on request. */
+  amountExVat?: number | null
+  fromPrefix?: boolean
   interestValue: string
 }
 
@@ -89,13 +101,24 @@ export interface StudioPackage {
   id: string
   name: string
   label: string
+  /** Fallback label; live UI prefers amountExVat + VAT toggle. */
   price: string
+  amountExVat: number
   billingNote: string
   description: string
   features: string[]
   timeline: string
   recommended?: boolean
   interestValue: string
+}
+
+export interface StudioHostingOption {
+  id: string
+  title: string
+  price: string
+  amountExVat: number
+  billingNote: string
+  features: string[]
 }
 
 export interface StudioFaq {
@@ -197,7 +220,18 @@ export interface StudioCopy {
     timelineLabel: string
     ctaLabel: string
     customNote: string
+    vatExLabel: string
+    vatIncLabel: string
+    vatNoteEx: string
+    vatNoteInc: string
+    fromPrefix: string
     items: StudioPackage[]
+  }
+  hostingSection: {
+    eyebrow: string
+    heading: string
+    intro: string
+    options: StudioHostingOption[]
   }
   faqSection: {
     eyebrow: string
@@ -219,14 +253,42 @@ export interface StudioCopy {
     copyLabel: string
     copiedLabel: string
     hoursLabel: string
+    formPageLink: string
+  }
+  contactPage: {
+    eyebrow: string
+    heading: string
+    intro: string
+    nameLabel: string
+    phoneLabel: string
+    emailLabel: string
+    messageLabel: string
+    messagePlaceholder: string
+    consentPrefix: string
+    consentPrivacy: string
+    consentAnd: string
+    consentTerms: string
+    submitLabel: string
+    submittingLabel: string
+    successTitle: string
+    successBody: string
+    errorGeneric: string
   }
   footer: {
     tagline: string
     rights: string
     navigationHeading: string
     connectHeading: string
+    legalHeading: string
     backToTop: string
   }
+  festive: {
+    bannerMessage: string
+    bannerCta: string
+    dismissLabel: string
+  }
+  legalEntity: StudioLegalEntity
+  legalPages: StudioLegalPages
   wizard: {
     exitLabel: string
     saveExitLabel: string
@@ -440,7 +502,7 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
       work: "Έργα",
       process: "Διαδικασία",
       pricing: "Πακέτα",
-      cta: "Ξεκινήστε Έργο",
+      cta: "Ξεκινήστε τώρα",
     },
     hero: {
       eyebrow: "MEINDESK STUDIO — ΣΧΕΔΙΑΣΜΟΣ & ΑΝΑΠΤΥΞΗ",
@@ -472,6 +534,7 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
     servicesMarquee: [
       "Ιστοσελίδες",
       "E-shop",
+      "PDA Services",
       "Web Apps",
       "SEO",
       "Κρατήσεις",
@@ -484,7 +547,7 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
       eyebrow: "01 / Υπηρεσίες",
       heading: "Τι σχεδιάζουμε και αναπτύσσουμε",
       intro:
-        "Από εταιρική ιστοσελίδα μέχρι custom e-shop και web εφαρμογή — με σταθερή τιμή, καθαρό κώδικα και πλήρη ιδιοκτησία.",
+        "Από landing page και εταιρικό site μέχρι e-shop, PDA παραγγελιοληψία για εστίαση και ψηφιακή προώθηση — με καθαρό κώδικα και σταθερή τιμή.",
       deliverablesLabel: "Βασικά παραδοτέα",
       timelineLabel: "Ενδεικτικός χρόνος",
       investmentLabel: "Ενδεικτικό κόστος",
@@ -493,70 +556,95 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
         {
           id: "brand-websites",
           index: "01",
-          title: "Εταιρικές & Εμπορικές Ιστοσελίδες",
-          subtitle: "Εταιρικά sites, portfolios, επιχειρήσεις υπηρεσιών",
+          title: "Landing & Εταιρικές Ιστοσελίδες",
+          subtitle: "Landing pages, εταιρικά sites, επαγγελματίες",
           description:
-            "Ιστοσελίδες κομμένες και ραμμένες στην επιχείρησή σας — καθαρή τυπογραφία, υψηλή ταχύτητα και δομή που φέρνει αιτήματα.",
+            "Καθαρή παρουσία online που φέρνει αιτήματα — από μία σελίδα έως πλήρες εταιρικό site.",
           deliverables: [
-            "Custom UI/UX & responsive σχεδιασμός",
-            "Τεχνικό SEO & δομημένα δεδομένα",
-            "Εύκολη διαχείριση περιεχομένου & φόρμες",
-            "Βελτιστοποίηση Core Web Vitals",
+            "Responsive σχεδιασμός",
+            "Τεχνικό SEO βασικό",
+            "Φόρμα επικοινωνίας",
+            "Γρήγορη φόρτωση",
           ],
-          timeline: "2 – 3 εβδομάδες",
-          startingPrice: "Από €1.800",
+          timeline: "1 – 3 εβδομάδες",
+          startingPrice: "Από €150",
+          amountExVat: 150,
+          fromPrefix: true,
           interestValue: "website",
         },
         {
           id: "ecommerce-storefronts",
           index: "02",
-          title: "E-Commerce & Ηλεκτρονικά Καταστήματα",
-          subtitle: "Custom e-shops, ψηφιακά προϊόντα, συνδρομές",
+          title: "E-Commerce & Πολυσέλιδα Sites",
+          subtitle: "Μικρά e-shops, κατάλογοι, μεγαλύτερα sites",
           description:
-            "Ταχύτατα ηλεκτρονικά καταστήματα με Stripe / Viva, καθαρό checkout και πλήρη έλεγχο της εμπειρίας αγοράς.",
+            "Πολυσέλιδη παρουσία ή entry e-shop με πληρωμές και καθαρό checkout.",
           deliverables: [
-            "Κατάλογος προϊόντων & φίλτρα",
-            "Checkout & πύλες πληρωμών",
-            "Αυτοματοποιημένα emails παραγγελιών",
-            "Πολύγλωσση υποστήριξη",
+            "Κατάλογος / σελίδες",
+            "Checkout όπου χρειάζεται",
+            "Ειδοποιήσεις",
+            "Βασική δίγλωσση επιλογή",
           ],
-          timeline: "3 – 5 εβδομάδες",
-          startingPrice: "Από €3.200",
+          timeline: "2 – 5 εβδομάδες",
+          startingPrice: "Από €900",
+          amountExVat: 900,
+          fromPrefix: true,
           interestValue: "ecommerce",
         },
         {
-          id: "web-applications",
+          id: "digital-ads",
           index: "03",
-          title: "Custom Web Εφαρμογές & Portals",
-          subtitle: "SaaS, κρατήσεις, εσωτερικά εργαλεία",
+          title: "Ψηφιακή Προώθηση & Διαφήμιση",
+          subtitle: "Setup καμπανιών και διαχείριση budget",
           description:
-            "Εξειδικευμένες εφαρμογές με λογαριασμούς, βάσεις δεδομένων, admin panels και διασυνδέσεις API.",
+            "Στήσιμο και διαχείριση ψηφιακών καμπανιών ώστε το site σας να φέρνει πραγματικά αιτήματα.",
           deliverables: [
-            "Αρχιτεκτονική βάσης & APIs",
-            "Auth & δικαιώματα ρόλων",
-            "Admin dashboards",
-            "Hosting, CI/CD & τεκμηρίωση",
+            "Setup λογαριασμών",
+            "Δημιουργία καμπανιών",
+            "Παρακολούθηση αποτελεσμάτων",
+            "Βελτιώσεις ανά budget",
           ],
-          timeline: "4 – 8 εβδομάδες",
-          startingPrice: "Από €4.500",
-          interestValue: "webapp",
+          timeline: "Συνεχής / ανά μήνα",
+          startingPrice: "Από €150",
+          amountExVat: 150,
+          fromPrefix: true,
+          interestValue: "ads",
         },
         {
           id: "studio-retainer",
           index: "04",
-          title: "Σταθερός Συνεργάτης Design & Dev",
-          subtitle: "Μηνιαίο retainer",
+          title: "Συντήρηση & Εξέλιξη",
+          subtitle: "Μηνιαία υποστήριξη κατόπιν συνεννόησης",
           description:
-            "Μόνιμος senior συνεργάτης κάθε μήνα για νέες σελίδες, βελτιώσεις UX/ταχύτητας και εξέλιξη του προϊόντος σας.",
+            "Μικρές αλλαγές, νέες σελίδες και τεχνική φροντίδα μετά το launch — με εύρος που συμφωνούμε μαζί σας.",
           deliverables: [
-            "Συνεχής υλοποίηση σελίδων",
-            "Εξέλιξη design system",
-            "Βελτιστοποίηση μετατροπών",
+            "Ενημερώσεις περιεχομένου",
+            "Μικρά UX fixes",
+            "Παρακολούθηση ταχύτητας",
             "Άμεση επικοινωνία",
           ],
-          timeline: "Μηνιαία · Χωρίς δέσμευση",
-          startingPrice: "€1.600 / μήνα",
+          timeline: "Μηνιαία · Ευέλικτο",
+          startingPrice: "Κατόπιν συνεννόησης",
+          amountExVat: null,
           interestValue: "retainer",
+        },
+        {
+          id: "pda-services",
+          index: "05",
+          title: "PDA Services",
+          subtitle: "Ασύρματη παραγγελιοληψία για καφέ & εστίαση",
+          description:
+            "Εμπορικό PDA / POS: τραπέζια, παραγγελίες, πληρωμές και realtime sync — για υπηρεσία χωρίς χαρτί.",
+          deliverables: [
+            "Εφαρμογή υπηρεσίας",
+            "Τραπέζια & λογαριασμός",
+            "Modifiers & κατάλογος",
+            "Πληρωμές & sync",
+          ],
+          timeline: "Setup κατόπιν χώρου",
+          startingPrice: "Κατόπιν συνεννόησης",
+          amountExVat: null,
+          interestValue: "pda",
         },
       ],
     },
@@ -783,69 +871,108 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
     },
     packagesSection: {
       eyebrow: "06 / Πακέτα",
-      heading: "Διαφανείς ενδεικτικές κατηγορίες",
+      heading: "Τιμές που χτυπούν στο μάτι",
       intro:
-        "Σταθερή τιμολόγηση για τυπικά έργα. Κάθε πακέτο περιλαμβάνει πλήρη ιδιοκτησία κώδικα και 30 ημέρες υποστήριξη.",
+        "Τρία ξεκάθαρα πακέτα από €150 έως €900 (χωρίς ΦΠΑ). Καθαρή τιμολόγηση, πλήρης ιδιοκτησία κώδικα και 30 ημέρες υποστήριξη.",
       recommendedTag: "Πιο Δημοφιλές",
       timelineLabel: "Χρόνος παράδοσης",
       ctaLabel: "Επιλογή πακέτου",
       customNote:
-        "Χρειάζεστε μικρότερη landing page ή ειδική προσφορά; Ξεκινήστε το brief στο /start — απαντάμε εντός 24 ωρών.",
+        "Ψηφιακή προώθηση από €150 έως €1.000, ή μεγαλύτερο custom έργο; Ξεκινήστε brief στο /start. Παραστατικά μέσω DataBase (ΛΥΚΟΥΣΗΣ ΓΕΩΡΓΙΟΣ).",
+      vatExLabel: "Χωρίς ΦΠΑ",
+      vatIncLabel: "Με ΦΠΑ",
+      vatNoteEx: "Οι τιμές δεν περιλαμβάνουν ΦΠΑ 24%.",
+      vatNoteInc: "Οι τιμές περιλαμβάνουν ΦΠΑ 24%.",
+      fromPrefix: "Από ",
       items: [
         {
-          id: "launch-site",
-          name: "Launch Website",
-          label: "Για γραφεία, επαγγελματίες & επιχειρήσεις",
-          price: "€1.800",
+          id: "start-landing",
+          name: "Start / Landing",
+          label: "Για γρήγορη online παρουσία",
+          price: "€150",
+          amountExVat: 150,
           billingNote: "Σταθερή τιμή · 50% έναρξη / 50% παράδοση",
           description:
-            "Custom επαγγελματική ιστοσελίδα που εμπνέει εμπιστοσύνη και φέρνει νέα αιτήματα.",
+            "Μία δυνατή σελίδα με καθαρό μήνυμα, φόρμα επικοινωνίας και mobile-first εμφάνιση.",
           features: [
-            "Έως 5 custom responsive σελίδες",
-            "Εύκολη διαχείριση περιεχομένου",
-            "Φόρμα επικοινωνίας με ειδοποιήσεις",
-            "Τεχνικό SEO, sitemap & analytics",
-            "Πλήρης ιδιοκτησία κώδικα",
+            "1 responsive σελίδα",
+            "Φόρμα επικοινωνίας",
+            "Βασικό SEO & ταχύτητα",
+            "Σύνδεση domain",
+            "Πλήρης ιδιοκτησία",
           ],
-          timeline: "2 – 3 εβδομάδες",
+          timeline: "3 – 7 ημέρες",
           interestValue: "website",
         },
         {
-          id: "growth-commerce",
-          name: "Commerce & Growth Site",
-          label: "Για brands που πουλάνε online",
-          price: "€3.500",
-          billingNote: "Σταθερή τιμή · Πληρωμή ανά ορόσημο",
+          id: "business-website",
+          name: "Business Website",
+          label: "Για επαγγελματίες & επιχειρήσεις",
+          price: "€450",
+          amountExVat: 450,
+          billingNote: "Σταθερή τιμή · 50% έναρξη / 50% παράδοση",
           description:
-            "Πολυσέλιδη ιστοσελίδα ή custom e-shop για αυξημένες πωλήσεις.",
+            "Εταιρικό site έως ~5 σελίδες που χτίζει εμπιστοσύνη και φέρνει αιτήματα.",
           features: [
-            "Custom e-shop ή 10+ σελίδες",
-            "Stripe / Viva checkout",
-            "Δίγλωσση υποστήριξη",
-            "Κατάλογος & αυτοματοποιημένα emails",
+            "Έως 5 responsive σελίδες",
+            "Εύκολη ενημέρωση περιεχομένου",
+            "Φόρμα με ειδοποιήσεις",
+            "Τεχνικό SEO βασικό",
             "30 ημέρες υποστήριξη",
           ],
-          timeline: "3 – 5 εβδομάδες",
+          timeline: "1 – 3 εβδομάδες",
           recommended: true,
-          interestValue: "ecommerce",
+          interestValue: "website",
         },
         {
-          id: "bespoke-product",
-          name: "Custom Software & Partner",
-          label: "Για web apps & συνεχείς ανάγκες",
-          price: "Από €4.500",
-          billingNote: "Έργο ή €1.600/μήνα retainer",
+          id: "commerce-full",
+          name: "Commerce / Full Site",
+          label: "Για πολυσέλιδα ή μικρό e-shop",
+          price: "€900",
+          amountExVat: 900,
+          billingNote: "Σταθερή τιμή · Πληρωμή ανά ορόσημο",
           description:
-            "Ολοκληρωμένη ανάπτυξη SaaS, κρατήσεων, portals ή μηνιαία συνεργασία.",
+            "Μεγαλύτερο site ή entry e-shop με κατάλογο και καθαρό checkout.",
           features: [
-            "Full-stack αρχιτεκτονική & auth",
-            "Admin panels & APIs",
-            "Design system",
-            "CI/CD & ασφάλεια",
-            "Προαιρετικό μηνιαίο retainer",
+            "Πολυσέλιδο ή μικρό e-shop",
+            "Πληρωμές όπου χρειάζεται",
+            "Κατάλογος προϊόντων/υπηρεσιών",
+            "Δίγλωσση επιλογή",
+            "30 ημέρες υποστήριξη",
           ],
-          timeline: "4 – 8 εβδομάδες",
-          interestValue: "webapp",
+          timeline: "2 – 5 εβδομάδες",
+          interestValue: "ecommerce",
+        },
+      ],
+    },
+    hostingSection: {
+      eyebrow: "Hosting",
+      heading: "Hosting, όπως σας βολεύει",
+      intro: "Το domain μένει πάντα δικό σας. Διαλέξτε φιλοξενία μαζί μας ή στον δικό σας server.",
+      options: [
+        {
+          id: "with-us",
+          title: "Μαζί μας",
+          price: "€90",
+          amountExVat: 90,
+          billingNote: "/ χρόνο · χωρίς ΦΠΑ",
+          features: [
+            "Hosting + βασική φροντίδα",
+            "SSL, backups, ενημερώσεις",
+            "Το domain μένει δικό σας",
+          ],
+        },
+        {
+          id: "own-server",
+          title: "Δικός σας server",
+          price: "€150",
+          amountExVat: 150,
+          billingNote: "/ χρόνο · τυπικές αναβαθμίσεις",
+          features: [
+            "Πλήρης ιδιοκτησία & πρόσβαση",
+            "Στήσιμο και μεταφορά από εμάς",
+            "Τυπικές αναβαθμίσεις όποτε χρειάζεται",
+          ],
         },
       ],
     },
@@ -854,29 +981,29 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
       heading: "Πρακτικές διευκρινίσεις",
       items: [
         {
-          question: "Σε ποιον ανήκει ο κώδικας και το domain;",
+          question: "Οι τιμές περιλαμβάνουν ΦΠΑ;",
           answer:
-            "Αποκλειστικά σε εσάς. Με την ολοκλήρωση παραδίδουμε το πλήρες repository και τις ρυθμίσεις φιλοξενίας χωρίς κρυφές συνδρομές.",
+            "Όχι. Οι τιμές στον ιστότοπο είναι χωρίς ΦΠΑ 24%. Στο παραστατικό προστίθεται ο ισχύων ΦΠΑ. Μπορείτε να δείτε και τις τιμές με ΦΠΑ από τον διακόπτη στα πακέτα.",
         },
         {
-          question: "Πώς γίνεται η πληρωμή;",
+          question: "Τι περιλαμβάνουν τα τρία πακέτα;",
           answer:
-            "Για σταθερά έργα: 50% στην έναρξη και 50% στην έγκριση δημοσίευσης (ή σε ορόσημα για μεγαλύτερα έργα). Εκδίδεται κανονικό τιμολόγιο.",
+            "Start/Landing €150: μία σελίδα + φόρμα. Business €450: έως ~5 σελίδες, ενημέρωση περιεχομένου, SEO βασικό, 30 ημέρες support. Commerce/Full €900: πολυσέλιδο ή μικρό e-shop με checkout όπου χρειάζεται.",
         },
         {
-          question: "Μπορώ να ξεκινήσω από ένα έτοιμο demo;",
+          question: "Σε πόσο καιρό παραδίδεται;",
           answer:
-            "Ναι. Επιλέγετε demo από το demo.meindesk.gr, προσαρμόζουμε brand, κείμενα και φωτογραφίες και το ανεβάζουμε στο domain σας.",
+            "Landing συνήθως σε 3–7 ημέρες, Business σε 1–3 εβδομάδες, Commerce/Full σε 2–5 εβδομάδες — ανάλογα με το πόσο γρήγορα δίνετε υλικό (κείμενα, φωτογραφίες, logo).",
         },
         {
-          question: "Θα μπορώ να αλλάζω κείμενα μόνος μου;",
+          question: "Τι βλέπω πριν πληρώσω;",
           answer:
-            "Ναι. Στήνουμε καθαρό περιβάλλον διαχείρισης ώστε να ενημερώνετε περιεχόμενο χωρίς τεχνικές γνώσεις.",
+            "Ξεκινάτε με σύντομο brief ή φόρμα επικοινωνίας. Παίρνετε γραπτή πρόταση με scope, χρόνο και σταθερή τιμή πριν την έναρξη — χωρίς κρυφές χρεώσεις στο συμφωνημένο εύρος.",
         },
         {
-          question: "Υπάρχει υποστήριξη μετά τη δημοσίευση;",
+          question: "Σε ποιον ανήκει ο κώδικας και ποιος τιμολογεί;",
           answer:
-            "Κάθε custom έργο περιλαμβάνει 30 ημέρες υποστήριξη. Μετά μπορείτε να συνεχίσετε αυτόνομα ή με μηνιαίο πακέτο συντήρησης.",
+            "Ο κώδικας και το domain είναι δικά σας μετά την εξόφληση. Το MEINDESK Studio είναι brand παρουσίασης· παραστατικά εκδίδει προς το παρόν η DataBase (ΛΥΚΟΥΣΗΣ ΓΕΩΡΓΙΟΣ, ΑΦΜ 150274194).",
         },
       ],
     },
@@ -896,15 +1023,43 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
       copyLabel: "Αντιγραφή",
       copiedLabel: "Αντιγράφηκε",
       hoursLabel: "Ωράριο",
+      formPageLink: "Σύντομη φόρμα επικοινωνίας",
+    },
+    contactPage: {
+      eyebrow: "Επικοινωνία",
+      heading: "Πες μας τι χρειάζεσαι",
+      intro: "Όνομα, τηλέφωνο, email — και ένα σύντομο μήνυμα. Απαντάμε εντός μίας εργάσιμης ημέρας.",
+      nameLabel: "Όνομα *",
+      phoneLabel: "Τηλέφωνο *",
+      emailLabel: "Email *",
+      messageLabel: "Μήνυμα",
+      messagePlaceholder: "Τι θέλετε να φτιάξουμε;",
+      consentPrefix: "Αποδέχομαι την",
+      consentPrivacy: "Πολιτική Απορρήτου",
+      consentAnd: "και τους",
+      consentTerms: "Όρους Χρήσης",
+      submitLabel: "Αποστολή",
+      submittingLabel: "Αποστολή…",
+      successTitle: "Το μήνυμα στάλθηκε",
+      successBody: "Θα επικοινωνήσουμε προσωπικά εντός μίας εργάσιμης ημέρας.",
+      errorGeneric: "Κάτι πήγε στραβά. Δοκιμάστε ξανά ή καλέστε μας.",
     },
     footer: {
-      tagline:
-        "Ανεξάρτητο στούντιο σχεδιασμού και ανάπτυξης για επαγγελματικές ιστοσελίδες, e-shops και ψηφιακά προϊόντα.",
+      tagline: "Ιστοσελίδες, e-shops και ψηφιακή προώθηση για επιχειρήσεις.",
       rights: "MEINDESK Studio. Με επιφύλαξη παντός δικαιώματος.",
       navigationHeading: "Στούντιο",
       connectHeading: "Επικοινωνία",
+      legalHeading: "Νομικά",
       backToTop: "Επιστροφή στην κορυφή",
     },
+    festive: {
+      bannerMessage:
+        "Καλά Χριστούγεννα από το MEINDESK Studio — δέντρα αναμμένα, το στούντιο ανοιχτό. Ξεκινήστε το site σας αυτές τις γιορτές.",
+      bannerCta: "Δώρο: ξεκινήστε έργο",
+      dismissLabel: "Κλείσιμο",
+    },
+    legalEntity: STUDIO_LEGAL_ENTITY,
+    legalPages: STUDIO_LEGAL_PAGES.el,
     wizard: {
       exitLabel: "Έξοδος",
       saveExitLabel: "Αποθήκευση & έξοδος",
@@ -1005,6 +1160,12 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
           description: "Συνεχής design & dev",
           image: "/studio/start/types/retainer.jpg",
         },
+        {
+          id: "pda",
+          title: "PDA Services",
+          description: "Παραγγελιοληψία εστίασης",
+          image: "/studio/start/types/webapp.jpg",
+        },
       ],
       industries: [
         { id: "katalyma", title: "Κατάλυμα", image: "/studio/start/industries/katalyma.jpg" },
@@ -1065,10 +1226,11 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
       ],
       budgetLabel: "Εκτιμώμενο budget",
       budgetOptions: [
-        { value: "under-1500", label: "Έως €1.500" },
-        { value: "1500-3500", label: "€1.500 – €3.500" },
-        { value: "3500-7000", label: "€3.500 – €7.000" },
-        { value: "7000+", label: "€7.000+" },
+        { value: "under-150", label: "Έως €150" },
+        { value: "150-450", label: "€150 – €450" },
+        { value: "450-900", label: "€450 – €900" },
+        { value: "900-1000", label: "€900 – €1.000" },
+        { value: "1000+", label: "€1.000+ / custom" },
         { value: "unsure", label: "Δεν είμαι σίγουρος" },
       ],
       nameLabel: "Ονοματεπώνυμο *",
@@ -1111,7 +1273,7 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
       work: "Work",
       process: "Process",
       pricing: "Packages",
-      cta: "Start a Project",
+      cta: "Start now",
     },
     hero: {
       eyebrow: "MEINDESK STUDIO — DESIGN & ENGINEERING",
@@ -1143,6 +1305,7 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
     servicesMarquee: [
       "Websites",
       "E-commerce",
+      "PDA Services",
       "Web Apps",
       "SEO",
       "Bookings",
@@ -1155,7 +1318,7 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
       eyebrow: "01 / Services",
       heading: "What we design and build",
       intro:
-        "From a sharp commercial website to custom e-commerce and web software — fixed scope, clean code, full ownership.",
+        "From landing pages and business sites to storefronts, cafeteria PDA ordering, and digital ads — clean code and clear pricing.",
       deliverablesLabel: "Key deliverables",
       timelineLabel: "Typical timeline",
       investmentLabel: "Starting investment",
@@ -1164,70 +1327,95 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
         {
           id: "brand-websites",
           index: "01",
-          title: "Brand & Commercial Websites",
-          subtitle: "Corporate sites, portfolios, service businesses",
+          title: "Landing & Business Websites",
+          subtitle: "Landing pages, company sites, professionals",
           description:
-            "Custom websites built for clarity, speed, and qualified inquiries — without page-builder bloat.",
+            "A clear online presence that wins inquiries — from a single page to a full business site.",
           deliverables: [
-            "Custom UI/UX & responsive design",
-            "Technical SEO & schema",
-            "Editable CMS & lead forms",
-            "Core Web Vitals optimization",
+            "Responsive design",
+            "Essential technical SEO",
+            "Contact form",
+            "Fast load performance",
           ],
-          timeline: "2 – 3 weeks",
-          startingPrice: "From €1,800",
+          timeline: "1 – 3 weeks",
+          startingPrice: "From €150",
+          amountExVat: 150,
+          fromPrefix: true,
           interestValue: "website",
         },
         {
           id: "ecommerce-storefronts",
           index: "02",
-          title: "E-Commerce & Storefronts",
-          subtitle: "Custom shops, digital goods, subscriptions",
+          title: "E-Commerce & Multi-page Sites",
+          subtitle: "Small shops, catalogs, larger sites",
           description:
-            "Fast storefronts with Stripe / Viva checkout and full control of the buying experience.",
+            "A multi-page presence or entry storefront with payments and a clean checkout.",
           deliverables: [
-            "Catalog & smart filtering",
-            "Checkout & payment gateways",
-            "Transactional emails",
-            "Multi-language support",
+            "Catalog / pages",
+            "Checkout when needed",
+            "Notifications",
+            "Optional bilingual setup",
           ],
-          timeline: "3 – 5 weeks",
-          startingPrice: "From €3,200",
+          timeline: "2 – 5 weeks",
+          startingPrice: "From €900",
+          amountExVat: 900,
+          fromPrefix: true,
           interestValue: "ecommerce",
         },
         {
-          id: "web-applications",
+          id: "digital-ads",
           index: "03",
-          title: "Custom Web Apps & Portals",
-          subtitle: "SaaS, booking platforms, internal tools",
+          title: "Digital Ads & Promotion",
+          subtitle: "Campaign setup and budget management",
           description:
-            "Production software with auth, databases, admin panels, and API integrations.",
+            "Set up and manage digital campaigns so your site brings real inquiries.",
           deliverables: [
-            "Database & API architecture",
-            "Auth & role permissions",
-            "Admin dashboards",
-            "Hosting, CI/CD & docs",
+            "Account setup",
+            "Campaign creation",
+            "Performance tracking",
+            "Optimizations by budget",
           ],
-          timeline: "4 – 8 weeks",
-          startingPrice: "From €4,500",
-          interestValue: "webapp",
+          timeline: "Ongoing / monthly",
+          startingPrice: "From €150",
+          amountExVat: 150,
+          fromPrefix: true,
+          interestValue: "ads",
         },
         {
           id: "studio-retainer",
           index: "04",
-          title: "Design & Engineering Partner",
-          subtitle: "Monthly retainer",
+          title: "Care & Iteration",
+          subtitle: "Monthly support on request",
           description:
-            "A senior design/dev partner every month for new pages, UX improvements, and product iteration.",
+            "Small updates, new pages, and technical care after launch — scoped together with you.",
           deliverables: [
-            "Continuous page & feature shipping",
-            "Design system maintenance",
-            "Conversion & speed work",
+            "Content updates",
+            "Small UX fixes",
+            "Speed checks",
             "Direct communication",
           ],
-          timeline: "Monthly · Cancel anytime",
-          startingPrice: "€1,600 / mo",
+          timeline: "Monthly · Flexible",
+          startingPrice: "On request",
+          amountExVat: null,
           interestValue: "retainer",
+        },
+        {
+          id: "pda-services",
+          index: "05",
+          title: "PDA Services",
+          subtitle: "Wireless ordering for cafes & restaurants",
+          description:
+            "Commercial PDA / POS: tables, orders, payments, and realtime sync — paperless floor service.",
+          deliverables: [
+            "Service application",
+            "Tables & billing",
+            "Modifiers & catalog",
+            "Payments & sync",
+          ],
+          timeline: "Venue-based setup",
+          startingPrice: "On request",
+          amountExVat: null,
+          interestValue: "pda",
         },
       ],
     },
@@ -1493,69 +1681,108 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
     },
     packagesSection: {
       eyebrow: "06 / Packages",
-      heading: "Transparent starting tiers",
+      heading: "Prices that are easy to start",
       intro:
-        "Fixed pricing for standard projects. Every tier includes full code ownership and 30-day post-launch support.",
+        "Three clear packages from €150 to €900 (ex-VAT). Transparent pricing, full code ownership, and 30-day support.",
       recommendedTag: "Most Requested",
       timelineLabel: "Delivery",
       ctaLabel: "Select this package",
       customNote:
-        "Need a smaller landing page or a custom quote? Start the brief at /start — we reply within 24 hours.",
+        "Digital ads from €150 to €1,000, or larger custom work? Start a brief at /start. Invoices via DataBase (LYKOUSIS GEORGIOS).",
+      vatExLabel: "Ex-VAT",
+      vatIncLabel: "Inc. VAT",
+      vatNoteEx: "Prices do not include 24% VAT.",
+      vatNoteInc: "Prices include 24% VAT.",
+      fromPrefix: "From ",
       items: [
         {
-          id: "launch-site",
-          name: "Launch Website",
-          label: "For studios, consultants & businesses",
-          price: "€1,800",
+          id: "start-landing",
+          name: "Start / Landing",
+          label: "For a fast online presence",
+          price: "€150",
+          amountExVat: 150,
           billingNote: "Fixed · 50% start / 50% launch",
           description:
-            "A bespoke commercial website designed to build trust and convert visitors into inquiries.",
+            "One strong page with a clear message, contact form, and mobile-first layout.",
           features: [
-            "Up to 5 custom responsive pages",
-            "Clean CMS for content updates",
-            "Contact form with notifications",
-            "Technical SEO, sitemap & analytics",
-            "Full repository ownership",
+            "1 responsive page",
+            "Contact form",
+            "Essential SEO & speed",
+            "Domain connection",
+            "Full ownership",
           ],
-          timeline: "2 – 3 weeks",
+          timeline: "3 – 7 days",
           interestValue: "website",
         },
         {
-          id: "growth-commerce",
-          name: "Commerce & Growth Site",
-          label: "For brands selling online",
-          price: "€3,500",
-          billingNote: "Fixed · Milestone billing",
+          id: "business-website",
+          name: "Business Website",
+          label: "For professionals & businesses",
+          price: "€450",
+          amountExVat: 450,
+          billingNote: "Fixed · 50% start / 50% launch",
           description:
-            "A multi-page site or custom storefront built for higher conversion and reach.",
+            "A business site of up to ~5 pages that builds trust and wins inquiries.",
           features: [
-            "Custom storefront or 10+ pages",
-            "Stripe / Viva checkout",
-            "Bilingual support",
-            "Catalog & transactional emails",
-            "30-day post-launch care",
+            "Up to 5 responsive pages",
+            "Easy content updates",
+            "Form with notifications",
+            "Essential technical SEO",
+            "30-day support",
           ],
-          timeline: "3 – 5 weeks",
+          timeline: "1 – 3 weeks",
           recommended: true,
-          interestValue: "ecommerce",
+          interestValue: "website",
         },
         {
-          id: "bespoke-product",
-          name: "Custom Software & Partner",
-          label: "For web apps & ongoing teams",
-          price: "From €4,500",
-          billingNote: "Scoped build or €1,600/mo retainer",
+          id: "commerce-full",
+          name: "Commerce / Full Site",
+          label: "For multi-page or small e-shop",
+          price: "€900",
+          amountExVat: 900,
+          billingNote: "Fixed · Milestone billing",
           description:
-            "End-to-end engineering for SaaS, booking engines, portals, or monthly partnership.",
+            "A larger site or entry storefront with catalog and clean checkout.",
           features: [
-            "Full-stack architecture & auth",
-            "Admin panels & APIs",
-            "Design system",
-            "CI/CD & security practices",
-            "Optional monthly retainer",
+            "Multi-page or small e-shop",
+            "Payments when needed",
+            "Product/service catalog",
+            "Optional bilingual",
+            "30-day support",
           ],
-          timeline: "4 – 8 weeks",
-          interestValue: "webapp",
+          timeline: "2 – 5 weeks",
+          interestValue: "ecommerce",
+        },
+      ],
+    },
+    hostingSection: {
+      eyebrow: "Hosting",
+      heading: "Hosting, your way",
+      intro: "Your domain always stays yours. Host with us or on your own server.",
+      options: [
+        {
+          id: "with-us",
+          title: "With us",
+          price: "€90",
+          amountExVat: 90,
+          billingNote: "/ year · ex-VAT",
+          features: [
+            "Hosting + basic care",
+            "SSL, backups, updates",
+            "Domain stays yours",
+          ],
+        },
+        {
+          id: "own-server",
+          title: "Your own server",
+          price: "€150",
+          amountExVat: 150,
+          billingNote: "/ year · standard upgrades",
+          features: [
+            "Full ownership & access",
+            "We set up and migrate",
+            "Standard upgrades when needed",
+          ],
         },
       ],
     },
@@ -1564,29 +1791,29 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
       heading: "Practical details",
       items: [
         {
-          question: "Who owns the code and domain?",
+          question: "Do prices include VAT?",
           answer:
-            "You do. On completion we hand over the full repository and hosting configuration with no recurring license fees to us.",
+            "No. Site prices are shown ex-VAT (24%). VAT is added on the invoice. Use the packages toggle to preview prices including VAT.",
         },
         {
-          question: "How do payments work?",
+          question: "What do the three packages include?",
           answer:
-            "For fixed projects: 50% at kickoff and 50% on launch approval (or milestones for larger builds). Official invoices are issued.",
+            "Start/Landing €150: one page + form. Business €450: up to ~5 pages, content updates, essential SEO, 30-day support. Commerce/Full €900: multi-page or small e-shop with checkout when needed.",
         },
         {
-          question: "Can I start from a ready demo?",
+          question: "How fast is delivery?",
           answer:
-            "Yes. Pick a demo from demo.meindesk.gr, we adapt brand, copy, and photos, then deploy to your domain.",
+            "Landing usually in 3–7 days, Business in 1–3 weeks, Commerce/Full in 2–5 weeks — depending on how quickly you provide copy, photos, and logo.",
         },
         {
-          question: "Will I be able to edit content myself?",
+          question: "What do I see before I pay?",
           answer:
-            "Yes. We set up a clean content management setup so your team can publish updates without code.",
+            "Start with a short brief or contact form. You get a written proposal with scope, timeline, and a fixed price before kickoff — no hidden fees inside the agreed scope.",
         },
         {
-          question: "Do you offer post-launch support?",
+          question: "Who owns the code, and who invoices?",
           answer:
-            "Every custom build includes 30 days of support. After that you can run independently or stay on a light monthly care plan.",
+            "You own the code and domain after full payment. MEINDESK Studio is a presentation brand; invoices are currently issued by DataBase (LYKOUSIS GEORGIOS, VAT 150274194).",
         },
       ],
     },
@@ -1606,15 +1833,43 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
       copyLabel: "Copy",
       copiedLabel: "Copied",
       hoursLabel: "Hours",
+      formPageLink: "Short contact form",
+    },
+    contactPage: {
+      eyebrow: "Contact",
+      heading: "Tell us what you need",
+      intro: "Name, phone, email — plus a short message. We reply within one business day.",
+      nameLabel: "Name *",
+      phoneLabel: "Phone *",
+      emailLabel: "Email *",
+      messageLabel: "Message",
+      messagePlaceholder: "What do you want to build?",
+      consentPrefix: "I accept the",
+      consentPrivacy: "Privacy Policy",
+      consentAnd: "and the",
+      consentTerms: "Terms of Use",
+      submitLabel: "Send",
+      submittingLabel: "Sending…",
+      successTitle: "Message sent",
+      successBody: "We will reply personally within one business day.",
+      errorGeneric: "Something went wrong. Try again or call us.",
     },
     footer: {
-      tagline:
-        "Independent design and engineering studio for commercial websites, storefronts, and digital products.",
+      tagline: "Websites, storefronts, and digital promotion for businesses.",
       rights: "MEINDESK Studio. All rights reserved.",
       navigationHeading: "Studio",
       connectHeading: "Connect",
+      legalHeading: "Legal",
       backToTop: "Back to top",
     },
+    festive: {
+      bannerMessage:
+        "Happy holidays from MEINDESK Studio — lights on, studio open. Start your site this season.",
+      bannerCta: "Gift: start a project",
+      dismissLabel: "Dismiss",
+    },
+    legalEntity: STUDIO_LEGAL_ENTITY,
+    legalPages: STUDIO_LEGAL_PAGES.en,
     wizard: {
       exitLabel: "Exit",
       saveExitLabel: "Save & exit",
@@ -1715,6 +1970,12 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
           description: "Ongoing design & dev",
           image: "/studio/start/types/retainer.jpg",
         },
+        {
+          id: "pda",
+          title: "PDA Services",
+          description: "Hospitality ordering system",
+          image: "/studio/start/types/webapp.jpg",
+        },
       ],
       industries: [
         { id: "katalyma", title: "Hospitality", image: "/studio/start/industries/katalyma.jpg" },
@@ -1775,10 +2036,11 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
       ],
       budgetLabel: "Estimated budget",
       budgetOptions: [
-        { value: "under-1500", label: "Under €1,500" },
-        { value: "1500-3500", label: "€1,500 – €3,500" },
-        { value: "3500-7000", label: "€3,500 – €7,000" },
-        { value: "7000+", label: "€7,000+" },
+        { value: "under-150", label: "Up to €150" },
+        { value: "150-450", label: "€150 – €450" },
+        { value: "450-900", label: "€450 – €900" },
+        { value: "900-1000", label: "€900 – €1,000" },
+        { value: "1000+", label: "€1,000+ / custom" },
         { value: "unsure", label: "Not sure yet" },
       ],
       nameLabel: "Full name *",

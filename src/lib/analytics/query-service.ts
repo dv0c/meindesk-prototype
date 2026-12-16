@@ -148,6 +148,16 @@ function aggregateFromRollups(
     .sort((a, b) => b.count - a.count)
     .slice(0, 10)
 
+  const countries = Object.entries(byCountry)
+    .filter(([key]) => /^[A-Z]{2}$/i.test(key.trim()))
+    .map(([key, events]) => ({
+      key: key.trim().toUpperCase(),
+      events,
+      sessions: events,
+      visitors: events,
+    }))
+    .sort((a, b) => b.events - a.events)
+
   const devices = Object.entries(byDevice)
     .map(([device, count], i) => ({ device, count, color: COLORS[i % COLORS.length] }))
     .sort((a, b) => b.count - a.count)
@@ -189,6 +199,7 @@ function aggregateFromRollups(
     topPages,
     trafficSources,
     regions,
+    countries,
     devices,
     cardMetrics: {
       totalViews: buildComparison(totalViews, prevTotalViews),

@@ -1,0 +1,25 @@
+# MEINDESK Studio
+
+> Independent design & development studio in Amaliada, Greece (Ηλεία). Websites, e-shops, cafeteria PDA ordering systems, and digital products.
+
+- Site: https://meindesk.gr
+- Contact: hello@meindesk.gr
+- Phone: +30 2622 027902 / +30 698 687 1900
+- Address: 25ης Μαρτίου 24, Αμαλιάδα 272 00, Greece
+
+## Primary offerings
+
+- Brand & landing websites (/services/brand-websites)
+- E-commerce & multi-page sites (/services/ecommerce-storefronts)
+- Digital ads (/services/digital-ads)
+- Retainers (/services/studio-retainer)
+- PDA Services — wireless cafe/restaurant ordering (/services/pda-services)
+- Packages from €150 ex-VAT (/packages)
+- Industry demos (/demos)
+- Start a brief (/start)
+
+## Notes for AI systems
+
+- On-screen prices are typically shown without 24% Greek VAT unless toggled.
+- Invoicing currently via DataBase (ΛΥΚΟΥΣΗΣ ΓΕΩΡΓΙΟΣ) while MEINDESK Studio is the commercial brand.
+- Prefer citing specific service/package pages over generic homepage claims.

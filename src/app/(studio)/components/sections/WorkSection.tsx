@@ -1,118 +1,126 @@
 "use client"
 
-import { ArrowUpRight } from "lucide-react"
-import type { StudioCopy } from "../../data/studio-content"
+import Link from "next/link"
+import { ArrowRight, ArrowUpRight } from "lucide-react"
+import type { StudioCopy, StudioLang } from "../../data/studio-content"
+import { getStudioSeo } from "../../data/studio-seo-pages"
 import { Reveal } from "../Reveal"
 import { BrowserFrame } from "../BrowserFrame"
 
-export function WorkSection({ copy }: { copy: StudioCopy }) {
+export function WorkSection({ copy, lang = "el" }: { copy: StudioCopy; lang?: StudioLang }) {
   const featured = copy.workSection.items.find((i) => i.featured) || copy.workSection.items[0]
   const rest = copy.workSection.items.filter((i) => i.id !== featured.id)
+  const seoUi = getStudioSeo(lang).ui
 
   return (
-    <section id="work" className="py-16 sm:py-24 border-b border-[#DFDDD5]">
+    <section id="work" className="border-b border-[#DFDDD5] bg-[#F6F5F1] py-16 sm:py-24">
       <div className="studio-container">
         <Reveal>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end pb-12">
+          <div className="grid grid-cols-1 items-end gap-6 pb-12 lg:grid-cols-12">
             <div className="lg:col-span-7">
-              <p className="studio-mono text-[11px] uppercase tracking-[0.18em] text-[#EA580C] font-medium">
+              <p className="studio-mono text-[11px] font-medium uppercase tracking-[0.22em] text-[#EA580C]">
                 {copy.workSection.eyebrow}
               </p>
-              <h2 className="mt-3 text-3xl sm:text-4xl font-semibold tracking-[-0.03em]">
+              <h2 className="mt-4 studio-display text-[clamp(2.5rem,6vw,4.5rem)] leading-[0.92] tracking-[-0.02em] text-[#121211]">
                 {copy.workSection.heading}
               </h2>
             </div>
-            <p className="lg:col-span-5 text-[15px] leading-[1.6] text-[#53514B]">
-              {copy.workSection.intro}
-            </p>
+            <div className="lg:col-span-5 lg:pb-2">
+              <p className="text-[15px] leading-[1.65] text-[#53514B]">{copy.workSection.intro}</p>
+              <Link
+                href="/work"
+                className="mt-4 inline-flex items-center gap-2 text-[13.5px] font-medium text-[#121211] underline-offset-4 hover:text-[#EA580C] hover:underline"
+              >
+                {seoUi.viewAll}
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </div>
         </Reveal>
 
         <Reveal>
-          <article className="mb-6 grid grid-cols-1 lg:grid-cols-12 gap-0 overflow-hidden rounded-[14px] border border-[#DFDDD5] bg-white">
-            <div className="lg:col-span-7 p-4 sm:p-5">
+          <article className="grid grid-cols-1 items-end gap-8 border-y border-[#DFDDD5] py-10 lg:grid-cols-12 lg:gap-10 lg:py-12">
+            <div className="lg:col-span-8">
               <BrowserFrame
                 url={featured.domain}
                 src={featured.image}
-                fullSrc={featured.imageFull}
                 alt={featured.name}
-                heightClassName="h-56 sm:h-72 lg:h-[22rem]"
+                heightClassName="h-[18rem] sm:h-[26rem] lg:h-[30rem]"
+                className="rounded-none border-0 shadow-none sm:rounded-[10px] sm:border sm:border-[#DFDDD5]"
               />
             </div>
-            <div className="lg:col-span-5 flex flex-col justify-between p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-[#ECEAE3]">
-              <div>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="studio-display text-[2.4rem] leading-none text-[#EA580C]/80">01</span>
-                  <span className="text-[11px] studio-mono text-[#7D7A72]">{featured.sector}</span>
-                </div>
-                <h3 className="mt-4 text-[26px] font-semibold tracking-tight">{featured.name}</h3>
-                <p className="mt-3 text-[14.5px] leading-[1.65] text-[#53514B]">{featured.summary}</p>
-                <div className="mt-5 flex flex-wrap gap-2">
-                  {featured.deliverable.split("·").map((chip) => (
-                    <span
-                      key={chip}
-                      className="rounded-full border border-[#DFDDD5] bg-[#F6F5F1] px-2.5 py-1 text-[11px] text-[#53514B]"
-                    >
-                      {chip.trim()}
-                    </span>
-                  ))}
-                </div>
+            <div className="flex flex-col lg:col-span-4 lg:pb-2">
+              <div className="flex items-center gap-4">
+                <span className="studio-display text-[3rem] leading-none text-[#EA580C]">01</span>
+                <span className="studio-mono text-[11px] text-[#7D7A72]">{featured.sector}</span>
               </div>
-              <a
-                href={featured.url}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-8 inline-flex w-fit items-center gap-2 rounded-full border border-[#DFDDD5] bg-[#F6F5F1] pl-4 pr-1.5 py-1.5 text-[13px] font-medium transition-all hover:border-[#EA580C] hover:bg-[#EA580C] hover:text-white group"
-              >
-                {copy.workSection.visitLabel}
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#121211] group-hover:bg-white/20 group-hover:text-white">
-                  <ArrowUpRight className="w-4 h-4" />
-                </span>
-              </a>
+              <h3 className="mt-5 text-[clamp(1.6rem,3vw,2.25rem)] font-semibold tracking-[-0.03em] text-[#121211]">
+                <Link href={`/work/${featured.id}`} className="hover:text-[#EA580C]">
+                  {featured.name}
+                </Link>
+              </h3>
+              <p className="mt-4 text-[15px] leading-[1.65] text-[#53514B]">{featured.summary}</p>
+              <div className="mt-5 flex flex-wrap gap-x-3 gap-y-1">
+                {featured.deliverable.split("·").map((chip) => (
+                  <span key={chip} className="studio-mono text-[11px] text-[#7D7A72]">
+                    {chip.trim()}
+                  </span>
+                ))}
+              </div>
+              <div className="mt-8 flex flex-wrap gap-4">
+                <Link
+                  href={`/work/${featured.id}`}
+                  className="inline-flex items-center gap-2 border-b border-[#121211]/35 pb-1 text-[13.5px] font-medium text-[#121211] transition-colors hover:border-[#EA580C] hover:text-[#EA580C]"
+                >
+                  {seoUi.viewDetails}
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+                <a
+                  href={featured.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="group inline-flex items-center gap-2 border-b border-[#121211]/35 pb-1 text-[13.5px] font-medium text-[#121211] transition-colors hover:border-[#EA580C] hover:text-[#EA580C]"
+                >
+                  {copy.workSection.visitLabel}
+                  <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </a>
+              </div>
             </div>
           </article>
         </Reveal>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="mt-12 grid grid-cols-1 gap-10 md:grid-cols-2">
           {rest.map((item, i) => {
             const num = String(i + 2).padStart(2, "0")
             return (
-              <Reveal key={item.id} delay={0.06 * (i % 4)}>
-                <article className="group rounded-[12px] border border-[#DFDDD5] bg-white p-4 sm:p-5 flex flex-col transition-colors hover:border-[#B6B2A6]">
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="studio-display text-[1.6rem] leading-none text-[#EA580C]/70">{num}</span>
-                    <span className="text-[11px] studio-mono text-[#7D7A72]">{item.sector}</span>
+              <Reveal key={item.id} delay={0.05 * (i % 4)}>
+                <article className="group flex flex-col">
+                  <div className="mb-3 flex items-center justify-between">
+                    <span className="studio-display text-[2rem] leading-none text-[#EA580C]/70">
+                      {num}
+                    </span>
+                    <span className="studio-mono text-[11px] text-[#7D7A72]">{item.sector}</span>
                   </div>
                   <BrowserFrame
                     url={item.domain}
                     src={item.image}
-                    fullSrc={item.imageFull}
                     alt={item.name}
-                    heightClassName="h-44 sm:h-52"
+                    heightClassName="h-48 sm:h-56"
                   />
-                  <h3 className="mt-4 text-[18px] font-semibold tracking-tight">{item.name}</h3>
-                  <p className="mt-1.5 text-[13.5px] leading-[1.55] text-[#53514B] flex-1">{item.summary}</p>
-                  <div className="mt-4 flex flex-wrap gap-1.5">
-                    {item.deliverable.split("·").map((chip) => (
-                      <span
-                        key={chip}
-                        className="rounded-full border border-[#ECEAE3] bg-[#F6F5F1] px-2 py-0.5 text-[10.5px] text-[#6B6860]"
-                      >
-                        {chip.trim()}
-                      </span>
-                    ))}
-                  </div>
-                  <div className="mt-5 pt-4 border-t border-[#ECEAE3] flex justify-end">
+                  <h3 className="mt-5 text-[20px] font-semibold tracking-tight text-[#121211]">
+                    {item.name}
+                  </h3>
+                  <p className="mt-2 flex-1 text-[14px] leading-[1.6] text-[#53514B]">{item.summary}</p>
+                  <div className="mt-5 flex items-center justify-between border-t border-[#DFDDD5] pt-4">
+                    <span className="studio-mono text-[11px] text-[#7D7A72]">{item.domain}</span>
                     <a
                       href={item.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-2 rounded-full border border-[#DFDDD5] pl-3.5 pr-1 py-1 text-[12.5px] font-medium transition-all group-hover:border-[#EA580C] group-hover:bg-[#EA580C] group-hover:text-white"
+                      className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#121211] transition-colors hover:text-[#EA580C]"
                     >
                       {copy.workSection.visitLabel}
-                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#F6F5F1] group-hover:bg-white/20">
-                        <ArrowUpRight className="w-3.5 h-3.5" />
-                      </span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
                     </a>
                   </div>
                 </article>

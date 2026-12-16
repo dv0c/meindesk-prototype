@@ -1,0 +1,171 @@
+"use client"
+
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { useEffect, useMemo, useState, type CSSProperties } from "react"
+import { X } from "lucide-react"
+import { STUDIO_CONTENT, type StudioLang } from "../data/studio-content"
+
+export const STUDIO_FESTIVE_BANNER_KEY = "meindesk-studio-festive-banner-dismissed"
+
+const FLAKE_COUNT = 52
+
+function FestiveTree({ className }: { className?: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      className={className}
+      src="/studio/festive-tree-3d.png"
+      alt=""
+      aria-hidden
+      width={635}
+      height={960}
+      draggable={false}
+    />
+  )
+}
+
+function FestiveGarland() {
+  return (
+    <div className="studio-festive-garland" aria-hidden>
+      {Array.from({ length: 18 }, (_, i) => (
+        <span
+          key={i}
+          className={`studio-festive-bulb ${i % 3 === 0 ? "is-gold" : i % 3 === 1 ? "is-red" : "is-green"}`}
+          style={{ animationDelay: `${(i % 6) * 0.18}s` }}
+        />
+      ))}
+    </div>
+  )
+}
+
+export function StudioFestiveTheme() {
+  const pathname = usePathname()
+  const isStart = pathname === "/start" || pathname.startsWith("/start/")
+  const [lang, setLang] = useState<StudioLang>("el")
+  const [bannerOpen, setBannerOpen] = useState(false)
+  const copy = STUDIO_CONTENT[lang].festive
+
+  const flakes = useMemo(
+    () =>
+      Array.from({ length: FLAKE_COUNT }, (_, i) => {
+        const left = ((i * 41) % 100) + (i % 9) * 0.35
+        const delay = (i % 14) * 0.45
+        const duration = 7 + (i % 10) * 1.05
+        const size = 3 + (i % 6)
+        const drift = (i % 2 === 0 ? 1 : -1) * (8 + (i % 5) * 2)
+        return { left, delay, duration, size, drift, id: i }
+      }),
+    []
+  )
+
+  useEffect(() => {
+    const root = document.querySelector(".studio-root")
+    if (!(root instanceof HTMLElement)) return
+
+    if (isStart) {
+      root.removeAttribute("data-festive")
+      root.removeAttribute("data-festive-banner")
+      return
+    }
+
+    root.setAttribute("data-festive", "1")
+
+    try {
+      setBannerOpen(sessionStorage.getItem(STUDIO_FESTIVE_BANNER_KEY) !== "1")
+    } catch {
+      setBannerOpen(true)
+    }
+
+    const syncLang = () => {
+      setLang(document.documentElement.lang === "en" ? "en" : "el")
+    }
+    syncLang()
+
+    const observer = new MutationObserver(syncLang)
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["lang"],
+    })
+
+    return () => {
+      observer.disconnect()
+      root.removeAttribute("data-festive")
+      root.removeAttribute("data-festive-banner")
+    }
+  }, [isStart])
+
+  useEffect(() => {
+    if (isStart) return
+    const root = document.querySelector(".studio-root")
+    if (!(root instanceof HTMLElement)) return
+    if (bannerOpen) root.setAttribute("data-festive-banner", "1")
+    else root.removeAttribute("data-festive-banner")
+  }, [bannerOpen, isStart])
+
+  function dismissBanner() {
+    setBannerOpen(false)
+    try {
+      sessionStorage.setItem(STUDIO_FESTIVE_BANNER_KEY, "1")
+    } catch {
+      /* ignore */
+    }
+  }
+
+  if (isStart) return null
+
+  return (
+    <>
+      <div className="studio-festive-snow" aria-hidden>
+        {flakes.map((f) => {
+          const style = {
+            left: `${f.left}%`,
+            width: f.size,
+            height: f.size,
+            animationDelay: `${f.delay}s`,
+            animationDuration: `${f.duration}s`,
+            ["--snow-drift" as string]: `${f.drift}vw`,
+          } as CSSProperties
+          return <span key={f.id} style={style} />
+        })}
+      </div>
+
+      <div className="studio-festive-trees" aria-hidden>
+        <FestiveTree className="studio-festive-tree studio-festive-tree--left" />
+        <FestiveTree className="studio-festive-tree studio-festive-tree--right" />
+      </div>
+
+      <div className="studio-festive-ornaments" aria-hidden>
+        <span className="studio-festive-bauble studio-festive-bauble--a" />
+        <span className="studio-festive-bauble studio-festive-bauble--b" />
+        <span className="studio-festive-bauble studio-festive-bauble--c" />
+      </div>
+
+      {bannerOpen ? (
+        <div className="studio-festive-banner">
+          <FestiveGarland />
+          <div className="studio-container flex items-center justify-between gap-3 py-2.5 sm:py-3">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+              <FestiveTree className="hidden h-9 w-7 shrink-0 sm:block" />
+              <p className="min-w-0 text-[12.5px] leading-[1.45] sm:text-[13.5px]">
+                {copy.bannerMessage}{" "}
+                <Link href="/start" className="studio-festive-banner-cta font-semibold whitespace-nowrap">
+                  {copy.bannerCta}
+                </Link>
+              </p>
+              <FestiveTree className="hidden h-9 w-7 shrink-0 md:block" />
+            </div>
+            <button
+              type="button"
+              onClick={dismissBanner}
+              aria-label={copy.dismissLabel}
+              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/25 text-white/90 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </>
+  )
+}

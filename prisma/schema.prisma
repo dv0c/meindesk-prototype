@@ -735,3 +735,46 @@ model ActivityLog {
   @@index([siteId, createdAt])
   @@index([userId])
 }
+
+// --- MEINDESK Studio marketing inbox ---
+
+enum StudioInquirySource {
+  start
+  contact
+}
+
+enum StudioInquiryStatus {
+  new
+  read
+}
+
+model StudioInquiry {
+  id               String               @id @default(auto()) @map("_id") @db.ObjectId
+  referenceId      String               @unique
+  source           StudioInquirySource
+  status           StudioInquiryStatus  @default(new)
+
+  name             String
+  email            String
+  phone            String?
+  company          String?
+  interest         String?
+  industry         String?
+  features         String[]
+  pages            String?
+  assets           String[]
+  domain           String?
+  timeline         String?
+  budget           String?
+  preferredContact String?
+  demo             String?
+  packageId        String?
+  selectedItem     String?
+  message          String
+
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  @@index([source, createdAt])
+  @@index([status, createdAt])
+}

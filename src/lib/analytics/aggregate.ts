@@ -160,10 +160,15 @@ export function aggregateEvents(
   }))
 
   const regionCounts: Record<string, number> = {}
+  const countryCounts: Record<string, number> = {}
   const deviceCounts: Record<string, number> = {}
   for (const e of pageViews) {
     const region = e.region || e.country || "Unknown"
     regionCounts[region] = (regionCounts[region] || 0) + 1
+    const countryKey = (e.country || "").trim().toUpperCase()
+    if (countryKey.length === 2) {
+      countryCounts[countryKey] = (countryCounts[countryKey] || 0) + 1
+    }
     const device = e.device || parseUserAgent(e.userAgent).device
     deviceCounts[device] = (deviceCounts[device] || 0) + 1
   }
@@ -172,6 +177,10 @@ export function aggregateEvents(
     .map(([region, count]) => ({ region, count }))
     .sort((a, b) => b.count - a.count)
     .slice(0, 10)
+
+  const countries = Object.entries(countryCounts)
+    .map(([key, events]) => ({ key, events, sessions: events, visitors: events }))
+    .sort((a, b) => b.events - a.events)
 
   const devices = Object.entries(deviceCounts).map(([device, count], i) => ({
     device,
@@ -215,6 +224,7 @@ export function aggregateEvents(
     topPages,
     trafficSources,
     regions,
+    countries,
     devices,
     cardMetrics: {
       totalViews: buildComparison(totalViews, prevTotalViews),
@@ -264,7 +274,9 @@ export async function aggregateDayForSite(
     byDevice = mergeRollupSlices(byDevice, device)
     const src = e.source || "direct"
     bySource = mergeRollupSlices(bySource, src)
-    const country = e.country || e.region || "Unknown"
+    const countryCode = (e.country || "").trim().toUpperCase()
+    const country =
+      countryCode.length === 2 ? countryCode : e.country || e.region || "Unknown"
     byCountry = mergeRollupSlices(byCountry, country)
     byPath = mergeRollupSlices(byPath, e.path)
     if (e.articleSlug) byArticleSlug = mergeRollupSlices(byArticleSlug, e.articleSlug)

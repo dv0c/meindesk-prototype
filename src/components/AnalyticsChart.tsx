@@ -4,11 +4,12 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { useAnalyticsQuery } from "@/hooks/useAnalyticsQuery"
 import { useAnalyticsFilters } from "@/components/analytics/AnalyticsFilterProvider"
+import AnalyticsWorldMap from "@/components/analytics/AnalyticsWorldMap"
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, Pie, PieChart, ResponsiveContainer, XAxis, YAxis } from "recharts"
 import { AnalyticsAreaChart } from "./AnalyticsAreaChart"
 
 export function AnalyticsCharts({ siteId }: { siteId: string }) {
-    const { filters } = useAnalyticsFilters()
+    const { filters, setFilters } = useAnalyticsFilters()
     const { data, loading, error } = useAnalyticsQuery(siteId, filters)
 
     if (loading && !data) return (
@@ -131,6 +132,27 @@ export function AnalyticsCharts({ siteId }: { siteId: string }) {
                 <CardFooter className="text-sm text-muted-foreground">
                     Top pages by view count in the selected period
                 </CardFooter>
+            </Card>
+
+            <Card className="lg:col-span-2">
+                <CardHeader className="border-b">
+                    <CardTitle>Visitors by country</CardTitle>
+                    <CardDescription>
+                        World map heat — click a country to filter analytics
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="border-b pt-6">
+                    <AnalyticsWorldMap
+                        countries={data.countries ?? []}
+                        selectedCountry={filters.country}
+                        onSelectCountry={(iso) =>
+                            setFilters((prev) => ({
+                                ...prev,
+                                country: iso ?? undefined,
+                            }))
+                        }
+                    />
+                </CardContent>
             </Card>
 
             <Card>

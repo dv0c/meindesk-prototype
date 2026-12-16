@@ -57,6 +57,7 @@ export interface AnalyticsQueryResult {
   topPages: { page: string; views: number }[]
   trafficSources: { source: string; value: number; color: string }[]
   regions: { region: string; count: number }[]
+  countries: { key: string; events: number; sessions: number; visitors: number }[]
   devices: { device: string; count: number; color: string }[]
   cardMetrics: {
     totalViews: ComparisonMetric

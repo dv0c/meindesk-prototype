@@ -1,6 +1,8 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { Menu, X, ArrowUpRight } from "lucide-react"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { StudioLogo } from "./StudioLogo"
@@ -13,6 +15,7 @@ interface StudioSiteHeaderProps {
 }
 
 export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderProps) {
+  const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [active, setActive] = useState("")
@@ -21,6 +24,8 @@ export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderP
   useEffect(() => {
     const onScroll = () => {
       setScrolled(window.scrollY > 24)
+
+      if (pathname !== "/") return
 
       const ids = ["services", "demos", "work", "process", "packages", "contact"]
       let current = ""
@@ -34,17 +39,34 @@ export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderP
     onScroll()
     window.addEventListener("scroll", onScroll, { passive: true })
     return () => window.removeEventListener("scroll", onScroll)
-  }, [])
+  }, [pathname])
+
+  useEffect(() => {
+    const match = [
+      "services",
+      "demos",
+      "work",
+      "process",
+      "packages",
+      "hosting",
+      "faq",
+      "contact",
+    ].find((id) => pathname === `/${id}` || pathname.startsWith(`/${id}/`))
+    if (match === "hosting") setActive("packages")
+    else if (match === "faq") setActive("")
+    else if (match) setActive(match)
+    else if (pathname !== "/") setActive("")
+  }, [pathname])
 
   const links = [
-    { href: "#services", label: copy.nav.services, id: "services" },
-    { href: "#demos", label: copy.nav.demos, id: "demos" },
-    { href: "#work", label: copy.nav.work, id: "work" },
-    { href: "#process", label: copy.nav.process, id: "process" },
-    { href: "#packages", label: copy.nav.pricing, id: "packages" },
+    { href: "/services", label: copy.nav.services, id: "services" },
+    { href: "/demos", label: copy.nav.demos, id: "demos" },
+    { href: "/work", label: copy.nav.work, id: "work" },
+    { href: "/process", label: copy.nav.process, id: "process" },
+    { href: "/packages", label: copy.nav.pricing, id: "packages" },
   ]
 
-  const overHero = !scrolled && !open
+  const overHero = pathname === "/" && !scrolled && !open
   const chipTone = overHero
     ? "border-white/20 bg-[#0c0b0a]/72 text-white shadow-[0_12px_40px_rgba(0,0,0,0.45)]"
     : "border-[#DFDDD5] bg-[#F6F5F1]/95 text-[#121211] shadow-[0_12px_40px_rgba(18,18,17,0.12)]"
@@ -55,7 +77,10 @@ export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderP
   const navActive = overHero ? "text-white" : "text-[#121211]"
 
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-40">
+    <header
+      className="pointer-events-none fixed inset-x-0 z-40"
+      style={{ top: "var(--studio-festive-banner-offset, 0px)" }}
+    >
       <motion.div
         className="studio-container pointer-events-auto pt-3 sm:pt-4"
         initial={reduce ? false : { y: -18, opacity: 0 }}
@@ -81,7 +106,7 @@ export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderP
               {links.map((link) => {
                 const isActive = active === link.id
                 return (
-                  <a
+                  <Link
                     key={link.id}
                     href={link.href}
                     className={`relative inline-flex h-9 items-center rounded-full px-3.5 text-[13px] font-medium transition-colors ${
@@ -98,7 +123,7 @@ export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderP
                       />
                     ) : null}
                     <span className="relative z-[1]">{link.label}</span>
-                  </a>
+                  </Link>
                 )
               })}
             </nav>
@@ -182,21 +207,24 @@ export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderP
               >
                 <div className="flex flex-col gap-1 px-3 py-3">
                   {links.map((link, i) => (
-                    <motion.a
-                      key={link.id}
-                      href={link.href}
-                      onClick={() => setOpen(false)}
-                      initial={reduce ? false : { opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.04 * i, duration: 0.25 }}
-                      className={`rounded-xl px-3 py-2.5 text-[14px] font-medium ${
-                        overHero
-                          ? "text-white/90 hover:bg-white/10"
-                          : "text-[#121211] hover:bg-white"
-                      }`}
-                    >
-                      {link.label}
-                    </motion.a>
+                    <motion.div key={link.id}>
+                      <Link
+                        href={link.href}
+                        onClick={() => setOpen(false)}
+                        className={`block rounded-xl px-3 py-2.5 text-[14px] font-medium ${
+                          overHero
+                            ? "text-white/90 hover:bg-white/10"
+                            : "text-[#121211] hover:bg-white"
+                        }`}
+                        style={
+                          reduce
+                            ? undefined
+                            : { animationDelay: `${0.04 * i}s` }
+                        }
+                      >
+                        {link.label}
+                      </Link>
+                    </motion.div>
                   ))}
                   <a
                     href="/start"

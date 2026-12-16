@@ -20,6 +20,7 @@ interface InquiryPayload {
   selectedItem?: string
   message?: string
   website?: string
+  source?: string
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -41,6 +42,12 @@ function asList(value: unknown): string[] {
       .slice(0, 20)
   }
   return []
+}
+
+function resolveSource(source: string, interest: string): "start" | "contact" {
+  if (source === "contact" || source === "start") return source
+  if (interest === "contact") return "contact"
+  return "start"
 }
 
 export async function POST(req: NextRequest) {
@@ -68,6 +75,7 @@ export async function POST(req: NextRequest) {
     const packageId = sanitize(body.packageId, 80)
     const selectedItem = sanitize(body.selectedItem, 200)
     const message = sanitize(body.message, 4000)
+    const source = resolveSource(sanitize(body.source, 20), interest)
 
     if (!name || name.length < 2) {
       return NextResponse.json({ error: "Please provide your name." }, { status: 400 })
@@ -90,6 +98,38 @@ export async function POST(req: NextRequest) {
     const referenceId = `MD-${Date.now().toString(36).toUpperCase().slice(-6)}`
     const submittedAt = new Date().toISOString()
 
+    try {
+      if (typeof db.studioInquiry?.create !== "function") {
+        throw new Error("StudioInquiry model unavailable on Prisma client")
+      }
+      await db.studioInquiry.create({
+        data: {
+          referenceId,
+          source,
+          name,
+          email,
+          phone: phone || null,
+          company: company || null,
+          interest: interest || null,
+          industry: industry || null,
+          features,
+          pages: pages || null,
+          assets,
+          domain: domain || null,
+          timeline: timeline || null,
+          budget: budget || null,
+          preferredContact: preferredContact || null,
+          demo: demo || null,
+          packageId: packageId || null,
+          selectedItem: selectedItem || null,
+          message,
+        },
+      })
+    } catch (persistErr) {
+      // Do not block the lead — still email + notify below.
+      console.error("[MEINDESK Studio Inquiry] Persist error:", persistErr)
+    }
+
     const resendApiKey = process.env.RESEND_API_KEY
     const targetEmail = process.env.STUDIO_CONTACT_EMAIL || "hello@meindesk.gr"
     const fromEmail =
@@ -98,6 +138,7 @@ export async function POST(req: NextRequest) {
     const textBody = [
       `Reference: ${referenceId}`,
       `Date: ${submittedAt}`,
+      `Source: ${source}`,
       `Name: ${name}`,
       `Email: ${email}`,
       phone ? `Phone: ${phone}` : null,
@@ -168,10 +209,11 @@ export async function POST(req: NextRequest) {
                 title: `Νέο Studio brief · ${referenceId}`,
                 message: summaryParts.join(" · "),
                 type: "SYSTEM",
-                link: "/admin/notifications",
+                link: "/studio",
                 senderId: null,
                 metadata: {
                   source: "studio-inquiry",
+                  inquirySource: source,
                   referenceId,
                   name,
                   email,

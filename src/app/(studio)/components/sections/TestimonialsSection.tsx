@@ -15,28 +15,37 @@ function initials(name: string) {
 
 export function TestimonialsSection({ copy }: { copy: StudioCopy }) {
   return (
-    <section className="py-16 sm:py-20 border-b border-[#DFDDD5] bg-[#FFF1E8]/35">
-      <div className="studio-container mb-8">
+    <section className="relative overflow-hidden border-b border-white/10 bg-[#0c0b0a] text-[#F6F5F1]">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_70%_0%,rgba(234,88,12,0.12),transparent_40%)]"
+      />
+
+      <div className="relative studio-container pt-16 pb-10 sm:pt-24 sm:pb-12">
         <Reveal>
-          <p className="studio-mono text-[11px] uppercase tracking-[0.18em] text-[#EA580C] font-medium">
+          <p className="studio-mono text-[11px] font-medium uppercase tracking-[0.22em] text-[#EA580C]">
             {copy.testimonialsSection.eyebrow}
           </p>
-          <h2 className="mt-3 text-3xl sm:text-4xl font-semibold tracking-[-0.03em]">
+          <h2 className="mt-4 max-w-4xl studio-display text-[clamp(2.5rem,7vw,5rem)] leading-[0.92] tracking-[-0.02em]">
             {copy.testimonialsSection.heading}
           </h2>
-          <p className="mt-2 text-[12px] studio-mono text-[#7D7A72]">{copy.testimonialsSection.draftNote}</p>
+          <p className="mt-3 studio-mono text-[12px] text-[#7D7A72]">
+            {copy.testimonialsSection.draftNote}
+          </p>
         </Reveal>
       </div>
 
-      <Marquee duration={50}>
-        {copy.testimonialsSection.items.map((t) => (
-          <TestimonialCard key={t.id} t={t} />
-        ))}
-      </Marquee>
-      <div className="mt-4">
-        <Marquee duration={55} reverse>
+      <div className="relative pb-6">
+        <Marquee duration={52} pauseOnHover>
+          {copy.testimonialsSection.items.map((t) => (
+            <QuoteStrip key={t.id} t={t} />
+          ))}
+        </Marquee>
+      </div>
+      <div className="relative border-t border-white/8 pb-14 pt-6">
+        <Marquee duration={60} reverse pauseOnHover>
           {[...copy.testimonialsSection.items].reverse().map((t) => (
-            <TestimonialCard key={`r-${t.id}`} t={t} tone="soft" />
+            <QuoteStrip key={`r-${t.id}`} t={t} muted />
           ))}
         </Marquee>
       </div>
@@ -44,33 +53,32 @@ export function TestimonialsSection({ copy }: { copy: StudioCopy }) {
   )
 }
 
-function TestimonialCard({
+function QuoteStrip({
   t,
-  tone = "white",
+  muted = false,
 }: {
   t: StudioCopy["testimonialsSection"]["items"][number]
-  tone?: "white" | "soft"
+  muted?: boolean
 }) {
   return (
-    <div
-      className={`mx-3 w-[320px] sm:w-[380px] shrink-0 rounded-[12px] border border-[#DFDDD5] p-6 ${
-        tone === "soft" ? "bg-[#F6F5F1]" : "bg-white"
+    <figure
+      className={`mx-4 sm:mx-6 flex w-[min(92vw,28rem)] shrink-0 flex-col justify-between border border-white/10 bg-white/[0.03] px-6 py-7 sm:w-[32rem] sm:px-8 sm:py-8 ${
+        muted ? "opacity-70" : ""
       }`}
     >
-      <div className="studio-display text-[3.5rem] leading-none text-[#EA580C]/35">&ldquo;</div>
-      <p className="mt-1 text-[15px] leading-[1.6] text-[#2A2926]">{t.quote}</p>
-      <div className="mt-5 pt-4 border-t border-[#ECEAE3] flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#FFF1E8] text-[12px] font-semibold text-[#C2410C]">
+      <blockquote className="studio-serif text-[1.2rem] leading-[1.45] text-[#E8E5DC] sm:text-[1.35rem]">
+        &ldquo;{t.quote}&rdquo;
+      </blockquote>
+      <figcaption className="mt-8 flex items-center gap-3 border-t border-white/10 pt-5">
+        <span className="flex h-10 w-10 items-center justify-center rounded-full border border-white/12 bg-[#161614] text-[11px] font-semibold text-[#EA580C]">
           {initials(t.name)}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="font-semibold text-[14px] truncate">{t.name}</div>
-          <div className="text-[12px] text-[#6B6860] truncate">{t.role}</div>
-        </div>
-        <span className="shrink-0 rounded-full border border-[#DFDDD5] bg-white px-2.5 py-1 text-[10.5px] studio-mono text-[#53514B]">
-          {t.project}
         </span>
-      </div>
-    </div>
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-[14px] font-medium text-[#F6F5F1]">{t.name}</div>
+          <div className="truncate text-[12px] text-[#7D7A72]">{t.role}</div>
+        </div>
+        <span className="shrink-0 studio-mono text-[10.5px] text-[#A3A097]">{t.project}</span>
+      </figcaption>
+    </figure>
   )
 }

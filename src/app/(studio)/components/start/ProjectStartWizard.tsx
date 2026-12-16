@@ -16,8 +16,16 @@ import {
 import { StudioLogo } from "../StudioLogo"
 import { WizardFooter } from "./WizardFooter"
 
-const STORAGE_KEY = "meindesk-studio-start-v1"
+const STORAGE_KEY = "meindesk-studio-start-v2"
 const SCROLL_PB = "pb-[calc(5.75rem+env(safe-area-inset-bottom,0px))]"
+const VALID_BUDGETS = new Set([
+  "under-150",
+  "150-450",
+  "450-900",
+  "900-1000",
+  "1000+",
+  "unsure",
+])
 
 export interface WizardState {
   type: string
@@ -47,7 +55,7 @@ const DEFAULT_STATE: WizardState = {
   assets: [],
   domain: "",
   timeline: "2-4w",
-  budget: "1500-3500",
+  budget: "450-900",
   name: "",
   phone: "",
   email: "",
@@ -83,25 +91,27 @@ function CompactChoice({
     <button
       type="button"
       onClick={onClick}
-      className={`relative flex w-full items-center gap-3 rounded-[10px] border px-3.5 py-3 text-left transition-all cursor-pointer ${
+      className={`relative flex w-full items-center gap-3.5 rounded-2xl border px-3.5 py-3.5 text-left transition-all cursor-pointer ${
         selected
-          ? "border-[#EA580C] bg-[#FFF1E8] ring-2 ring-[#EA580C]/20"
-          : "border-[#E5E3DC] bg-white hover:border-[#C6C3B8]"
+          ? "border-[#EA580C] bg-gradient-to-br from-[#FFF1E8] to-white shadow-[0_10px_28px_rgba(234,88,12,0.12)] ring-2 ring-[#EA580C]/15"
+          : "border-[#E5E3DC]/90 bg-white/90 shadow-[0_1px_0_rgba(18,18,17,0.03)] hover:border-[#C6C3B8] hover:shadow-[0_8px_24px_rgba(18,18,17,0.05)]"
       }`}
     >
       {image ? (
-        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[8px] bg-[#F6F5F1]">
+        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-[#F6F5F1] ring-1 ring-black/5">
           <Image src={image} alt="" fill className="object-cover" unoptimized />
         </div>
       ) : null}
       <div className="min-w-0 flex-1 pr-7">
-        <div className="text-[14.5px] font-semibold text-[#121211]">{title}</div>
+        <div className="text-[14.5px] font-semibold tracking-tight text-[#121211]">{title}</div>
         {description ? (
-          <div className="mt-0.5 text-[12.5px] text-[#6B6860] line-clamp-2">{description}</div>
+          <div className="mt-0.5 text-[12.5px] leading-snug text-[#6B6860] line-clamp-2">
+            {description}
+          </div>
         ) : null}
       </div>
       <span
-        className={`absolute right-3 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-full border transition-colors ${
+        className={`absolute right-3.5 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-full border transition-colors ${
           selected ? "border-[#EA580C] bg-[#EA580C] text-white" : "border-[#D4D1C7] bg-white"
         }`}
       >
@@ -121,7 +131,7 @@ function SegmentedControl({
   onChange: (value: string) => void
 }) {
   return (
-    <div className="flex flex-wrap gap-1.5 rounded-[10px] border border-[#E5E3DC] bg-[#F6F5F1] p-1.5">
+    <div className="flex flex-wrap gap-1.5 rounded-2xl border border-[#E5E3DC]/90 bg-[#F3F1EB]/90 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
       {options.map((o) => {
         const active = value === o.value
         return (
@@ -129,9 +139,9 @@ function SegmentedControl({
             key={o.value}
             type="button"
             onClick={() => onChange(o.value)}
-            className={`rounded-[7px] px-3.5 py-2.5 text-[13px] font-medium cursor-pointer transition-colors ${
+            className={`rounded-xl px-3.5 py-2.5 text-[13px] font-medium cursor-pointer transition-all ${
               active
-                ? "bg-white text-[#121211] border border-[#DFDDD5]"
+                ? "bg-white text-[#121211] border border-[#DFDDD5] shadow-sm"
                 : "text-[#6B6860] hover:text-[#121211] border border-transparent"
             }`}
           >
@@ -180,6 +190,7 @@ export function ProjectStartWizard() {
     }
     if (service) initial.type = service
     if (pkg) initial.packageId = pkg
+    if (!VALID_BUDGETS.has(initial.budget)) initial.budget = DEFAULT_STATE.budget
 
     setState(initial)
     setLang(initial.lang || "el")
@@ -297,6 +308,7 @@ export function ProjectStartWizard() {
               state.message ||
               `Brief via /start — type:${state.type}, industry:${state.industry}, pages:${state.pages}, timeline:${state.timeline}`,
             website: "",
+            source: "start",
           }),
         })
         const data = await res.json()
@@ -358,7 +370,8 @@ export function ProjectStartWizard() {
       rows.push({
         label: copy.wizard.budgetLabel,
         value:
-          copy.wizard.budgetOptions.find((b) => b.value === state.budget)?.label || state.budget,
+          copy.wizard.budgetOptions.find((b) => b.value === state.budget)?.label ||
+          (VALID_BUDGETS.has(state.budget) ? state.budget : "—"),
       })
     }
     if (state.demo) {
@@ -607,7 +620,14 @@ export function ProjectStartWizard() {
           {
             key: "timeline",
             label: copy.wizard.steps.timeline.title,
-            value: `${copy.wizard.timelineOptions.find((t) => t.value === state.timeline)?.label} · ${copy.wizard.budgetOptions.find((b) => b.value === state.budget)?.label}`,
+            value: [
+              copy.wizard.timelineOptions.find((t) => t.value === state.timeline)?.label ||
+                state.timeline ||
+                "—",
+              copy.wizard.budgetOptions.find((b) => b.value === state.budget)?.label ||
+                (VALID_BUDGETS.has(state.budget) ? state.budget : null) ||
+                "—",
+            ].join(" · "),
           },
           {
             key: "contact",
@@ -618,32 +638,34 @@ export function ProjectStartWizard() {
         return (
           <div className="max-w-2xl space-y-3">
             {state.demo ? (
-              <div className="rounded-xl border border-[#EA580C]/40 bg-[#FFF1E8] px-4 py-3 text-[13px]">
-                Demo: <strong>{state.demo}</strong>
+              <div className="rounded-2xl border border-[#EA580C]/35 bg-gradient-to-br from-[#FFF1E8] to-white px-4 py-3.5 text-[13px] shadow-sm">
+                Demo: <strong className="tracking-tight">{state.demo}</strong>
               </div>
             ) : null}
             {rows.map((row) => (
               <div
                 key={row.key}
-                className="flex items-start justify-between gap-4 rounded-xl border border-[#E5E3DC] bg-white px-4 py-3"
+                className="flex items-start justify-between gap-4 rounded-2xl border border-[#E5E3DC]/90 bg-white/95 px-4 py-3.5 shadow-[0_1px_0_rgba(18,18,17,0.03)]"
               >
-                <div>
+                <div className="min-w-0">
                   <div className="text-[11px] studio-mono uppercase tracking-wider text-[#7D7A72]">
                     {row.label}
                   </div>
-                  <div className="mt-1 text-[14px] font-medium text-[#121211]">{row.value}</div>
+                  <div className="mt-1 text-[14.5px] font-medium tracking-tight text-[#121211]">
+                    {row.value}
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => goTo(row.key)}
-                  className="text-[12px] font-medium text-[#EA580C] hover:underline cursor-pointer shrink-0"
+                  className="shrink-0 rounded-full border border-[#EA580C]/25 bg-[#FFF1E8]/70 px-2.5 py-1 text-[12px] font-medium text-[#EA580C] transition-colors hover:bg-[#FFF1E8] cursor-pointer"
                 >
                   {copy.wizard.reviewEdit}
                 </button>
               </div>
             ))}
             {error ? (
-              <div className="rounded-lg bg-[#FCECEB] border border-[#EBC5C2] px-3.5 py-2.5 text-[13px] text-[#8A2620]">
+              <div className="rounded-2xl bg-[#FCECEB] border border-[#EBC5C2] px-3.5 py-2.5 text-[13px] text-[#8A2620]">
                 {error}
               </div>
             ) : null}

@@ -20,6 +20,7 @@ import { PackagesSection } from "./sections/PackagesSection"
 import { FaqSection } from "./sections/FaqSection"
 import { ContactSection } from "./sections/ContactSection"
 import { StudioFooter } from "./sections/StudioFooter"
+import { StudioCookieBanner } from "./StudioCookieBanner"
 
 export function StudioHome() {
   const [lang, setLang] = useState<StudioLang>("el")
@@ -39,24 +40,26 @@ export function StudioHome() {
         <main className="flex-1">
           <HeroSection copy={copy} lang={lang} />
           <div data-home-rest>
-            <ClientsSection copy={copy} />
             <ServicesMarqueeSection copy={copy} />
-            <ServicesSection copy={copy} />
+            <ServicesSection copy={copy} lang={lang} />
             <DemosSection
               copy={copy}
+              lang={lang}
               demoFilter={demoFilter}
               onFilterChange={setDemoFilter}
             />
-            <WorkSection copy={copy} />
+            <WorkSection copy={copy} lang={lang} />
             <TestimonialsSection copy={copy} />
-            <ProcessSection copy={copy} />
-            <PackagesSection copy={copy} />
-            <FaqSection copy={copy} openFaq={openFaq} onToggle={setOpenFaq} />
+            <ProcessSection copy={copy} lang={lang} />
+            <PackagesSection copy={copy} lang={lang} />
+            <FaqSection copy={copy} lang={lang} openFaq={openFaq} onToggle={setOpenFaq} />
             <ContactSection copy={copy} />
+            <ClientsSection copy={copy} />
           </div>
         </main>
 
         <StudioFooter copy={copy} />
+        <StudioCookieBanner copy={copy} />
       </div>
     </StudioIntro>
   )

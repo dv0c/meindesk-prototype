@@ -1,6 +1,10 @@
 import type React from "react"
 import type { Metadata } from "next"
 import { Poppins, EB_Garamond, JetBrains_Mono, Bebas_Neue } from "next/font/google"
+import { getCachedSiteIdBySubdomain } from "@/lib/actions/helpers/cached-tenant"
+import { createAnalyticsIngestToken } from "@/lib/security/analytics-ingest-token"
+import { StudioAnalyticsBeacon } from "./components/StudioAnalyticsBeacon"
+import { StudioFestiveTheme } from "./components/StudioFestiveTheme"
 import "./studio.css"
 
 const poppins = Poppins({
@@ -33,33 +37,49 @@ const bebasNeue = Bebas_Neue({
 })
 
 export const metadata: Metadata = {
-  title: "MEINDESK Studio — Ιστοσελίδες, E-shop & Ψηφιακά Προϊόντα | Αμαλιάδα",
+  metadataBase: new URL("https://meindesk.gr"),
+  title: {
+    default: "MEINDESK Studio — Ιστοσελίδες, E-shop, PDA & Ψηφιακά Προϊόντα | Αμαλιάδα",
+    template: "%s | MEINDESK Studio",
+  },
   description:
-    "Στούντιο σχεδιασμού και ανάπτυξης στην Αμαλιάδα Ηλείας. Επαγγελματικές ιστοσελίδες, ηλεκτρονικά καταστήματα, web εφαρμογές και έτοιμα sites ανά κλάδο.",
+    "Στούντιο στην Αμαλιάδα: ιστοσελίδες, e-shops, PDA παραγγελιοληψία για εστίαση, web εφαρμογές και έτοιμα demos ανά κλάδο.",
   generator: "MEINDESK Studio",
+  applicationName: "MEINDESK Studio",
   keywords: [
     "MEINDESK Studio",
     "ιστοσελίδες Αμαλιάδα",
     "κατασκευή ιστοσελίδων Ηλεία",
     "e-shop Ελλάδα",
+    "PDA παραγγελιοληψία",
+    "POS καφέ",
     "web εφαρμογές",
     "Anastasios Meintanis",
     "Αναστάσιος Μεϊντάνης",
   ],
   authors: [{ name: "Αναστάσιος Μεϊντάνης", url: "https://meindesk.gr" }],
+  alternates: { canonical: "https://meindesk.gr" },
   openGraph: {
-    title: "MEINDESK Studio — Ιστοσελίδες, E-shop & Ψηφιακά Προϊόντα",
+    title: "MEINDESK Studio — Ιστοσελίδες, E-shop, PDA & Ψηφιακά Προϊόντα",
     description:
-      "Επαγγελματικές ιστοσελίδες, e-shops και web εφαρμογές από το στούντιο του Αναστάσιου Μεϊντάνη στην Αμαλιάδα.",
+      "Ιστοσελίδες, e-shops, PDA για εστίαση και web εφαρμογές από την Αμαλιάδα Ηλείας.",
     type: "website",
     locale: "el_GR",
     siteName: "MEINDESK Studio",
+    url: "https://meindesk.gr",
+    images: [{ url: "/studio/hero-bg.jpg", width: 1200, height: 630, alt: "MEINDESK Studio" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "MEINDESK Studio — Ιστοσελίδες, E-shop & Ψηφιακά Προϊόντα",
+    title: "MEINDESK Studio — Ιστοσελίδες, E-shop, PDA",
     description:
-      "Επαγγελματικές ιστοσελίδες, e-shops και web εφαρμογές από την Αμαλιάδα Ηλείας.",
+      "Ιστοσελίδες, e-shops, PDA παραγγελιοληψία και web εφαρμογές από την Αμαλιάδα.",
+    images: ["/studio/hero-bg.jpg"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true },
   },
   icons: {
     icon: [{ url: "/meindesk-studio-icon.svg", type: "image/svg+xml" }],
@@ -99,11 +119,22 @@ const localBusinessJsonLd = {
   sameAs: ["https://github.com/meindesk", "https://x.com/meindesk"],
 }
 
-export default function StudioLayout({
+export default async function StudioLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  let studioSiteId: string | null = null
+  try {
+    studioSiteId =
+      process.env.STUDIO_ANALYTICS_SITE_ID ||
+      (await getCachedSiteIdBySubdomain("prototype"))
+  } catch {
+    studioSiteId = process.env.STUDIO_ANALYTICS_SITE_ID || null
+  }
+
+  const ingestToken = studioSiteId ? createAnalyticsIngestToken(studioSiteId) : null
+
   return (
     <div
       className={`studio-root ${poppins.variable} ${ebGaramond.variable} ${jetbrainsMono.variable} ${bebasNeue.variable} antialiased`}
@@ -112,7 +143,11 @@ export default function StudioLayout({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd) }}
       />
+      <StudioFestiveTheme />
       {children}
+      {studioSiteId ? (
+        <StudioAnalyticsBeacon siteId={studioSiteId} ingestToken={ingestToken} />
+      ) : null}
     </div>
   )
 }

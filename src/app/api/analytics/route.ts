@@ -70,6 +70,14 @@ function isOriginAllowedForSite(
     if (requestHost === `${site.subdomain.toLowerCase()}.meindesk.gr`) return true;
   }
 
+  // Central marketing site (MEINDESK Studio) tracks via the default prototype site
+  if (
+    site.subdomain?.toLowerCase() === "prototype" &&
+    (requestHost === "meindesk.gr" || requestHost === "www.meindesk.gr")
+  ) {
+    return true;
+  }
+
   if (process.env.NODE_ENV === "development" && (requestHost === "localhost" || requestHost.endsWith(".localhost"))) {
     return true;
   }
@@ -77,15 +85,52 @@ function isOriginAllowedForSite(
   return false;
 }
 
-async function getGeoFromIP(ip: string): Promise<{ region: string | null; country: string | null; city: string | null }> {
+function edgeGeo(req: NextRequest): {
+  country: string | null
+  city: string | null
+  region: string | null
+} {
+  const raw =
+    req.headers.get("x-vercel-ip-country") ||
+    req.headers.get("cf-ipcountry") ||
+    req.headers.get("x-country-code")
+  const code = raw?.trim().toUpperCase() ?? ""
+  const country = code.length === 2 && code !== "XX" && code !== "T1" ? code : null
+  const city = req.headers.get("x-vercel-ip-city")?.trim() || null
+  const region = city && country ? `${city}, ${country}` : country
+  return { country, city, region }
+}
+
+async function getGeoFromIP(
+  ip: string,
+  edge?: { country: string | null; city: string | null; region: string | null }
+): Promise<{ region: string | null; country: string | null; city: string | null }> {
+  if (edge?.country) {
+    return {
+      country: edge.country,
+      city: edge.city,
+      region: edge.region || edge.country,
+    }
+  }
   if (!ip || ip === "unknown") return { region: null, country: null, city: null };
   try {
-    const res = await fetch(`https://ipapi.co/${encodeURIComponent(ip)}/json/`, { next: { revalidate: 86400 } });
+    const res = await fetch(`https://ipapi.co/${encodeURIComponent(ip)}/json/`, {
+      next: { revalidate: 86400 },
+    });
     if (!res.ok) return { region: null, country: null, city: null };
     const data = await res.json();
-    const city = data.city || null;
-    const country = data.country_name || null;
-    const region = city && country ? `${city}, ${country}` : country;
+    const city = typeof data.city === "string" ? data.city : null;
+    const countryCode =
+      typeof data.country_code === "string" ? data.country_code.trim().toUpperCase() : null;
+    const countryName = typeof data.country_name === "string" ? data.country_name : null;
+    const country =
+      countryCode && countryCode.length === 2 ? countryCode : countryName;
+    const region =
+      city && countryName
+        ? `${city}, ${countryName}`
+        : city && country
+          ? `${city}, ${country}`
+          : countryName || country;
     return { region, country, city };
   } catch {
     return { region: null, country: null, city: null };
@@ -191,7 +236,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, deduplicated: true }, { headers: corsHeaders(origin) });
     }
 
-    const geo = isBot ? { region: null, country: null, city: null } : await getGeoFromIP(rawIp);
+    const geo = isBot
+      ? { region: null, country: null, city: null }
+      : await getGeoFromIP(rawIp, edgeGeo(req));
 
     let isUniqueArticleView: boolean | undefined;
     if (articleSlug && eventType === "page_view" && !isBot) {
