@@ -4,46 +4,17 @@ import Image from "next/image"
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import type { StudioLang } from "../../data/studio-content"
+import type { StudioArticleListItem } from "../../lib/studio-articles"
 
-/** Static homepage teasers — not fetched from DB (see plan). */
-const HARDCODED_POSTS = [
-  {
-    slug: "kataskevi-istoselidas-amaliada",
-    titleEl: "Κατασκευή ιστοσελίδας στην Αμαλιάδα",
-    titleEn: "Website development in Amaliada",
-    briefEl:
-      "Γιατί μια καθαρή, γρήγορη ιστοσελίδα φέρνει τοπικούς πελάτες — και τι να προσέξετε στο SEO.",
-    briefEn:
-      "Why a clean, fast website brings local customers — and what to get right for SEO.",
-    category: "SEO",
-    image: "/studio/hero-bg.jpg",
-  },
-  {
-    slug: "topiko-seo-ileia",
-    titleEl: "Τοπικό SEO για επιχειρήσεις στην Ηλεία",
-    titleEn: "Local SEO for businesses in Elis",
-    briefEl:
-      "Google Business, titles και δομή σελίδας ώστε να σας βρίσκουν όταν ψάχνουν υπηρεσίες στην περιοχή σας.",
-    briefEn:
-      "Google Business, titles, and page structure so customers find you for local searches.",
-    category: "Local SEO",
-    image: "/studio/hero-bg.jpg",
-  },
-  {
-    slug: "e-shop-i-landing",
-    titleEl: "E-shop ή landing page — τι χρειάζεστε πρώτα;",
-    titleEn: "E-shop or landing page — what do you need first?",
-    briefEl:
-      "Απλή σύγκριση scope και κόστους για να ξεκινήσετε χωρίς υπερβολές.",
-    briefEn:
-      "A simple scope and cost comparison so you start without overbuilding.",
-    category: "Web",
-    image: "/studio/hero-bg.jpg",
-  },
-] as const
-
-export function BlogSection({ lang }: { lang: StudioLang }) {
+export function BlogSection({
+  lang,
+  articles,
+}: {
+  lang: StudioLang
+  articles: StudioArticleListItem[]
+}) {
   const isEl = lang === "el"
+  if (!articles.length) return null
 
   return (
     <section className="border-b border-[#DFDDD5] bg-white">
@@ -72,30 +43,42 @@ export function BlogSection({ lang }: { lang: StudioLang }) {
         </div>
 
         <ul className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
-          {HARDCODED_POSTS.map((post) => (
-            <li key={post.slug}>
+          {articles.slice(0, 3).map((article) => (
+            <li key={article.slug}>
               <Link
-                href={`/articles/${post.slug}`}
+                href={`/articles/${article.slug}`}
                 className="group flex h-full flex-col overflow-hidden border border-[#DFDDD5] bg-[#F6F5F1] transition-colors hover:border-[#EA580C]"
               >
                 <div className="relative aspect-[16/10] overflow-hidden bg-[#EAE8E1]">
-                  <Image
-                    src={post.image}
-                    alt=""
-                    fill
-                    className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                    sizes="(max-width: 768px) 100vw, 33vw"
-                  />
+                  {article.coverImage &&
+                  /^https?:\/\//i.test(article.coverImage) ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={article.coverImage}
+                      alt=""
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    />
+                  ) : (
+                    <Image
+                      src={article.coverImage || "/studio/hero-bg.jpg"}
+                      alt=""
+                      fill
+                      className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                      sizes="(max-width: 768px) 100vw, 33vw"
+                    />
+                  )}
                 </div>
                 <div className="flex flex-1 flex-col p-5">
-                  <span className="studio-mono text-[10px] uppercase tracking-[0.14em] text-[#7D7A72]">
-                    {post.category}
-                  </span>
+                  {article.categories[0] ? (
+                    <span className="studio-mono text-[10px] uppercase tracking-[0.14em] text-[#7D7A72]">
+                      {article.categories[0]}
+                    </span>
+                  ) : null}
                   <h3 className="mt-3 text-[16px] font-semibold tracking-tight text-[#121211] group-hover:text-[#EA580C]">
-                    {isEl ? post.titleEl : post.titleEn}
+                    {article.title}
                   </h3>
                   <p className="mt-2 flex-1 text-[13.5px] leading-[1.65] text-[#6B6860]">
-                    {isEl ? post.briefEl : post.briefEn}
+                    {article.brief}
                   </p>
                   <span className="mt-5 inline-flex items-center gap-1.5 text-[13px] font-medium text-[#EA580C]">
                     {isEl ? "Διαβάστε" : "Read"}

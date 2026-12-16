@@ -1,9 +1,10 @@
 import type { Metadata } from "next"
 import { StudioHome } from "./components/StudioHome"
+import { listPublishedStudioArticles } from "./lib/studio-articles"
 import { STUDIO_HERO_OG, studioPageMeta } from "./lib/studio-seo-meta"
 
 export const dynamic = "force-static"
-export const revalidate = false
+export const revalidate = 60
 
 export const metadata: Metadata = studioPageMeta({
   title:
@@ -23,6 +24,12 @@ export const metadata: Metadata = studioPageMeta({
   ],
 })
 
-export default function StudioHomepage() {
-  return <StudioHome />
+export default async function StudioHomepage() {
+  const latestArticles = await listPublishedStudioArticles(3)
+  // Serialize dates for client props
+  const articles = latestArticles.map((a) => ({
+    ...a,
+    publishedAt: a.publishedAt,
+  }))
+  return <StudioHome latestArticles={articles} />
 }

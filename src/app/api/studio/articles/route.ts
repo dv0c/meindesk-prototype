@@ -185,6 +185,40 @@ export async function POST(req: NextRequest) {
   }
 }
 
+export async function DELETE(req: NextRequest) {
+  if (!verifyStudioArticlesSecret(req)) return notFound()
+
+  let raw: unknown = new URL(req.url).searchParams.get("slug")
+  try {
+    const body = (await req.json()) as { slug?: unknown }
+    if (body.slug != null) raw = body.slug
+  } catch {
+    /* query param only */
+  }
+
+  const slug = sanitizeText(raw, MAX_SLUG)
+    .toLowerCase()
+    .replace(/[^a-z0-9-]/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+
+  if (!slug || slug.length < 2) {
+    return NextResponse.json({ error: "slug required" }, { status: 400 })
+  }
+
+  try {
+    const existing = await db.studioArticle.findUnique({ where: { slug } })
+    if (!existing) {
+      return NextResponse.json({ ok: true, deleted: false, slug })
+    }
+    await db.studioArticle.delete({ where: { slug } })
+    return NextResponse.json({ ok: true, deleted: true, slug })
+  } catch (error) {
+    console.error("[studio/articles] delete failed", error)
+    return NextResponse.json({ error: "Failed to delete article" }, { status: 500 })
+  }
+}
+
 export async function GET() {
   return notFound()
 }

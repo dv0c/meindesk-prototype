@@ -22,8 +22,13 @@ import { BlogSection } from "./sections/BlogSection"
 import { ContactSection } from "./sections/ContactSection"
 import { StudioFooter } from "./sections/StudioFooter"
 import { StudioCookieBanner } from "./StudioCookieBanner"
+import type { StudioArticleListItem } from "../lib/studio-articles"
 
-export function StudioHome() {
+export function StudioHome({
+  latestArticles = [],
+}: {
+  latestArticles?: StudioArticleListItem[]
+}) {
   const [lang, setLang] = useState<StudioLang>("el")
   const [demoFilter, setDemoFilter] = useState<DemoCategory>("all")
   const [openFaq, setOpenFaq] = useState<number | null>(0)
@@ -53,7 +58,7 @@ export function StudioHome() {
             <TestimonialsSection copy={copy} />
             <ProcessSection copy={copy} lang={lang} />
             <PackagesSection copy={copy} lang={lang} />
-            <BlogSection lang={lang} />
+            <BlogSection lang={lang} articles={latestArticles} />
             <FaqSection copy={copy} lang={lang} openFaq={openFaq} onToggle={setOpenFaq} />
             <ContactSection copy={copy} />
             <ClientsSection copy={copy} />
