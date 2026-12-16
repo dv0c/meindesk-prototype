@@ -45,14 +45,20 @@ export function ArticlesHubView({
   const deferredQ = useDeferredValue(q)
 
   const categories = useMemo(() => {
-    const set = new Set<string>()
+    const counts = new Map<string, number>()
     for (const article of articles) {
-      for (const cat of article.categories) {
-        if (cat.trim()) set.add(cat.trim())
+      for (const raw of article.categories) {
+        const cat = raw.trim()
+        if (!cat) continue
+        counts.set(cat, (counts.get(cat) || 0) + 1)
       }
     }
-    return Array.from(set).sort((a, b) => a.localeCompare(b, "el"))
+    return Array.from(counts.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "el"))
   }, [articles])
+
+  const popularCategories = categories.slice(0, 6)
 
   const filtered = useMemo(() => {
     const needle = normalize(deferredQ)
@@ -137,10 +143,10 @@ export function ArticlesHubView({
               </p>
             ) : (
               <div className={pending ? "opacity-70 transition-opacity" : undefined}>
-                <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+                <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-end">
                   <form
                     onSubmit={onSearchSubmit}
-                    className="flex w-full max-w-xl items-stretch gap-2"
+                    className="flex items-stretch gap-2 lg:col-span-6"
                     role="search"
                   >
                     <label className="relative min-w-0 flex-1">
@@ -163,45 +169,72 @@ export function ArticlesHubView({
                     </button>
                   </form>
 
-                  <p className="studio-mono text-[12px] text-[#7D7A72]">
-                    {filtered.length} από {articles.length} άρθρα
-                    {category ? ` · ${category}` : ""}
-                    {q ? ` · «${q}»` : ""}
-                  </p>
+                  {categories.length > 0 ? (
+                    <label className="block lg:col-span-4">
+                      <span className="mb-1.5 block studio-mono text-[11px] uppercase tracking-[0.12em] text-[#7D7A72]">
+                        Κατηγορία
+                      </span>
+                      <select
+                        value={category}
+                        onChange={(e) =>
+                          updateParams({ category: e.target.value, page: 1 })
+                        }
+                        className="w-full cursor-pointer appearance-none border border-[#DFDDD5] bg-[#F6F5F1] px-3 py-3 text-[14px] text-[#121211] outline-none transition-colors focus:border-[#EA580C]"
+                      >
+                        <option value="">Όλες οι κατηγορίες</option>
+                        {categories.map((cat) => (
+                          <option key={cat.name} value={cat.name}>
+                            {cat.name} ({cat.count})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : null}
+
+                  <div className="flex items-center justify-between gap-3 lg:col-span-2 lg:justify-end lg:pb-3">
+                    <p className="studio-mono text-[12px] text-[#7D7A72]">
+                      {filtered.length}/{articles.length}
+                    </p>
+                    {hasFilters ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateParams({ q: "", category: "", page: 1 })
+                        }
+                        className="inline-flex items-center gap-1 text-[12px] font-medium text-[#6B6860] hover:text-[#EA580C]"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                        Καθαρισμός
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
 
-                {categories.length > 0 ? (
-                  <div className="mt-6 flex flex-wrap items-center gap-2">
+                {popularCategories.length > 0 ? (
+                  <div className="mt-5 flex flex-wrap items-center gap-2">
+                    <span className="studio-mono text-[11px] uppercase tracking-[0.12em] text-[#A3A097]">
+                      Δημοφιλή
+                    </span>
                     <FilterChip
                       active={!category}
                       onClick={() => updateParams({ category: "", page: 1 })}
                     >
                       Όλα
                     </FilterChip>
-                    {categories.map((cat) => (
+                    {popularCategories.map((cat) => (
                       <FilterChip
-                        key={cat}
-                        active={category === cat}
+                        key={cat.name}
+                        active={category === cat.name}
                         onClick={() =>
                           updateParams({
-                            category: category === cat ? "" : cat,
+                            category: category === cat.name ? "" : cat.name,
                             page: 1,
                           })
                         }
                       >
-                        {cat}
+                        {cat.name}
                       </FilterChip>
                     ))}
-                    {hasFilters ? (
-                      <button
-                        type="button"
-                        onClick={() => updateParams({ q: "", category: "", page: 1 })}
-                        className="ml-1 inline-flex items-center gap-1 text-[12px] font-medium text-[#6B6860] hover:text-[#EA580C]"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                        Καθαρισμός
-                      </button>
-                    ) : null}
                   </div>
                 ) : null}
 
