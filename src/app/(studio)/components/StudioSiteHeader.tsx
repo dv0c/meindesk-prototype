@@ -173,13 +173,13 @@ export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderP
                 </button>
               </div>
 
-              <a
+              <Link
                 href="/start"
                 className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-full bg-[#EA580C] hover:bg-[#C2410C] text-white px-3.5 text-[12.5px] font-medium transition-colors"
               >
                 {copy.nav.cta}
                 <ArrowUpRight className="w-3.5 h-3.5" />
-              </a>
+              </Link>
 
               <button
                 type="button"
@@ -230,14 +230,14 @@ export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderP
                       </Link>
                     </motion.div>
                   ))}
-                  <a
+                  <Link
                     href="/start"
                     onClick={() => setOpen(false)}
                     className="mt-1 inline-flex items-center justify-center gap-2 rounded-full bg-[#EA580C] text-white px-4 py-3 text-[14px] font-medium"
                   >
                     {copy.nav.cta}
                     <ArrowUpRight className="w-4 h-4" />
-                  </a>
+                  </Link>
                 </div>
               </motion.div>
             ) : null}

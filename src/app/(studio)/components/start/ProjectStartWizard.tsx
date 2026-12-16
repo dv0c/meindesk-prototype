@@ -14,6 +14,7 @@ import {
   type WizardStepKey,
 } from "../../data/studio-content"
 import { StudioLogo } from "../StudioLogo"
+import { suppressStudioIntro } from "../StudioIntro"
 import { WizardFooter } from "./WizardFooter"
 
 const STORAGE_KEY = "meindesk-studio-start-v2"
@@ -171,6 +172,7 @@ export function ProjectStartWizard() {
   const currentIndex = flow.indexOf(currentKey)
 
   useEffect(() => {
+    suppressStudioIntro()
     setMounted(true)
     let initial = { ...DEFAULT_STATE }
     try {

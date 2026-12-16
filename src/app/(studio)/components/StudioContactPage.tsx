@@ -7,7 +7,7 @@ import {
   STUDIO_CONTENT,
   type StudioLang,
 } from "../data/studio-content"
-import { STUDIO_INTRO_KEY } from "./StudioIntro"
+import { suppressStudioIntro } from "./StudioIntro"
 import { StudioSiteHeader } from "./StudioSiteHeader"
 import { StudioFooter } from "./sections/StudioFooter"
 import { StudioCookieBanner } from "./StudioCookieBanner"
@@ -29,11 +29,7 @@ export function StudioContactPage() {
   const [done, setDone] = useState(false)
 
   useEffect(() => {
-    try {
-      sessionStorage.setItem(STUDIO_INTRO_KEY, "1")
-    } catch {
-      /* ignore */
-    }
+    suppressStudioIntro()
     document.documentElement.lang = lang === "el" ? "el" : "en"
   }, [lang])
 

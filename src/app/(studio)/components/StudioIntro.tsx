@@ -22,21 +22,22 @@ declare global {
 
 function shouldPlayIntro() {
   if (typeof window === "undefined") return false
-  // Replay on every full reload; only skip remounts within the same page load (SPA).
+  // Same tab / SPA: already played or visited another studio route — don't replay.
   if (window.__studioIntroPlayed) return false
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    return false
-  }
-  // Drop stale "seen" from a previous load so banners wait for this intro.
   try {
-    sessionStorage.removeItem(STUDIO_INTRO_KEY)
+    if (sessionStorage.getItem(STUDIO_INTRO_KEY)) return false
   } catch {
     /* ignore */
+  }
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return false
   }
   return true
 }
 
-function markIntroSeen() {
+/** Call from non-home routes so returning to / does not replay the intro. */
+export function suppressStudioIntro() {
+  if (typeof window === "undefined") return
   window.__studioIntroPlayed = true
   try {
     sessionStorage.setItem(STUDIO_INTRO_KEY, "1")
@@ -45,6 +46,10 @@ function markIntroSeen() {
   }
   document.documentElement.removeAttribute(STUDIO_INTRO_ATTR)
   document.getElementById(STUDIO_INTRO_COVER_ID)?.remove()
+}
+
+function markIntroSeen() {
+  suppressStudioIntro()
   window.dispatchEvent(new Event(STUDIO_INTRO_COMPLETE_EVENT))
 }
 
@@ -444,8 +449,15 @@ export function useStudioIntroFinished() {
     const introPlaying = () =>
       document.documentElement.hasAttribute(STUDIO_INTRO_ATTR)
 
-    if (window.__studioIntroPlayed && !introPlaying()) {
-      markReady()
+    try {
+      if (
+        (window.__studioIntroPlayed || sessionStorage.getItem(STUDIO_INTRO_KEY)) &&
+        !introPlaying()
+      ) {
+        markReady()
+      }
+    } catch {
+      if (window.__studioIntroPlayed && !introPlaying()) markReady()
     }
 
     const onComplete = () => markReady()
