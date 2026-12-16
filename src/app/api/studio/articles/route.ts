@@ -21,7 +21,7 @@
  */
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
-import { sanitizeRichHtml } from "@/lib/security/sanitize-html"
+import { sanitizeArticleHtml } from "@/lib/security/sanitize-article-html"
 import { verifyStudioArticlesSecret } from "@/lib/security/studio-articles-secret"
 import { slugifyTitle } from "@/lib/slugify-title"
 
@@ -115,7 +115,7 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     )
   }
-  const bodyHtml = sanitizeRichHtml(rawBody)
+  const bodyHtml = sanitizeArticleHtml(rawBody)
   const categories = sanitizeCategories(payload.categories)
   const coverImage =
     sanitizeCoverUrl(payload.coverImage) || sanitizeCoverUrl(payload.image)

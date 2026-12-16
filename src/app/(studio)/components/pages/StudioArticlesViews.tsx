@@ -6,7 +6,7 @@ import type { StudioArticleListItem } from "../../lib/studio-articles"
 import { STUDIO_SEO } from "../../data/studio-seo-pages"
 import { StudioPageShell } from "../StudioPageShell"
 import { LandingBand, LandingHero } from "./StudioLandingSections"
-import { sanitizeRichHtml } from "@/lib/security/sanitize-html"
+import { sanitizeArticleHtml } from "@/lib/security/sanitize-article-html"
 
 function formatDate(date: Date | string) {
   const d = typeof date === "string" ? new Date(date) : date
@@ -79,7 +79,7 @@ export function ArticleDetailView({
   }
 }) {
   const ui = STUDIO_SEO.el.ui
-  const safeHtml = sanitizeRichHtml(article.bodyHtml)
+  const safeHtml = sanitizeArticleHtml(article.bodyHtml)
 
   return (
     <StudioPageShell>
