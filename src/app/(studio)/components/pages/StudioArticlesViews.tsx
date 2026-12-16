@@ -1,12 +1,16 @@
 "use client"
 
 import Link from "next/link"
-import { ArrowRight } from "lucide-react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { useDeferredValue, useMemo, useTransition, type FormEvent } from "react"
+import { ArrowLeft, ArrowRight, Search, X } from "lucide-react"
 import type { StudioArticleListItem } from "../../lib/studio-articles"
 import { STUDIO_SEO } from "../../data/studio-seo-pages"
 import { StudioPageShell } from "../StudioPageShell"
 import { LandingBand, LandingHero } from "./StudioLandingSections"
 import { sanitizeArticleHtml } from "@/lib/security/sanitize-article-html"
+
+const PAGE_SIZE = 9
 
 function formatDate(date: Date | string) {
   const d = typeof date === "string" ? new Date(date) : date
@@ -17,12 +21,94 @@ function formatDate(date: Date | string) {
   })
 }
 
+function normalize(value: string) {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+}
+
 export function ArticlesHubView({
   articles,
 }: {
   articles: StudioArticleListItem[]
 }) {
   const ui = STUDIO_SEO.el.ui
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const [pending, startTransition] = useTransition()
+
+  const q = searchParams.get("q")?.trim() || ""
+  const category = searchParams.get("category")?.trim() || ""
+  const page = Math.max(1, Number(searchParams.get("page") || "1") || 1)
+  const deferredQ = useDeferredValue(q)
+
+  const categories = useMemo(() => {
+    const set = new Set<string>()
+    for (const article of articles) {
+      for (const cat of article.categories) {
+        if (cat.trim()) set.add(cat.trim())
+      }
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b, "el"))
+  }, [articles])
+
+  const filtered = useMemo(() => {
+    const needle = normalize(deferredQ)
+    return articles.filter((article) => {
+      if (category && !article.categories.some((c) => c === category)) {
+        return false
+      }
+      if (!needle) return true
+      const hay = normalize(
+        [article.title, article.brief, article.categories.join(" "), article.slug].join(
+          " "
+        )
+      )
+      return hay.includes(needle)
+    })
+  }, [articles, category, deferredQ])
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const pageItems = filtered.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE
+  )
+
+  function updateParams(next: {
+    q?: string
+    category?: string
+    page?: number
+  }) {
+    const params = new URLSearchParams(searchParams.toString())
+    const nextQ = next.q !== undefined ? next.q : q
+    const nextCategory = next.category !== undefined ? next.category : category
+    const nextPage = next.page !== undefined ? next.page : 1
+
+    if (nextQ.trim()) params.set("q", nextQ.trim())
+    else params.delete("q")
+
+    if (nextCategory) params.set("category", nextCategory)
+    else params.delete("category")
+
+    if (nextPage > 1) params.set("page", String(nextPage))
+    else params.delete("page")
+
+    const qs = params.toString()
+    startTransition(() => {
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
+    })
+  }
+
+  function onSearchSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const form = new FormData(e.currentTarget)
+    updateParams({ q: String(form.get("q") || ""), page: 1 })
+  }
+
+  const hasFilters = Boolean(q || category)
 
   return (
     <StudioPageShell>
@@ -50,18 +136,171 @@ export function ArticlesHubView({
                 ή ξεκινήστε ένα brief.
               </p>
             ) : (
-              <ul className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-                {articles.map((article) => (
-                  <li key={article.slug}>
-                    <ArticleCard article={article} />
-                  </li>
-                ))}
-              </ul>
+              <div className={pending ? "opacity-70 transition-opacity" : undefined}>
+                <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+                  <form
+                    onSubmit={onSearchSubmit}
+                    className="flex w-full max-w-xl items-stretch gap-2"
+                    role="search"
+                  >
+                    <label className="relative min-w-0 flex-1">
+                      <span className="sr-only">Αναζήτηση άρθρων</span>
+                      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A3A097]" />
+                      <input
+                        key={q}
+                        name="q"
+                        type="search"
+                        defaultValue={q}
+                        placeholder="Αναζήτηση τίτλου, θέματος…"
+                        className="w-full border border-[#DFDDD5] bg-[#F6F5F1] py-3 pl-10 pr-3 text-[14px] text-[#121211] outline-none transition-colors placeholder:text-[#A3A097] focus:border-[#EA580C]"
+                      />
+                    </label>
+                    <button
+                      type="submit"
+                      className="shrink-0 bg-[#121211] px-4 py-3 text-[13px] font-medium text-white transition-colors hover:bg-[#EA580C]"
+                    >
+                      Αναζήτηση
+                    </button>
+                  </form>
+
+                  <p className="studio-mono text-[12px] text-[#7D7A72]">
+                    {filtered.length} από {articles.length} άρθρα
+                    {category ? ` · ${category}` : ""}
+                    {q ? ` · «${q}»` : ""}
+                  </p>
+                </div>
+
+                {categories.length > 0 ? (
+                  <div className="mt-6 flex flex-wrap items-center gap-2">
+                    <FilterChip
+                      active={!category}
+                      onClick={() => updateParams({ category: "", page: 1 })}
+                    >
+                      Όλα
+                    </FilterChip>
+                    {categories.map((cat) => (
+                      <FilterChip
+                        key={cat}
+                        active={category === cat}
+                        onClick={() =>
+                          updateParams({
+                            category: category === cat ? "" : cat,
+                            page: 1,
+                          })
+                        }
+                      >
+                        {cat}
+                      </FilterChip>
+                    ))}
+                    {hasFilters ? (
+                      <button
+                        type="button"
+                        onClick={() => updateParams({ q: "", category: "", page: 1 })}
+                        className="ml-1 inline-flex items-center gap-1 text-[12px] font-medium text-[#6B6860] hover:text-[#EA580C]"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                        Καθαρισμός
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {pageItems.length === 0 ? (
+                  <p className="mt-10 max-w-xl text-[15px] leading-[1.7] text-[#6B6860]">
+                    Δεν βρέθηκαν άρθρα με αυτά τα κριτήρια. Δοκιμάστε άλλη
+                    αναζήτηση ή καθαρίστε τα φίλτρα.
+                  </p>
+                ) : (
+                  <ul className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+                    {pageItems.map((article) => (
+                      <li key={article.slug}>
+                        <ArticleCard
+                          article={article}
+                          onCategoryClick={(cat) =>
+                            updateParams({ category: cat, page: 1 })
+                          }
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {totalPages > 1 ? (
+                  <nav
+                    className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-[#ECEAE3] pt-8"
+                    aria-label="Σελιδοποίηση άρθρων"
+                  >
+                    <button
+                      type="button"
+                      disabled={safePage <= 1}
+                      onClick={() => updateParams({ page: safePage - 1 })}
+                      className="inline-flex items-center gap-2 border border-[#DFDDD5] px-4 py-2.5 text-[13px] font-medium text-[#121211] transition-colors hover:border-[#EA580C] hover:text-[#EA580C] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                      Προηγούμενα
+                    </button>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                        (n) => (
+                          <button
+                            key={n}
+                            type="button"
+                            onClick={() => updateParams({ page: n })}
+                            aria-current={n === safePage ? "page" : undefined}
+                            className={`min-w-9 px-2.5 py-2 text-[13px] font-medium transition-colors ${
+                              n === safePage
+                                ? "bg-[#121211] text-white"
+                                : "border border-[#DFDDD5] text-[#53514B] hover:border-[#EA580C] hover:text-[#EA580C]"
+                            }`}
+                          >
+                            {n}
+                          </button>
+                        )
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={safePage >= totalPages}
+                      onClick={() => updateParams({ page: safePage + 1 })}
+                      className="inline-flex items-center gap-2 border border-[#DFDDD5] px-4 py-2.5 text-[13px] font-medium text-[#121211] transition-colors hover:border-[#EA580C] hover:text-[#EA580C] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      Επόμενα
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </nav>
+                ) : null}
+              </div>
             )}
           </LandingBand>
         </>
       )}
     </StudioPageShell>
+  )
+}
+
+function FilterChip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean
+  onClick: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`border px-3 py-1.5 text-[12px] font-medium transition-colors ${
+        active
+          ? "border-[#121211] bg-[#121211] text-white"
+          : "border-[#DFDDD5] bg-[#F6F5F1] text-[#53514B] hover:border-[#EA580C] hover:text-[#EA580C]"
+      }`}
+    >
+      {children}
+    </button>
   )
 }
 
@@ -111,17 +350,17 @@ export function ArticleDetailView({
                   {formatDate(article.publishedAt)}
                 </time>
                 {article.categories.map((cat) => (
-                  <span
+                  <Link
                     key={cat}
-                    className="border border-[#DFDDD5] px-2 py-0.5 text-[11px] uppercase tracking-[0.08em] text-[#6B6860]"
+                    href={`/articles?category=${encodeURIComponent(cat)}`}
+                    className="border border-[#DFDDD5] px-2 py-0.5 text-[11px] uppercase tracking-[0.08em] text-[#6B6860] transition-colors hover:border-[#EA580C] hover:text-[#EA580C]"
                   >
                     {cat}
-                  </span>
+                  </Link>
                 ))}
               </div>
 
               <div className="relative mt-8 aspect-[16/9] overflow-hidden border border-[#DFDDD5] bg-[#EAE8E1]">
-                {/* External AI covers — next/image needs remotePatterns; use img for arbitrary HTTPS */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={article.coverImage || "/studio/hero-bg.jpg"}
@@ -169,42 +408,69 @@ export function ArticleDetailView({
   )
 }
 
-function ArticleCard({ article }: { article: StudioArticleListItem }) {
+function ArticleCard({
+  article,
+  onCategoryClick,
+}: {
+  article: StudioArticleListItem
+  onCategoryClick?: (category: string) => void
+}) {
   return (
-    <Link
-      href={`/articles/${article.slug}`}
-      className="group flex h-full flex-col border border-[#DFDDD5] bg-[#F6F5F1] transition-colors hover:border-[#EA580C]"
-    >
-      <div className="relative aspect-[16/10] overflow-hidden bg-[#EAE8E1]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={article.coverImage || "/studio/hero-bg.jpg"}
-          alt=""
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-        />
-      </div>
+    <article className="group flex h-full flex-col border border-[#DFDDD5] bg-[#F6F5F1] transition-colors hover:border-[#EA580C]">
+      <Link href={`/articles/${article.slug}`} className="block">
+        <div className="relative aspect-[16/10] overflow-hidden bg-[#EAE8E1]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={article.coverImage || "/studio/hero-bg.jpg"}
+            alt=""
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+          />
+        </div>
+      </Link>
       <div className="flex flex-1 flex-col p-5">
         <div className="flex flex-wrap gap-2">
-          {article.categories.slice(0, 2).map((cat) => (
-            <span
-              key={cat}
-              className="studio-mono text-[10px] uppercase tracking-[0.12em] text-[#7D7A72]"
-            >
-              {cat}
-            </span>
-          ))}
+          {article.categories.slice(0, 2).map((cat) =>
+            onCategoryClick ? (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => onCategoryClick(cat)}
+                className="studio-mono text-[10px] uppercase tracking-[0.12em] text-[#7D7A72] hover:text-[#EA580C]"
+              >
+                {cat}
+              </button>
+            ) : (
+              <span
+                key={cat}
+                className="studio-mono text-[10px] uppercase tracking-[0.12em] text-[#7D7A72]"
+              >
+                {cat}
+              </span>
+            )
+          )}
         </div>
-        <h2 className="mt-2 text-[17px] font-semibold tracking-tight text-[#121211] group-hover:text-[#EA580C]">
-          {article.title}
-        </h2>
-        <p className="mt-2 flex-1 text-[13.5px] leading-[1.65] text-[#6B6860]">
-          {article.brief}
-        </p>
-        <span className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-[#EA580C]">
+        <Link href={`/articles/${article.slug}`} className="mt-2 block flex-1">
+          <h2 className="text-[17px] font-semibold tracking-tight text-[#121211] group-hover:text-[#EA580C]">
+            {article.title}
+          </h2>
+          <p className="mt-2 text-[13.5px] leading-[1.65] text-[#6B6860]">
+            {article.brief}
+          </p>
+          <time
+            dateTime={new Date(article.publishedAt).toISOString()}
+            className="mt-3 block studio-mono text-[11px] text-[#A3A097]"
+          >
+            {formatDate(article.publishedAt)}
+          </time>
+        </Link>
+        <Link
+          href={`/articles/${article.slug}`}
+          className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-[#EA580C]"
+        >
           Διαβάστε
           <ArrowRight className="h-3.5 w-3.5" />
-        </span>
+        </Link>
       </div>
-    </Link>
+    </article>
   )
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { Suspense } from "react"
 import { ArticlesHubView } from "../components/pages/StudioArticlesViews"
 import { listPublishedStudioArticles } from "../lib/studio-articles"
 import { STUDIO_HERO_OG, studioPageMeta } from "../lib/studio-seo-meta"
@@ -23,7 +24,7 @@ export const metadata: Metadata = studioPageMeta({
 })
 
 export default async function ArticlesHubPage() {
-  const articles = await listPublishedStudioArticles(100)
+  const articles = await listPublishedStudioArticles(200)
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -50,7 +51,15 @@ export default async function ArticlesHubPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <ArticlesHubView articles={articles} />
+      <Suspense
+        fallback={
+          <div className="studio-container py-24 text-[14px] text-[#6B6860]">
+            Φόρτωση άρθρων…
+          </div>
+        }
+      >
+        <ArticlesHubView articles={articles} />
+      </Suspense>
     </>
   )
 }
