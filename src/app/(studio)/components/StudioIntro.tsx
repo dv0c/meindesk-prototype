@@ -45,7 +45,9 @@ export function suppressStudioIntro() {
     /* private mode */
   }
   document.documentElement.removeAttribute(STUDIO_INTRO_ATTR)
+  document.documentElement.style.removeProperty("background-color")
   document.getElementById(STUDIO_INTRO_COVER_ID)?.remove()
+  document.getElementById("studio-intro-boot-css")?.remove()
 }
 
 function markIntroSeen() {
@@ -499,16 +501,20 @@ export function StudioIntro({ children }: { children: React.ReactNode }) {
   const previousOverflow = useRef<string>("")
 
   useLayoutEffect(() => {
-    document.body.style.backgroundColor = "#f6f5f1"
-
     if (!shouldPlayIntro()) {
       document.documentElement.removeAttribute(STUDIO_INTRO_ATTR)
+      document.documentElement.style.removeProperty("background-color")
       document.getElementById(STUDIO_INTRO_COVER_ID)?.remove()
+      document.getElementById("studio-intro-boot-css")?.remove()
+      document.body.style.backgroundColor = "#f6f5f1"
       window.dispatchEvent(new Event(STUDIO_INTRO_COMPLETE_EVENT))
       setPhase("done")
       return
     }
 
+    // Keep dark until reveal — do not flash cream page chrome behind the curtain
+    document.documentElement.style.backgroundColor = "#121211"
+    document.body.style.backgroundColor = "#121211"
     ensureCover()
     document.documentElement.setAttribute(STUDIO_INTRO_ATTR, "run")
     previousOverflow.current = document.body.style.overflow
@@ -524,6 +530,7 @@ export function StudioIntro({ children }: { children: React.ReactNode }) {
     markIntroSeen()
     document.body.style.overflow = previousOverflow.current
     document.body.style.backgroundColor = "#f6f5f1"
+    document.documentElement.style.backgroundColor = "#f6f5f1"
     setPhase("done")
   }
 

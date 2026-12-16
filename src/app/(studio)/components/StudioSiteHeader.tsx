@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useLayoutEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Menu, X, ArrowUpRight } from "lucide-react"
@@ -16,16 +16,35 @@ interface StudioSiteHeaderProps {
 
 export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderProps) {
   const pathname = usePathname()
+  const isHome = pathname === "/" || pathname === ""
   const [open, setOpen] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
+  // Non-home pages start in the solid/light island; home starts over-hero (dark).
+  const [scrolled, setScrolled] = useState(() => !isHome)
   const [active, setActive] = useState("")
+  const [introRunning, setIntroRunning] = useState(false)
   const reduce = useReducedMotion()
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const syncIntro = () => {
+      setIntroRunning(
+        document.documentElement.getAttribute("data-studio-intro") === "run" ||
+          document.documentElement.getAttribute("data-studio-intro") === "reveal"
+      )
+    }
+    syncIntro()
+    const observer = new MutationObserver(syncIntro)
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-studio-intro"],
+    })
+    return () => observer.disconnect()
+  }, [])
+
+  useLayoutEffect(() => {
     const onScroll = () => {
       setScrolled(window.scrollY > 24)
 
-      if (pathname !== "/") return
+      if (!isHome) return
 
       const ids = ["services", "demos", "work", "process", "packages", "contact"]
       let current = ""
@@ -39,7 +58,7 @@ export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderP
     onScroll()
     window.addEventListener("scroll", onScroll, { passive: true })
     return () => window.removeEventListener("scroll", onScroll)
-  }, [pathname])
+  }, [isHome])
 
   useEffect(() => {
     const match = [
@@ -66,7 +85,8 @@ export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderP
     { href: "/packages", label: copy.nav.pricing, id: "packages" },
   ]
 
-  const overHero = pathname === "/" && !scrolled && !open
+  // Stay dark over the hero (and during intro) — avoid cream island flash on first paint
+  const overHero = isHome && !open && (introRunning || !scrolled)
   const chipTone = overHero
     ? "border-white/20 bg-[#0c0b0a]/72 text-white shadow-[0_12px_40px_rgba(0,0,0,0.45)]"
     : "border-[#DFDDD5] bg-[#F6F5F1]/95 text-[#121211] shadow-[0_12px_40px_rgba(18,18,17,0.12)]"
@@ -83,14 +103,15 @@ export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderP
     >
       <motion.div
         className="studio-container pointer-events-auto pt-3 sm:pt-4"
-        initial={reduce ? false : { y: -18, opacity: 0 }}
+        initial={reduce || introRunning || isHome ? false : { y: -18, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
       >
         <div
           data-header-island
-          className={`mx-auto flex w-full flex-col overflow-hidden rounded-[22px] border backdrop-blur-2xl transition-[max-width,background-color,border-color,box-shadow] duration-300 ${chipTone} ${
-            scrolled ? "max-w-3xl lg:max-w-4xl" : "max-w-5xl"
+          data-over-hero={overHero ? "1" : "0"}
+          className={`mx-auto flex w-full flex-col overflow-hidden rounded-[22px] border backdrop-blur-2xl transition-[max-width,background-color,border-color,box-shadow,color] duration-300 ${chipTone} ${
+            scrolled && !introRunning ? "max-w-3xl lg:max-w-4xl" : "max-w-5xl"
           }`}
         >
           <div className="flex h-12 sm:h-[3.25rem] items-center gap-2 sm:gap-3 px-2.5 sm:px-3">

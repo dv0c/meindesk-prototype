@@ -285,7 +285,15 @@ html[data-studio-intro="run"] [data-hero-media] {
 }
 
 html[data-studio-intro="run"] [data-header-island] {
-  opacity: 0;
+  opacity: 0 !important;
+}
+
+/* Keep island dark while intro is active (even after reveal starts) */
+html[data-studio-intro] [data-header-island],
+[data-header-island][data-over-hero="1"] {
+  background-color: rgba(12, 11, 10, 0.72);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #fff;
 }
 
 /* Intro items stay hidden until handoff — logo slot is driven by GSAP width */
