@@ -47,7 +47,6 @@ export function suppressStudioIntro() {
   document.documentElement.removeAttribute(STUDIO_INTRO_ATTR)
   document.documentElement.style.removeProperty("background-color")
   document.getElementById(STUDIO_INTRO_COVER_ID)?.remove()
-  document.getElementById("studio-intro-boot-css")?.remove()
 }
 
 function markIntroSeen() {
@@ -63,8 +62,8 @@ function ensureCover(): HTMLElement {
   el.id = STUDIO_INTRO_COVER_ID
   el.setAttribute("aria-hidden", "true")
   el.style.cssText =
-    "position:fixed;inset:0;z-index:100;background:#121211;pointer-events:none;opacity:1;"
-  document.body.appendChild(el)
+    "position:fixed;inset:0;z-index:2147483000;background:#121211;pointer-events:none;opacity:1;"
+  ;(document.body || document.documentElement).appendChild(el)
   return el
 }
 
@@ -226,7 +225,7 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
         duration: 0.7,
       })
 
-      // 2. Reveal photo behind logo
+      // 2. Reveal photo behind logo (hero was fully hidden during run)
       tl.call(() => {
         document.documentElement.setAttribute(STUDIO_INTRO_ATTR, "reveal")
         document.body.style.backgroundColor = "#f6f5f1"
@@ -234,6 +233,11 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
         if (restRoot) {
           restRoot.style.backgroundColor = "#f6f5f1"
           restRoot.style.minHeight = "50vh"
+        }
+        // Undo run-mode hide so cover fade can expose the hero
+        gsap.set(hero, { opacity: 1, visibility: "visible", clearProps: "opacity,visibility" })
+        if (heroMedia) {
+          gsap.set(heroMedia, { opacity: 1, visibility: "visible" })
         }
         gsap.set(restSections, { opacity: 0, y: 28 })
       })
@@ -425,7 +429,11 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
   if (!portalRoot) return null
 
   return createPortal(
-    <div className="pointer-events-none fixed inset-0 z-[101]" aria-hidden>
+    <div
+      className="pointer-events-none fixed inset-0"
+      style={{ zIndex: 2147483001 }}
+      aria-hidden
+    >
       <div className="absolute inset-0 flex items-center justify-center">
         <div ref={logoRef} className="will-change-transform" style={{ opacity: 0 }}>
           <StudioLogo href={null} size="md" tone="light" className="studio-intro-logo" />
@@ -505,7 +513,6 @@ export function StudioIntro({ children }: { children: React.ReactNode }) {
       document.documentElement.removeAttribute(STUDIO_INTRO_ATTR)
       document.documentElement.style.removeProperty("background-color")
       document.getElementById(STUDIO_INTRO_COVER_ID)?.remove()
-      document.getElementById("studio-intro-boot-css")?.remove()
       document.body.style.backgroundColor = "#f6f5f1"
       window.dispatchEvent(new Event(STUDIO_INTRO_COMPLETE_EVENT))
       setPhase("done")

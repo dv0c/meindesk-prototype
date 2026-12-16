@@ -260,7 +260,7 @@ html[data-studio-intro="run"]::before {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: 2147483000;
   background: #121211;
   pointer-events: none;
 }
@@ -280,12 +280,21 @@ html[data-studio-intro] [data-home-hero] {
   overflow: hidden;
 }
 
+/* Hide entire hero until reveal — prevents image flash before intro logo */
+html[data-studio-intro="run"] [data-home-hero],
 html[data-studio-intro="run"] [data-hero-media] {
-  opacity: 0;
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+html[data-studio-intro="reveal"] [data-home-hero] {
+  opacity: 1;
+  visibility: visible;
 }
 
 html[data-studio-intro="run"] [data-header-island] {
   opacity: 0 !important;
+  visibility: hidden !important;
 }
 
 /* Keep island dark while intro is active (even after reveal starts) */

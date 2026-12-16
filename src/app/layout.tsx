@@ -5,11 +5,29 @@ import { Toaster } from "@/components/ui/sonner";
 import { ScrollToTop } from "@/hooks/scrollToTop";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import Script from "next/script";
 import "./globals.css";
 import { ThemeProvider } from "@/components/Providers/ThemeProvider";
 
-const STUDIO_INTRO_BOOT = `(function(){try{var p=location.pathname.replace(/\\/+$/,"")||"/";if(p!=="/")return;if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;var KEY="meindesk-studio-intro-seen";var nav=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];var isReload=nav?nav.type==="reload":(performance.navigation&&performance.navigation.type===1);if(!isReload){try{if(sessionStorage.getItem(KEY))return}catch(e){}}else{try{sessionStorage.removeItem(KEY)}catch(e){}}var html=document.documentElement;html.setAttribute("data-studio-intro","run");html.style.backgroundColor="#121211";if(!document.getElementById("studio-intro-boot-css")){var s=document.createElement("style");s.id="studio-intro-boot-css";s.textContent='html[data-studio-intro="run"],html[data-studio-intro="run"] body{background:#121211!important}html[data-studio-intro="run"]::before{content:"";position:fixed;inset:0;z-index:100;background:#121211;pointer-events:none}html[data-studio-intro]{overflow:hidden}html[data-studio-intro="run"] [data-home-rest],html[data-studio-intro="run"] [data-home-rest]>*,html[data-studio-intro="run"] #top>footer,html[data-studio-intro="run"] .studio-festive-snow,html[data-studio-intro="run"] .studio-festive-trees,html[data-studio-intro="run"] .studio-festive-ornaments,html[data-studio-intro="run"] .studio-festive-banner{opacity:0!important;visibility:hidden!important;pointer-events:none!important}html[data-studio-intro="run"] [data-hero-media]{opacity:0!important}html[data-studio-intro="run"] [data-header-island]{opacity:0!important}html[data-studio-intro="run"] [data-intro-item]{opacity:0!important}';document.head.appendChild(s)}if(!document.getElementById("studio-intro-cover")){var el=document.createElement("div");el.id="studio-intro-cover";el.setAttribute("aria-hidden","true");el.style.cssText="position:fixed;inset:0;z-index:100;background:#121211;pointer-events:none;opacity:1;";var mount=function(){if(!document.getElementById("studio-intro-cover"))(document.body||document.documentElement).appendChild(el)};if(document.body)mount();else document.addEventListener("DOMContentLoaded",mount)}}catch(e){}})();`;
+/** In first HTML byte — selectors only apply when boot script sets data-studio-intro=run */
+const STUDIO_INTRO_CRITICAL_CSS = `
+html[data-studio-intro]{overflow:hidden}
+html[data-studio-intro="run"],html[data-studio-intro="run"] body{background:#121211!important}
+html[data-studio-intro="run"]::before{content:"";position:fixed;inset:0;z-index:2147483000;background:#121211;pointer-events:none}
+html[data-studio-intro="run"] [data-home-hero],
+html[data-studio-intro="run"] [data-home-rest],
+html[data-studio-intro="run"] [data-home-rest]>*,
+html[data-studio-intro="run"] #top>footer,
+html[data-studio-intro="run"] .studio-festive-snow,
+html[data-studio-intro="run"] .studio-festive-trees,
+html[data-studio-intro="run"] .studio-festive-ornaments,
+html[data-studio-intro="run"] .studio-festive-banner,
+html[data-studio-intro="run"] [data-header-island],
+html[data-studio-intro="run"] [data-intro-item],
+html[data-studio-intro="run"] [data-hero-media]{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+#studio-intro-cover{position:fixed;inset:0;z-index:2147483000;background:#121211;pointer-events:none}
+`.replace(/\n/g, "")
+
+const STUDIO_INTRO_BOOT = `(function(){try{var p=location.pathname.replace(/\\/+$/,"")||"/";if(p!=="/")return;if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;var KEY="meindesk-studio-intro-seen";var nav=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];var isReload=nav?nav.type==="reload":(performance.navigation&&performance.navigation.type===1);if(!isReload){try{if(sessionStorage.getItem(KEY))return}catch(e){}}else{try{sessionStorage.removeItem(KEY)}catch(e){}}var html=document.documentElement;html.setAttribute("data-studio-intro","run");html.style.backgroundColor="#121211";if(!document.getElementById("studio-intro-cover")){var el=document.createElement("div");el.id="studio-intro-cover";el.setAttribute("aria-hidden","true");var mount=function(){if(!document.getElementById("studio-intro-cover"))(document.body||html).appendChild(el)};if(document.body)mount();else document.addEventListener("DOMContentLoaded",mount)}}catch(e){}})();`
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -99,9 +117,13 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <Script
+        <style
+          id="studio-intro-critical-css"
+          dangerouslySetInnerHTML={{ __html: STUDIO_INTRO_CRITICAL_CSS }}
+        />
+        {/* Blocking sync boot — must run before body paint (not next/script) */}
+        <script
           id="studio-intro-boot"
-          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{ __html: STUDIO_INTRO_BOOT }}
         />
       </head>
