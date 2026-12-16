@@ -35,7 +35,7 @@ Unauthorized requests return **404** (not 401).
 
 ## Writing rules
 
-1. Publish **both** languages over time: when you write a Greek post, also publish a matching English edition with `locale: "en"` and its own slug (e.g. append `-en` or use a natural English slug).
+1. Publish **both** languages as a linked pair: Greek slug `my-topic`, English slug **must** be `my-topic-en` with `locale: "en"`. The site language switch navigates between these paired slugs.
 2. Tone: practical, local-business friendly, not fluffy. Focus on websites, SEO, e-shops, PDA/hospitality tech, and Greece/local markets (Amaliada, Ilia, Greece).
 3. Structure: short intro, 2–5 `h2` sections, concrete tips, optional comparison **table**, clear CTA toward booking a brief (`https://meindesk.gr/start`).
 4. Do not invent fake case studies or prices. On-screen studio prices are typically shown without 24% VAT unless noted.

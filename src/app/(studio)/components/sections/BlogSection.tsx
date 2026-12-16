@@ -5,7 +5,10 @@ import Link from "next/link"
 import { ViewTransition } from "react"
 import { ArrowRight } from "lucide-react"
 import type { StudioLang } from "../../data/studio-content"
-import type { StudioArticleListItem } from "../../lib/studio-articles-shared"
+import {
+  studioArticlePairKey,
+  type StudioArticleListItem,
+} from "../../lib/studio-articles-shared"
 
 export function BlogSection({
   lang,
@@ -44,7 +47,9 @@ export function BlogSection({
         </div>
 
         <ul className="mt-10 grid grid-cols-1 gap-x-7 gap-y-10 md:grid-cols-3">
-          {articles.slice(0, 3).map((article) => (
+          {articles.slice(0, 3).map((article) => {
+            const pairKey = studioArticlePairKey(article.slug)
+            return (
             <li key={article.slug}>
               <article className="group flex h-full flex-col">
                 <Link
@@ -57,7 +62,7 @@ export function BlogSection({
                     </span>
                   ) : null}
                   <ViewTransition
-                    name={`article-cover-${article.slug}`}
+                    name={`article-cover-${pairKey}`}
                     share="morph"
                     default="none"
                   >
@@ -84,7 +89,7 @@ export function BlogSection({
                 </Link>
                 <Link href={`/articles/${article.slug}`} className="block">
                   <ViewTransition
-                    name={`article-title-${article.slug}`}
+                    name={`article-title-${pairKey}`}
                     share="morph"
                     default="none"
                   >
@@ -105,7 +110,8 @@ export function BlogSection({
                 </Link>
               </article>
             </li>
-          ))}
+            )
+          })}
         </ul>
       </div>
     </section>

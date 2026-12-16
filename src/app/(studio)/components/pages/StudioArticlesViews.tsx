@@ -11,7 +11,9 @@ import {
 } from "react"
 import { ArrowLeft, ArrowRight, Search, X } from "lucide-react"
 import {
+  normalizeStudioArticleLocale,
   pickArticlesForLocale,
+  studioArticlePairKey,
   type StudioArticleListItem,
 } from "../../lib/studio-articles-shared"
 import { STUDIO_BLOG_COPY } from "../../data/studio-blog-copy"
@@ -520,6 +522,7 @@ export function ArticlesHubView({
 export function ArticleDetailView({
   article,
   related = [],
+  alternateSlug = null,
 }: {
   article: {
     slug: string
@@ -532,14 +535,27 @@ export function ArticleDetailView({
     locale?: string
   }
   related?: StudioArticleListItem[]
+  /** Published slug for the other language (`foo` ↔ `foo-en`). */
+  alternateSlug?: string | null
 }) {
+  const router = useRouter()
+  const articleLocale = normalizeStudioArticleLocale(article.locale)
+  const pairKey = studioArticlePairKey(article.slug)
   const safeHtml = sanitizeArticleHtml(article.bodyHtml)
   const readingMins = estimateReadingMinutes(
     `${article.brief} ${article.bodyHtml}`
   )
 
   return (
-    <StudioPageShell>
+    <StudioPageShell
+      initialLang={articleLocale}
+      onLangChange={(next) => {
+        if (next === articleLocale) return
+        if (alternateSlug) {
+          router.push(`/articles/${alternateSlug}`)
+        }
+      }}
+    >
       {({ lang }) => {
         const t = STUDIO_BLOG_COPY[lang]
         const relatedForLang = pickArticlesForLocale(related, lang).slice(0, 3)
@@ -570,7 +586,7 @@ export function ArticleDetailView({
                 </div>
 
                 <ViewTransition
-                  name={`article-title-${article.slug}`}
+                  name={`article-title-${pairKey}`}
                   share="morph"
                   default="none"
                 >
@@ -598,7 +614,7 @@ export function ArticleDetailView({
 
               <div className="studio-container max-w-4xl">
                 <ViewTransition
-                  name={`article-cover-${article.slug}`}
+                  name={`article-cover-${pairKey}`}
                   share="morph"
                   default="none"
                 >
@@ -691,6 +707,7 @@ function FeaturedArticleCard({
   readLabel: string
   minLabel: string
 }) {
+  const pairKey = studioArticlePairKey(article.slug)
   return (
     <article className="group">
       <Link
@@ -703,7 +720,7 @@ function FeaturedArticleCard({
           </span>
         ) : null}
         <ViewTransition
-          name={`article-cover-${article.slug}`}
+          name={`article-cover-${pairKey}`}
           share="morph"
           default="none"
         >
@@ -728,7 +745,7 @@ function FeaturedArticleCard({
 
       <Link href={`/articles/${article.slug}`} className="mt-3 block">
         <ViewTransition
-          name={`article-title-${article.slug}`}
+          name={`article-title-${pairKey}`}
           share="morph"
           default="none"
         >
@@ -762,6 +779,7 @@ function ArticleCard({
   readLabel: string
   minLabel: string
 }) {
+  const pairKey = studioArticlePairKey(article.slug)
   return (
     <article className="group flex h-full flex-col bg-transparent">
       <Link
@@ -774,7 +792,7 @@ function ArticleCard({
           </span>
         ) : null}
         <ViewTransition
-          name={`article-cover-${article.slug}`}
+          name={`article-cover-${pairKey}`}
           share="morph"
           default="none"
         >
@@ -800,7 +818,7 @@ function ArticleCard({
 
         <Link href={`/articles/${article.slug}`} className="transition-colors">
           <ViewTransition
-            name={`article-title-${article.slug}`}
+            name={`article-title-${pairKey}`}
             share="morph"
             default="none"
           >

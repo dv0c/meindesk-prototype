@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { ArticleDetailView } from "../../components/pages/StudioArticlesViews"
 import {
+  getPublishedAlternateSlug,
   getPublishedStudioArticle,
   listPublishedStudioArticles,
 } from "../../lib/studio-articles"
@@ -13,7 +14,7 @@ export const dynamic = "force-static"
 export const revalidate = 60
 
 export async function generateStaticParams() {
-  const articles = await listPublishedStudioArticles(200)
+  const articles = await listPublishedStudioArticles(400)
   return articles.map((a) => ({ slug: a.slug }))
 }
 
@@ -43,14 +44,20 @@ export default async function ArticlePage({ params }: Props) {
   const article = await getPublishedStudioArticle(slug)
   if (!article) notFound()
 
-  const all = await listPublishedStudioArticles(40)
-  const others = all.filter((a) => a.slug !== article.slug)
+  const [all, alternateSlug] = await Promise.all([
+    listPublishedStudioArticles(80),
+    getPublishedAlternateSlug(article.slug, article.locale),
+  ])
+  const others = all.filter(
+    (a) => a.slug !== article.slug && a.locale === article.locale
+  )
   const sameCategory = others.filter((a) =>
     a.categories.some((c) => article.categories.includes(c))
   )
   const related = (sameCategory.length > 0 ? sameCategory : others).slice(0, 3)
 
   const url = `https://meindesk.gr/articles/${article.slug}`
+  const inLanguage = article.locale === "en" ? "en-US" : "el-GR"
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -77,8 +84,17 @@ export default async function ArticlePage({ params }: Props) {
         },
         mainEntityOfPage: url,
         articleSection: article.categories,
-        inLanguage: "el-GR",
+        inLanguage,
         url,
+        ...(alternateSlug
+          ? {
+              workTranslation: {
+                "@type": "Article",
+                url: `https://meindesk.gr/articles/${alternateSlug}`,
+                inLanguage: article.locale === "en" ? "el-GR" : "en-US",
+              },
+            }
+          : {}),
       },
       {
         "@type": "BreadcrumbList",
@@ -124,6 +140,7 @@ export default async function ArticlePage({ params }: Props) {
           locale: article.locale,
         }}
         related={related}
+        alternateSlug={alternateSlug}
       />
     </>
   )

@@ -16,6 +16,23 @@ export function normalizeStudioArticleLocale(
   return value === "en" ? "en" : "el"
 }
 
+/** Shared key for EL/EN pairs (`foo` ↔ `foo-en`). */
+export function studioArticlePairKey(slug: string): string {
+  return slug.replace(/-en$/i, "")
+}
+
+/**
+ * Expected slug for the other language of a pair.
+ * Convention: English posts use `${greekSlug}-en`.
+ */
+export function studioArticlePairedSlug(
+  slug: string,
+  targetLocale: StudioArticleLocale
+): string {
+  const base = studioArticlePairKey(slug)
+  return targetLocale === "en" ? `${base}-en` : base
+}
+
 /**
  * Prefer articles in `locale`. If none exist for English, fall back to Greek/all
  * so the EN UI is never empty while EN content is still being published.
