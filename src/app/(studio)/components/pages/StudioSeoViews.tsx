@@ -90,6 +90,20 @@ export function ServicesHubView() {
               ctaHref="/process"
               ctaLabel={seo.hubs.process.eyebrow}
             />
+            <LandingSupport
+              heading={
+                lang === "el"
+                  ? "Κατασκευή ιστοσελίδας ανά περιοχή"
+                  : "Website development by area"
+              }
+              body={
+                lang === "el"
+                  ? "Τοπικές SEO σελίδες για Αμαλιάδα, Πύργο, Πάτρα, Αθήνα, Ιωάννινα και δεκάδες περιοχές σε όλη την Ελλάδα."
+                  : "Local SEO landings for Amaliada, Pyrgos, Patra, Athens, Ioannina and dozens of areas across Greece."
+              }
+              ctaHref="/kataskevi-istoselidas"
+              ctaLabel={lang === "el" ? "Δείτε όλες τις περιοχές" : "Browse all areas"}
+            />
             <LandingClosingCta
               heading={hub.closingHeading}
               body={hub.closingBody}

@@ -14,10 +14,12 @@ function isStaleClient(client: PrismaClient): boolean {
   const c = client as {
     analyticsDailyRollup?: { findMany?: unknown }
     studioInquiry?: { create?: unknown }
+    studioArticle?: { findUnique?: unknown }
   }
   return (
     typeof c.analyticsDailyRollup?.findMany !== "function" ||
-    typeof c.studioInquiry?.create !== "function"
+    typeof c.studioInquiry?.create !== "function" ||
+    typeof c.studioArticle?.findUnique !== "function"
   )
 }
 

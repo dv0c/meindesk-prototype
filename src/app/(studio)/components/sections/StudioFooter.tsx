@@ -2,10 +2,16 @@
 
 import Link from "next/link"
 import { ArrowUp } from "lucide-react"
-import type { StudioCopy } from "../../data/studio-content"
+import type { StudioCopy, StudioLang } from "../../data/studio-content"
 import { StudioLogo } from "../StudioLogo"
 
-export function StudioFooter({ copy }: { copy: StudioCopy }) {
+export function StudioFooter({
+  copy,
+  lang = "el",
+}: {
+  copy: StudioCopy
+  lang?: StudioLang
+}) {
   return (
     <footer className="relative overflow-hidden border-t border-white/10 bg-[#0c0b0a] text-[#F6F5F1]">
       <div
@@ -35,6 +41,16 @@ export function StudioFooter({ copy }: { copy: StudioCopy }) {
                 </Link>
               </li>
               <li>
+                <Link
+                  href="/kataskevi-istoselidas"
+                  className="transition-colors hover:text-[#EA580C]"
+                >
+                  {lang === "el"
+                    ? "Κατασκευή ιστοσελίδας"
+                    : "Website development"}
+                </Link>
+              </li>
+              <li>
                 <Link href="/work" className="transition-colors hover:text-[#EA580C]">
                   {copy.nav.work}
                 </Link>
@@ -57,6 +73,11 @@ export function StudioFooter({ copy }: { copy: StudioCopy }) {
               <li>
                 <Link href="/faq" className="transition-colors hover:text-[#EA580C]">
                   FAQ
+                </Link>
+              </li>
+              <li>
+                <Link href="/articles" className="transition-colors hover:text-[#EA580C]">
+                  {lang === "el" ? "Άρθρα" : "Articles"}
                 </Link>
               </li>
               <li>

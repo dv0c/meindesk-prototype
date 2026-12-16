@@ -13,6 +13,7 @@ import {
   type StudioLang,
   type WizardStepKey,
 } from "../../data/studio-content"
+import { getStudioLocation } from "../../data/studio-locations"
 import { StudioLogo } from "../StudioLogo"
 import { suppressStudioIntro } from "../StudioIntro"
 import { WizardFooter } from "./WizardFooter"
@@ -185,6 +186,7 @@ export function ProjectStartWizard() {
     const demo = searchParams.get("demo")
     const service = searchParams.get("service")
     const pkg = searchParams.get("package")
+    const location = searchParams.get("location")
     if (demo) {
       initial.demo = demo
       initial.type = initial.type || "demo"
@@ -192,6 +194,12 @@ export function ProjectStartWizard() {
     }
     if (service) initial.type = service
     if (pkg) initial.packageId = pkg
+    if (location && !initial.message) {
+      const loc = getStudioLocation(location)
+      initial.message = loc
+        ? `Περιοχή ενδιαφέροντος: ${loc.name} (${loc.prefecture})`
+        : `Περιοχή ενδιαφέροντος: ${location}`
+    }
     if (!VALID_BUDGETS.has(initial.budget)) initial.budget = DEFAULT_STATE.budget
 
     setState(initial)

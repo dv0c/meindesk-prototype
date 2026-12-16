@@ -86,7 +86,7 @@ export function StudioLegalPage({ docKey }: { docKey: "privacy" | "cookies" | "t
           </div>
         </article>
       </main>
-      <StudioFooter copy={copy} />
+      <StudioFooter copy={copy} lang={lang} />
       <StudioCookieBanner copy={copy} />
     </div>
   )

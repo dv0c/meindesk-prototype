@@ -1,5 +1,6 @@
 import { MetadataRoute } from "next"
 import { db } from "@/lib/db"
+import { LOCATION_SLUGS } from "@/app/(studio)/data/studio-locations"
 import {
   DEMO_SLUGS,
   PACKAGE_SLUGS,
@@ -21,6 +22,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/demos",
     "/faq",
     "/hosting",
+    "/kataskevi-istoselidas",
+    "/articles",
     "/privacy",
     "/cookies",
     "/terms",
@@ -31,6 +34,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...PACKAGE_SLUGS.map((slug) => `/packages/${slug}`),
     ...DEMO_SLUGS.map((slug) => `/demos/${slug}`),
     ...WORK_SLUGS.map((slug) => `/work/${slug}`),
+    ...LOCATION_SLUGS.map((slug) => `/kataskevi-istoselidas/${slug}`),
   ]
 
   const studioRoutes = [...studioHubs, ...studioLeaves]
@@ -38,16 +42,38 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const studioEntries: MetadataRoute.Sitemap = studioRoutes.map((route) => ({
     url: `${baseUrl}${route}`,
     lastModified: new Date(),
-    changeFrequency: route === "" ? "weekly" : "monthly",
+    changeFrequency: route === "" || route === "/articles" ? "weekly" : "monthly",
     priority:
       route === ""
         ? 1
-        : route.startsWith("/services/") || route.startsWith("/packages/")
-          ? 0.85
-          : route.startsWith("/demos/") || route.startsWith("/work/")
-            ? 0.8
-            : 0.75,
+        : route.startsWith("/kataskevi-istoselidas/")
+          ? 0.92
+          : route.startsWith("/services/") || route.startsWith("/packages/")
+            ? 0.85
+            : route.startsWith("/demos/") || route.startsWith("/work/")
+              ? 0.8
+              : route === "/kataskevi-istoselidas" || route === "/articles"
+                ? 0.9
+                : 0.75,
   }))
+
+  let articleEntries: MetadataRoute.Sitemap = []
+  try {
+    const articles = await db.studioArticle.findMany({
+      where: { status: "published" },
+      select: { slug: true, updatedAt: true, publishedAt: true },
+      orderBy: { publishedAt: "desc" },
+      take: 500,
+    })
+    articleEntries = articles.map((article) => ({
+      url: `${baseUrl}/articles/${article.slug}`,
+      lastModified: article.updatedAt || article.publishedAt,
+      changeFrequency: "weekly" as const,
+      priority: 0.86,
+    }))
+  } catch {
+    /* StudioArticle collection may be empty / unavailable at build */
+  }
 
   // Legacy / product marketing routes (prototype)
   const legacyRoutes = [
@@ -88,5 +114,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     /* db may be unavailable at build time */
   }
 
-  return [...studioEntries, ...legacyEntries, ...tenantEntries]
+  return [...studioEntries, ...articleEntries, ...legacyEntries, ...tenantEntries]
 }

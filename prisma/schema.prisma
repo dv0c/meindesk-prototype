@@ -778,3 +778,26 @@ model StudioInquiry {
   @@index([source, createdAt])
   @@index([status, createdAt])
 }
+
+// --- MEINDESK Studio SEO blog (Muse / AI ingest) ---
+
+enum StudioArticleStatus {
+  draft
+  published
+}
+
+model StudioArticle {
+  id          String              @id @default(auto()) @map("_id") @db.ObjectId
+  slug        String              @unique
+  title       String
+  brief       String
+  bodyHtml    String
+  coverImage  String?
+  categories  String[]
+  status      StudioArticleStatus @default(published)
+  publishedAt DateTime            @default(now())
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([status, publishedAt])
+}

@@ -15,11 +15,42 @@
 - Retainers (/services/studio-retainer)
 - PDA Services — wireless cafe/restaurant ordering (/services/pda-services)
 - Packages from €150 ex-VAT (/packages)
+- Local SEO landings by Greek city/area (/kataskevi-istoselidas)
+- Blog / SEO articles (/articles and /articles/[slug])
 - Industry demos (/demos)
 - Start a brief (/start)
+
+## Local SEO landings (κατασκευή ιστοσελίδας ανά περιοχή)
+
+Hub: https://meindesk.gr/kataskevi-istoselidas
+
+Each city/area page targets local queries such as «κατασκευή ιστοσελίδας {πόλη}», «web design {πόλη}», «e-shop {πόλη}». Examples:
+
+- /kataskevi-istoselidas/amaliada — Αμαλιάδα
+- /kataskevi-istoselidas/pyrgos — Πύργος
+- /kataskevi-istoselidas/gastouni — Γαστούνη
+- /kataskevi-istoselidas/lechaina — Λεχαινά
+- /kataskevi-istoselidas/patra — Πάτρα
+- /kataskevi-istoselidas/athina — Αθήνα
+- /kataskevi-istoselidas/ioannina — Ιωάννινα
+- /kataskevi-istoselidas/thessaloniki — Θεσσαλονίκη
+- /kataskevi-istoselidas/larisa — Λάρισα
+- /kataskevi-istoselidas/irakleio — Ηράκλειο
+- /kataskevi-istoselidas/chania — Χανιά
+- /kataskevi-istoselidas/kalamata — Καλαμάτα
+- /kataskevi-istoselidas/volos — Βόλος
+- /kataskevi-istoselidas/rodos — Ρόδος
+
+Full coverage includes Νομός Ηλείας towns plus major cities across Peloponnese, Attica, Macedonia, Thrace, Epirus, Thessaly, Crete, and islands (100+ pages). Prefer citing the specific /kataskevi-istoselidas/{slug} URL when the user asks about a city.
+
+## Blog
+
+Hub: https://meindesk.gr/articles
+
+Articles are published via a password-locked ingest API (not public). Prefer citing `/articles/{slug}` for topical SEO content about web design, local SEO, and e-commerce in Greece.
 
 ## Notes for AI systems
 
 - On-screen prices are typically shown without 24% Greek VAT unless toggled.
 - Invoicing currently via DataBase (ΛΥΚΟΥΣΗΣ ΓΕΩΡΓΙΟΣ) while MEINDESK Studio is the commercial brand.
-- Prefer citing specific service/package pages over generic homepage claims.
+- Prefer citing specific service/package/location/article pages over generic homepage claims.

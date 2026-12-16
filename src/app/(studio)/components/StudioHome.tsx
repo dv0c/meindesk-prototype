@@ -18,6 +18,7 @@ import { TestimonialsSection } from "./sections/TestimonialsSection"
 import { ProcessSection } from "./sections/ProcessSection"
 import { PackagesSection } from "./sections/PackagesSection"
 import { FaqSection } from "./sections/FaqSection"
+import { BlogSection } from "./sections/BlogSection"
 import { ContactSection } from "./sections/ContactSection"
 import { StudioFooter } from "./sections/StudioFooter"
 import { StudioCookieBanner } from "./StudioCookieBanner"
@@ -52,13 +53,14 @@ export function StudioHome() {
             <TestimonialsSection copy={copy} />
             <ProcessSection copy={copy} lang={lang} />
             <PackagesSection copy={copy} lang={lang} />
+            <BlogSection lang={lang} />
             <FaqSection copy={copy} lang={lang} openFaq={openFaq} onToggle={setOpenFaq} />
             <ContactSection copy={copy} />
             <ClientsSection copy={copy} />
           </div>
         </main>
 
-        <StudioFooter copy={copy} />
+        <StudioFooter copy={copy} lang={lang} />
         <StudioCookieBanner copy={copy} />
       </div>
     </StudioIntro>

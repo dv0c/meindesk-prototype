@@ -30,7 +30,7 @@ export function StudioPageShell({
     <div id="top" className="flex min-h-screen flex-col bg-[#F6F5F1]">
       <StudioSiteHeader copy={copy} lang={lang} onLangChange={setLang} />
       <main className={mainClassName}>{children({ lang, copy })}</main>
-      <StudioFooter copy={copy} />
+      <StudioFooter copy={copy} lang={lang} />
       <StudioCookieBanner copy={copy} />
     </div>
   )

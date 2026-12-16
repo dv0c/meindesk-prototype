@@ -1,0 +1,190 @@
+/**
+ * Muse Meta / AI ingest for MEINDESK Studio SEO blog.
+ *
+ * POST /api/studio/articles
+ * Headers:
+ *   Authorization: Bearer <STUDIO_ARTICLES_SECRET>
+ *   (or x-studio-articles-secret: <STUDIO_ARTICLES_SECRET>)
+ *
+ * JSON body example:
+ * {
+ *   "title": "Κατασκευή ιστοσελίδας στην Αμαλιάδα",
+ *   "brief": "Πώς μια καθαρή ιστοσελίδα φέρνει τοπικούς πελάτες.",
+ *   "bodyHtml": "<p>…</p>",
+ *   "categories": ["SEO", "Web Design"],
+ *   "coverImage": "https://example.com/cover.jpg",
+ *   "slug": "kataskevi-istoselidas-amaliada",
+ *   "status": "published"
+ * }
+ *
+ * Upserts by slug. Returns { ok, slug, url }. Unauthorized → 404.
+ */
+import { NextRequest, NextResponse } from "next/server"
+import { db } from "@/lib/db"
+import { sanitizeRichHtml } from "@/lib/security/sanitize-html"
+import { verifyStudioArticlesSecret } from "@/lib/security/studio-articles-secret"
+import { slugifyTitle } from "@/lib/slugify-title"
+
+export const runtime = "nodejs"
+
+const MAX_TITLE = 180
+const MAX_BRIEF = 500
+const MAX_BODY = 100_000
+const MAX_SLUG = 120
+const MAX_CATEGORIES = 8
+const MAX_CATEGORY_LEN = 48
+const MAX_COVER = 500
+
+type ArticlePayload = {
+  title?: unknown
+  brief?: unknown
+  bodyHtml?: unknown
+  body?: unknown
+  categories?: unknown
+  coverImage?: unknown
+  image?: unknown
+  slug?: unknown
+  status?: unknown
+}
+
+function sanitizeText(value: unknown, maxLen: number): string {
+  if (typeof value !== "string") return ""
+  return value.trim().slice(0, maxLen)
+}
+
+function sanitizeCategories(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return value
+    .map((v) => sanitizeText(v, MAX_CATEGORY_LEN))
+    .filter(Boolean)
+    .slice(0, MAX_CATEGORIES)
+}
+
+function sanitizeCoverUrl(value: unknown): string | null {
+  const raw = sanitizeText(value, MAX_COVER)
+  if (!raw) return null
+  try {
+    const url = new URL(raw)
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null
+    return url.toString()
+  } catch {
+    return null
+  }
+}
+
+function sanitizeSlug(value: unknown, fallbackTitle: string): string {
+  const fromPayload = sanitizeText(value, MAX_SLUG)
+    .toLowerCase()
+    .replace(/[^a-z0-9-]/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+  if (fromPayload.length >= 2) return fromPayload.slice(0, MAX_SLUG)
+  const fromTitle = slugifyTitle(fallbackTitle).slice(0, MAX_SLUG)
+  return fromTitle || `article-${Date.now().toString(36)}`
+}
+
+function resolveStatus(value: unknown): "draft" | "published" {
+  return value === "draft" ? "draft" : "published"
+}
+
+function notFound() {
+  return NextResponse.json({ error: "Not found" }, { status: 404 })
+}
+
+export async function POST(req: NextRequest) {
+  if (!verifyStudioArticlesSecret(req)) return notFound()
+
+  let payload: ArticlePayload
+  try {
+    payload = (await req.json()) as ArticlePayload
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 })
+  }
+
+  const title = sanitizeText(payload.title, MAX_TITLE)
+  const brief = sanitizeText(payload.brief, MAX_BRIEF)
+  const rawBody =
+    typeof payload.bodyHtml === "string"
+      ? payload.bodyHtml
+      : typeof payload.body === "string"
+        ? payload.body
+        : ""
+  if (rawBody.length > MAX_BODY) {
+    return NextResponse.json(
+      { error: `bodyHtml exceeds ${MAX_BODY} characters` },
+      { status: 400 }
+    )
+  }
+  const bodyHtml = sanitizeRichHtml(rawBody)
+  const categories = sanitizeCategories(payload.categories)
+  const coverImage =
+    sanitizeCoverUrl(payload.coverImage) || sanitizeCoverUrl(payload.image)
+  const status = resolveStatus(payload.status)
+
+  if (!title || title.length < 3) {
+    return NextResponse.json({ error: "title required" }, { status: 400 })
+  }
+  if (!brief || brief.length < 10) {
+    return NextResponse.json({ error: "brief required" }, { status: 400 })
+  }
+  if (!bodyHtml || bodyHtml.replace(/<[^>]+>/g, "").trim().length < 40) {
+    return NextResponse.json(
+      { error: "bodyHtml required (meaningful content)" },
+      { status: 400 }
+    )
+  }
+
+  const slug = sanitizeSlug(payload.slug, title)
+  const publishedAt = status === "published" ? new Date() : undefined
+
+  try {
+    const existing = await db.studioArticle.findUnique({ where: { slug } })
+
+    const article = existing
+      ? await db.studioArticle.update({
+          where: { slug },
+          data: {
+            title,
+            brief,
+            bodyHtml,
+            coverImage,
+            categories,
+            status,
+            ...(status === "published" && existing.status !== "published"
+              ? { publishedAt: new Date() }
+              : {}),
+          },
+        })
+      : await db.studioArticle.create({
+          data: {
+            slug,
+            title,
+            brief,
+            bodyHtml,
+            coverImage,
+            categories,
+            status,
+            publishedAt: publishedAt ?? new Date(),
+          },
+        })
+
+    return NextResponse.json({
+      ok: true,
+      slug: article.slug,
+      url: `https://meindesk.gr/articles/${article.slug}`,
+      status: article.status,
+      updated: Boolean(existing),
+    })
+  } catch (error) {
+    console.error("[studio/articles] upsert failed", error)
+    const message =
+      process.env.NODE_ENV !== "production" && error instanceof Error
+        ? error.message
+        : "Failed to save article"
+    return NextResponse.json({ error: message }, { status: 500 })
+  }
+}
+
+export async function GET() {
+  return notFound()
+}

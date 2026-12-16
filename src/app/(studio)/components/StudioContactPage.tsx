@@ -341,7 +341,7 @@ export function StudioContactPage() {
           </div>
         </div>
       </main>
-      <StudioFooter copy={copy} />
+      <StudioFooter copy={copy} lang={lang} />
       <StudioCookieBanner copy={copy} />
     </div>
   )
