@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useEffect, useMemo, useState, type CSSProperties } from "react"
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { X } from "lucide-react"
 import { STUDIO_CONTENT, type StudioLang } from "../data/studio-content"
 import { useStudioIntroFinished } from "./StudioIntro"
@@ -12,6 +12,18 @@ export const STUDIO_FESTIVE_BANNER_KEY = "meindesk-studio-festive-banner-dismiss
 const FLAKE_COUNT = 52
 const BANNER_HIDE_SCROLL = 140
 const BANNER_PARALLAX = 0.65
+
+function setFestiveBannerOffset(px: number) {
+  const root = document.querySelector(".studio-root")
+  if (!(root instanceof HTMLElement)) return
+  if (px > 0.5) {
+    root.style.setProperty("--studio-festive-banner-offset", `${Math.round(px)}px`)
+    root.setAttribute("data-festive-banner", "1")
+  } else {
+    root.style.removeProperty("--studio-festive-banner-offset")
+    root.removeAttribute("data-festive-banner")
+  }
+}
 
 function FestiveTree({ className }: { className?: string }) {
   return (
@@ -46,8 +58,10 @@ export function StudioFestiveTheme() {
   const pathname = usePathname()
   const isStart = pathname === "/start" || pathname.startsWith("/start/")
   const introReady = useStudioIntroFinished()
+  const bannerRef = useRef<HTMLDivElement>(null)
   const [lang, setLang] = useState<StudioLang>("el")
   const [bannerAllowed, setBannerAllowed] = useState(false)
+  const [bannerHeight, setBannerHeight] = useState(0)
   const [scrollY, setScrollY] = useState(0)
   const [entered, setEntered] = useState(false)
   const [enterDone, setEnterDone] = useState(false)
@@ -75,7 +89,6 @@ export function StudioFestiveTheme() {
       ? -scrollY * BANNER_PARALLAX
       : -72
     : -72
-  const bannerOffsetActive = bannerVisible && hideProgress < 0.35 && entered
 
   useEffect(() => {
     const root = document.querySelector(".studio-root")
@@ -83,7 +96,7 @@ export function StudioFestiveTheme() {
 
     if (isStart) {
       root.removeAttribute("data-festive")
-      root.removeAttribute("data-festive-banner")
+      setFestiveBannerOffset(0)
       return
     }
 
@@ -109,17 +122,9 @@ export function StudioFestiveTheme() {
     return () => {
       observer.disconnect()
       root.removeAttribute("data-festive")
-      root.removeAttribute("data-festive-banner")
+      setFestiveBannerOffset(0)
     }
   }, [isStart])
-
-  useEffect(() => {
-    if (isStart) return
-    const root = document.querySelector(".studio-root")
-    if (!(root instanceof HTMLElement)) return
-    if (bannerOffsetActive) root.setAttribute("data-festive-banner", "1")
-    else root.removeAttribute("data-festive-banner")
-  }, [bannerOffsetActive, isStart])
 
   useEffect(() => {
     if (!bannerAllowed || !introReady || isStart) {
@@ -149,8 +154,48 @@ export function StudioFestiveTheme() {
     return () => window.removeEventListener("scroll", onScroll)
   }, [isStart, bannerAllowed])
 
+  // Measure real banner height (multi-line on mobile) so the header never sits under it
+  useEffect(() => {
+    const el = bannerRef.current
+    if (!el || !bannerAllowed || !introReady || isStart) {
+      setBannerHeight(0)
+      return
+    }
+
+    const measure = () => {
+      setBannerHeight(el.getBoundingClientRect().height)
+    }
+    measure()
+
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    window.addEventListener("resize", measure)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener("resize", measure)
+    }
+  }, [bannerAllowed, introReady, isStart, lang, copy.bannerMessage])
+
+  // Keep header top synced with visible banner (including parallax)
+  useEffect(() => {
+    if (isStart || !bannerAllowed || !introReady || !entered || !bannerVisible) {
+      setFestiveBannerOffset(0)
+      return
+    }
+    setFestiveBannerOffset(Math.max(0, bannerHeight + bannerY))
+  }, [
+    isStart,
+    bannerAllowed,
+    introReady,
+    entered,
+    bannerVisible,
+    bannerHeight,
+    bannerY,
+  ])
+
   function dismissBanner() {
     setBannerAllowed(false)
+    setFestiveBannerOffset(0)
     try {
       sessionStorage.setItem(STUDIO_FESTIVE_BANNER_KEY, "1")
     } catch {
@@ -189,6 +234,7 @@ export function StudioFestiveTheme() {
 
       {bannerAllowed && introReady ? (
         <div
+          ref={bannerRef}
           className="studio-festive-banner"
           style={{
             opacity: bannerOpacity,

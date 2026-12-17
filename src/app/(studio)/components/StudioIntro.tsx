@@ -96,7 +96,6 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
       const hero = document.querySelector<HTMLElement>("[data-home-hero]")
       const siteLogo = document.querySelector<HTMLElement>("[data-site-logo]")
       const headerIsland = document.querySelector<HTMLElement>("[data-header-island]")
-      const headerChrome = gsap.utils.toArray<HTMLElement>("[data-header-chrome]")
       const cover = ensureCover()
       const floatLogo = logoRef.current
 
@@ -115,8 +114,38 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
       const heroMedia = document.querySelector<HTMLElement>("[data-hero-media]")
       const logoMark = () => floatLogo.querySelector<HTMLElement>("[data-logo-mark]")
       const headerMark = siteLogo.querySelector<HTMLElement>("[data-logo-mark]")
+      const studioWord = floatLogo.querySelector<HTMLElement>("[data-studio-word]")
+      const studioLetters = gsap.utils.toArray<HTMLElement>(
+        floatLogo.querySelectorAll("[data-studio-letter]")
+      )
 
       const fullHeight = window.innerHeight
+
+      // Intro: MEINDESK only first — collapse "Studio" until letter reveal
+      if (studioWord) {
+        gsap.set(studioWord, {
+          width: "auto",
+          visibility: "hidden",
+          overflow: "hidden",
+        })
+      }
+      const studioFullWidth = studioWord ? Math.ceil(studioWord.scrollWidth) : 0
+      if (studioWord) {
+        gsap.set(studioWord, {
+          width: 0,
+          visibility: "visible",
+          overflow: "hidden",
+          marginLeft: 0,
+        })
+      }
+      if (studioLetters.length) {
+        gsap.set(studioLetters, { opacity: 0, x: -14 })
+      }
+      const markEl = logoMark()
+      const markGap = markEl ? getComputedStyle(markEl).gap : "0px"
+      if (markEl && studioWord) {
+        gsap.set(markEl, { gap: 0 })
+      }
 
       // Same component size as header (md). Measure slot, then collapse closed.
       gsap.set(siteLogo, { opacity: 0, overflow: "hidden", width: "auto" })
@@ -148,6 +177,7 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
         marginRight: "auto",
         maxWidth: "none",
         boxSizing: "border-box",
+        overflow: "visible",
         opacity: 0,
       })
 
@@ -159,7 +189,6 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
         minHeight: fullHeight,
         overflow: "hidden",
       })
-      gsap.set(headerChrome, { opacity: 1 })
       gsap.set(introItems, { opacity: 0, y: 36 })
       gsap.set(restSections, { opacity: 0, y: 32 })
       gsap.set(floatLogo, { opacity: 0, scale: INTRO_SCALE * 0.92 })
@@ -189,6 +218,17 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
         ;[...introItems, ...restSections, ...inlineMedia].forEach((el) => {
           gsap.set(el, { clearProps: "opacity,transform" })
         })
+        if (studioWord) {
+          gsap.set(studioWord, {
+            clearProps: "width,overflow,marginLeft,visibility",
+          })
+        }
+        if (studioLetters.length) {
+          gsap.set(studioLetters, { clearProps: "opacity,transform" })
+        }
+        if (markEl) {
+          gsap.set(markEl, { clearProps: "gap" })
+        }
 
         onCompleteRef.current()
 
@@ -202,6 +242,7 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
           "margin-right",
           "max-width",
           "box-sizing",
+          "overflow",
         ])
         clearInline(siteLogo, [
           "width",
@@ -218,12 +259,48 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
         onComplete: finish,
       })
 
-      // 1. Logo on dark cover (md mark at large scale — same DOM as header)
+      // 1. MEINDESK only on dark cover
       tl.to(floatLogo, {
         opacity: 1,
         scale: INTRO_SCALE,
         duration: 0.7,
       })
+
+      // 1b. "Studio" fades in from the left, letter by letter
+      if (studioWord && studioLetters.length) {
+        tl.add("studioIn", "+=0.28")
+        if (markEl) {
+          tl.to(
+            markEl,
+            { gap: markGap || "0.38em", duration: 0.35, ease: "power2.out" },
+            "studioIn",
+          )
+        }
+        tl.to(
+          studioWord,
+          {
+            width: studioFullWidth,
+            duration: 0.45,
+            ease: "power2.out",
+          },
+          "studioIn",
+        )
+        tl.to(
+          studioLetters,
+          {
+            opacity: 1,
+            x: 0,
+            duration: 0.32,
+            stagger: 0.05,
+            ease: "power2.out",
+          },
+          "studioIn+=0.06",
+        )
+        tl.set(studioWord, { clearProps: "width,overflow,marginLeft,visibility" })
+        if (markEl) {
+          tl.set(markEl, { clearProps: "gap" })
+        }
+      }
 
       // 2. Reveal photo behind logo (hero was fully hidden during run)
       tl.call(() => {
@@ -356,7 +433,7 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
 
           gsap.set(headerIsland, {
             width: "100%",
-            clearProps: "width,marginLeft,marginRight,maxWidth,boxSizing",
+            clearProps: "width,marginLeft,marginRight,maxWidth,boxSizing,overflow",
           })
           gsap.set(siteLogo, {
             opacity: 1,
@@ -436,7 +513,13 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
     >
       <div className="absolute inset-0 flex items-center justify-center">
         <div ref={logoRef} className="will-change-transform" style={{ opacity: 0 }}>
-          <StudioLogo href={null} size="md" tone="light" className="studio-intro-logo" />
+          <StudioLogo
+            href={null}
+            size="md"
+            tone="light"
+            className="studio-intro-logo"
+            revealStudio
+          />
         </div>
       </div>
     </div>,

@@ -2,13 +2,13 @@
 
 import Image from "next/image"
 import Link from "next/link"
-import { ViewTransition } from "react"
 import { ArrowRight } from "lucide-react"
 import type { StudioLang } from "../../data/studio-content"
 import {
-  studioArticlePairKey,
+  pickArticlesForLocale,
   type StudioArticleListItem,
 } from "../../lib/studio-articles-shared"
+import { StudioViewTransition } from "../StudioViewTransition"
 
 export function BlogSection({
   lang,
@@ -18,7 +18,8 @@ export function BlogSection({
   articles: StudioArticleListItem[]
 }) {
   const isEl = lang === "el"
-  if (!articles.length) return null
+  const visible = pickArticlesForLocale(articles, lang).slice(0, 3)
+  if (!visible.length) return null
 
   return (
     <section className="border-b border-[#DFDDD5] bg-white">
@@ -47,9 +48,7 @@ export function BlogSection({
         </div>
 
         <ul className="mt-10 grid grid-cols-1 gap-x-7 gap-y-10 md:grid-cols-3">
-          {articles.slice(0, 3).map((article) => {
-            const pairKey = studioArticlePairKey(article.slug)
-            return (
+          {visible.map((article) => (
             <li key={article.slug}>
               <article className="group flex h-full flex-col">
                 <Link
@@ -61,11 +60,7 @@ export function BlogSection({
                       {article.categories[0]}
                     </span>
                   ) : null}
-                  <ViewTransition
-                    name={`article-cover-${pairKey}`}
-                    share="morph"
-                    default="none"
-                  >
+                  <StudioViewTransition name={`article-cover-${article.slug}`}>
                     <div className="relative h-full w-full overflow-hidden">
                       {article.coverImage &&
                       /^https?:\/\//i.test(article.coverImage) ? (
@@ -85,18 +80,14 @@ export function BlogSection({
                         />
                       )}
                     </div>
-                  </ViewTransition>
+                  </StudioViewTransition>
                 </Link>
                 <Link href={`/articles/${article.slug}`} className="block">
-                  <ViewTransition
-                    name={`article-title-${pairKey}`}
-                    share="morph"
-                    default="none"
-                  >
+                  <StudioViewTransition name={`article-title-${article.slug}`}>
                     <h3 className="line-clamp-2 text-[1.15rem] font-bold leading-snug tracking-tight text-[#121211] transition-colors group-hover:text-[#53514B]">
                       {article.title}
                     </h3>
-                  </ViewTransition>
+                  </StudioViewTransition>
                 </Link>
                 <p className="mt-3 flex-1 text-[13.5px] leading-[1.65] text-[#6B6860] line-clamp-2">
                   {article.brief}
@@ -110,8 +101,7 @@ export function BlogSection({
                 </Link>
               </article>
             </li>
-            )
-          })}
+          ))}
         </ul>
       </div>
     </section>

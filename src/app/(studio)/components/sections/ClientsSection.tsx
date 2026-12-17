@@ -16,7 +16,7 @@ export function ClientsSection({ copy }: ClientsSectionProps) {
   const clients = copy.workSection.items
 
   return (
-    <section className="relative overflow-hidden border-b border-white/10 bg-[#0c0b0a] text-[#F6F5F1]">
+    <section className="relative overflow-hidden bg-[#0c0b0a] text-[#F6F5F1]">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_20%_0%,rgba(234,88,12,0.14),transparent_42%),radial-gradient(ellipse_at_80%_100%,rgba(246,245,241,0.06),transparent_45%)]"

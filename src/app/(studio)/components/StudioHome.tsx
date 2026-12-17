@@ -65,7 +65,7 @@ export function StudioHome({
           </div>
         </main>
 
-        <StudioFooter copy={copy} lang={lang} />
+        <StudioFooter copy={copy} lang={lang} variant="flux" />
         <StudioCookieBanner copy={copy} />
       </div>
     </StudioIntro>

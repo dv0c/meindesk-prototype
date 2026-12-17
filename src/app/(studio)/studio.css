@@ -44,6 +44,10 @@ body:has(.studio-root) {
   font-family: var(--font-studio-serif), Georgia, serif;
 }
 
+.studio-sans {
+  font-family: var(--font-studio-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
 .studio-mono {
   font-family: var(--font-studio-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -52,7 +56,7 @@ body:has(.studio-root) {
   font-family: var(--font-studio-display), "Bebas Neue", Impact, sans-serif;
 }
 
-/* MEINDESK + Studio lockup — optical mid of Bebas caps */
+/* MEINDESK + Studio lockup — optically centered as one unit */
 .studio-logo-mark {
   display: inline-flex;
   align-items: center;
@@ -62,18 +66,29 @@ body:has(.studio-root) {
 
 .studio-logo-mark .studio-logo-word {
   display: flex;
+  align-items: center;
   font-size: 1em;
-  line-height: 0.84;
+  line-height: 1;
   letter-spacing: -0.012em;
   font-weight: 400;
 }
 
 .studio-logo-mark .studio-logo-studio {
-  font-size: 0.58em;
-  font-style: italic;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: 0.005em;
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.42em;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  /* Optical mid against display caps */
+  transform: translateY(0.03em);
+}
+
+.studio-logo-studio-letter {
+  display: inline-block;
+  will-change: transform, opacity;
 }
 
 .studio-container {
@@ -315,6 +330,15 @@ html[data-studio-intro] [data-site-logo] {
   pointer-events: none;
 }
 
+/* While the island embraces the logo, keep labels on one line (clip, don't wrap) */
+html[data-studio-intro] [data-header-island] [data-header-nav] a,
+html[data-studio-intro] [data-header-island] [data-header-actions] a,
+html[data-studio-intro] [data-header-island] [data-header-actions] button,
+html[data-studio-intro] [data-header-island] [data-header-lang] button {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 html[data-studio-intro="run"] [data-home-rest],
 html[data-studio-intro="run"] [data-home-rest] > *,
 html[data-studio-intro="run"] #top > footer,
@@ -394,8 +418,8 @@ html[data-studio-intro="run"] .studio-festive-banner {
 
 .studio-root[data-festive="1"] a.bg-\[\#EA580C\]:hover,
 .studio-root[data-festive="1"] button.bg-\[\#EA580C\]:hover,
-.studio-root[data-festive="1"] .hover\:bg-\[\#EA580C\]:hover,
-.studio-root[data-festive="1"] .hover\:bg-\[\#C2410C\]:hover {
+.studio-root[data-festive="1"] .hover\:bg-\[\#EA580C\]:hover:not(.studio-blog-tag),
+.studio-root[data-festive="1"] .hover\:bg-\[\#C2410C\]:hover:not(.studio-blog-tag) {
   background:
     linear-gradient(135deg, #be123c 0%, #dc2626 40%, #15803d 100%) !important;
   background-size: 200% 200% !important;
@@ -712,16 +736,17 @@ html[data-studio-intro="run"] .studio-festive-banner {
 }
 
 .studio-root {
+  /* Fallback only — JS sets the real measured banner height in px */
   --studio-festive-banner-offset: 0px;
 }
 
 .studio-root[data-festive-banner="1"] {
-  --studio-festive-banner-offset: 3.35rem;
+  --studio-festive-banner-offset: 4.75rem;
 }
 
 @media (min-width: 640px) {
   .studio-root[data-festive-banner="1"] {
-    --studio-festive-banner-offset: 3.6rem;
+    --studio-festive-banner-offset: 3.75rem;
   }
 }
 
@@ -880,6 +905,44 @@ html[data-studio-intro="run"] .studio-festive-banner {
   30% {
     filter: blur(3px);
   }
+}
+
+/* Article category tags — readable hover even under festive remaps */
+.studio-blog-tag {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid rgba(234, 88, 12, 0.4);
+  padding: 0.25rem 0.75rem;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ea580c;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.studio-blog-tag:hover {
+  background-color: #ea580c;
+  border-color: #ea580c;
+  color: #ffffff !important;
+}
+
+.studio-root[data-festive="1"] .studio-blog-tag {
+  border-color: rgba(185, 28, 28, 0.45);
+  color: #b91c1c !important;
+}
+
+.studio-root[data-festive="1"] .studio-blog-tag:hover {
+  background: #b91c1c !important;
+  border-color: #b91c1c !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+  transform: none !important;
+  animation: none !important;
+  border-radius: 0 !important;
 }
 
 /* WordPress-like article prose */

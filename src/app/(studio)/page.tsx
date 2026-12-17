@@ -25,7 +25,8 @@ export const metadata: Metadata = studioPageMeta({
 })
 
 export default async function StudioHomepage() {
-  const latestArticles = await listPublishedStudioArticles(3)
+  // Extra rows so the homepage can filter by UI language without empty cards
+  const latestArticles = await listPublishedStudioArticles(12)
   // Serialize dates for client props
   const articles = latestArticles.map((a) => ({
     ...a,

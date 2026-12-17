@@ -6,20 +6,19 @@ import {
   useDeferredValue,
   useState,
   useTransition,
-  ViewTransition,
   type FormEvent,
 } from "react"
 import { ArrowLeft, ArrowRight, Search, X } from "lucide-react"
 import {
   normalizeStudioArticleLocale,
   pickArticlesForLocale,
-  studioArticlePairKey,
   type StudioArticleListItem,
 } from "../../lib/studio-articles-shared"
 import { STUDIO_BLOG_COPY } from "../../data/studio-blog-copy"
 import type { StudioLang } from "../../data/studio-content"
 import { StudioPageShell } from "../StudioPageShell"
 import { StudioArticleReadingProgress } from "../StudioArticleReadingProgress"
+import { StudioViewTransition } from "../StudioViewTransition"
 import { sanitizeArticleHtml } from "@/lib/security/sanitize-article-html"
 
 const PAGE_SIZE = 9
@@ -540,7 +539,6 @@ export function ArticleDetailView({
 }) {
   const router = useRouter()
   const articleLocale = normalizeStudioArticleLocale(article.locale)
-  const pairKey = studioArticlePairKey(article.slug)
   const safeHtml = sanitizeArticleHtml(article.bodyHtml)
   const readingMins = estimateReadingMinutes(
     `${article.brief} ${article.bodyHtml}`
@@ -564,7 +562,7 @@ export function ArticleDetailView({
           <>
             <StudioArticleReadingProgress />
             <article className="studio-blog border-b border-[#DFDDD5] bg-white">
-              <div className="studio-container max-w-3xl pt-28 pb-6 sm:pt-32">
+              <div className="studio-container max-w-2xl pt-28 pb-6 sm:pt-32">
                 <Link
                   href="/articles"
                   className="inline-flex items-center gap-2 text-[13px] font-medium text-[#6B6860] transition-colors hover:text-[#EA580C]"
@@ -578,25 +576,21 @@ export function ArticleDetailView({
                     <Link
                       key={cat}
                       href={`/articles?category=${encodeURIComponent(cat)}`}
-                      className="border border-[#EA580C]/40 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#EA580C] transition-colors hover:bg-[#EA580C] hover:text-white"
+                      className="studio-blog-tag"
                     >
                       #{cat}
                     </Link>
                   ))}
                 </div>
 
-                <ViewTransition
-                  name={`article-title-${pairKey}`}
-                  share="morph"
-                  default="none"
-                >
-                  <h1 className="mt-5 text-[clamp(1.85rem,4.5vw,3.15rem)] font-bold leading-[1.12] tracking-tight text-[#121211]">
+                <StudioViewTransition name={`article-title-${article.slug}`}>
+                  <h1 className="mt-5 text-[clamp(1.75rem,4vw,2.75rem)] font-bold leading-[1.12] tracking-tight text-[#121211]">
                     {article.title}
                   </h1>
-                </ViewTransition>
+                </StudioViewTransition>
 
                 {article.brief ? (
-                  <p className="mt-4 text-[17px] leading-[1.65] text-[#6B6860]">
+                  <p className="mt-4 text-[16px] leading-[1.65] text-[#6B6860]">
                     {article.brief}
                   </p>
                 ) : null}
@@ -612,12 +606,8 @@ export function ArticleDetailView({
                 </div>
               </div>
 
-              <div className="studio-container max-w-4xl">
-                <ViewTransition
-                  name={`article-cover-${pairKey}`}
-                  share="morph"
-                  default="none"
-                >
+              <div className="studio-container max-w-2xl">
+                <StudioViewTransition name={`article-cover-${article.slug}`}>
                   <div className="relative aspect-[16/9] overflow-hidden bg-[#EAE8E1]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
@@ -626,10 +616,10 @@ export function ArticleDetailView({
                       className="h-full w-full object-cover"
                     />
                   </div>
-                </ViewTransition>
+                </StudioViewTransition>
               </div>
 
-              <div className="studio-container max-w-3xl py-10 sm:py-12">
+              <div className="studio-container max-w-2xl py-10 sm:py-12">
                 <div
                   className="studio-article-prose"
                   dangerouslySetInnerHTML={{ __html: safeHtml }}
@@ -707,7 +697,6 @@ function FeaturedArticleCard({
   readLabel: string
   minLabel: string
 }) {
-  const pairKey = studioArticlePairKey(article.slug)
   return (
     <article className="group">
       <Link
@@ -719,11 +708,7 @@ function FeaturedArticleCard({
             {article.categories[0]}
           </span>
         ) : null}
-        <ViewTransition
-          name={`article-cover-${pairKey}`}
-          share="morph"
-          default="none"
-        >
+        <StudioViewTransition name={`article-cover-${article.slug}`}>
           <div className="relative h-full w-full overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -732,7 +717,7 @@ function FeaturedArticleCard({
               className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
             />
           </div>
-        </ViewTransition>
+        </StudioViewTransition>
       </Link>
 
       <div className="flex items-center gap-2 text-[12px] font-medium text-[#7D7A72]">
@@ -744,15 +729,11 @@ function FeaturedArticleCard({
       </div>
 
       <Link href={`/articles/${article.slug}`} className="mt-3 block">
-        <ViewTransition
-          name={`article-title-${pairKey}`}
-          share="morph"
-          default="none"
-        >
+        <StudioViewTransition name={`article-title-${article.slug}`}>
           <h2 className="text-[clamp(1.45rem,3vw,2.1rem)] font-bold leading-snug tracking-tight text-[#121211] transition-colors group-hover:text-[#53514B]">
             {article.title}
           </h2>
-        </ViewTransition>
+        </StudioViewTransition>
       </Link>
       <p className="mt-3 max-w-3xl text-[15px] leading-[1.7] text-[#6B6860]">
         {article.brief}
@@ -779,7 +760,6 @@ function ArticleCard({
   readLabel: string
   minLabel: string
 }) {
-  const pairKey = studioArticlePairKey(article.slug)
   return (
     <article className="group flex h-full flex-col bg-transparent">
       <Link
@@ -791,11 +771,7 @@ function ArticleCard({
             {article.categories[0]}
           </span>
         ) : null}
-        <ViewTransition
-          name={`article-cover-${pairKey}`}
-          share="morph"
-          default="none"
-        >
+        <StudioViewTransition name={`article-cover-${article.slug}`}>
           <div className="relative h-full w-full overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -804,7 +780,7 @@ function ArticleCard({
               className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
           </div>
-        </ViewTransition>
+        </StudioViewTransition>
       </Link>
 
       <div className="flex grow flex-col">
@@ -817,15 +793,11 @@ function ArticleCard({
         </div>
 
         <Link href={`/articles/${article.slug}`} className="transition-colors">
-          <ViewTransition
-            name={`article-title-${pairKey}`}
-            share="morph"
-            default="none"
-          >
+          <StudioViewTransition name={`article-title-${article.slug}`}>
             <h2 className="line-clamp-2 text-[1.15rem] font-bold leading-snug tracking-tight text-[#121211] transition-colors group-hover:text-[#53514B]">
               {article.title}
             </h2>
-          </ViewTransition>
+          </StudioViewTransition>
         </Link>
 
         <p className="mt-3 grow text-[14px] leading-relaxed text-[#6B6860] line-clamp-2">

@@ -114,8 +114,11 @@ export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderP
             scrolled && !introRunning ? "max-w-3xl lg:max-w-4xl" : "max-w-5xl"
           }`}
         >
-          <div className="flex h-12 sm:h-[3.25rem] items-center gap-2 sm:gap-3 px-2.5 sm:px-3">
-            <div data-site-logo className="min-w-0 shrink-0 pl-1.5 pr-1">
+          <div className="flex h-12 sm:h-[3.25rem] min-w-0 items-center gap-2 sm:gap-3 px-2.5 sm:px-3">
+            <div
+              data-site-logo
+              className="flex shrink-0 items-center pl-1.5 pr-1"
+            >
               <StudioLogo
                 size="md"
                 tone={overHero ? "light" : "dark"}
@@ -125,8 +128,8 @@ export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderP
 
             <nav
               aria-label="Primary"
-              data-header-chrome
-              className="hidden lg:flex flex-1 items-center justify-center gap-0.5 px-1"
+              data-header-nav
+              className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 overflow-hidden px-1 lg:flex"
             >
               {links.map((link) => {
                 const isActive = active === link.id
@@ -134,7 +137,7 @@ export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderP
                   <Link
                     key={link.id}
                     href={link.href}
-                    className={`relative inline-flex h-9 items-center rounded-full px-3.5 text-[13px] font-medium transition-colors ${
+                    className={`relative inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition-colors ${
                       isActive ? navActive : navIdle
                     }`}
                   >
@@ -147,20 +150,20 @@ export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderP
                         transition={{ type: "spring", stiffness: 380, damping: 34 }}
                       />
                     ) : null}
-                    <span className="relative z-[1]">{link.label}</span>
+                    <span className="relative z-[1] whitespace-nowrap">
+                      {link.label}
+                    </span>
                   </Link>
                 )
               })}
             </nav>
 
-            <div
-              className="ml-auto flex items-center gap-1.5 sm:gap-2"
-              data-header-chrome
-            >
+            <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
               <div
+                data-header-lang
                 role="group"
                 aria-label="Language"
-                className={`inline-flex h-9 items-center rounded-full border p-0.5 text-[11px] studio-mono ${
+                className={`inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full border p-0.5 text-[11px] studio-mono ${
                   overHero
                     ? "border-white/20 bg-white/8"
                     : "border-[#D4D1C7] bg-white"
@@ -169,7 +172,7 @@ export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderP
                 <button
                   type="button"
                   onClick={() => onLangChange("el")}
-                  className={`inline-flex h-7 items-center justify-center rounded-full px-2.5 cursor-pointer transition-colors ${
+                  className={`inline-flex h-7 items-center justify-center whitespace-nowrap rounded-full px-2.5 cursor-pointer transition-colors ${
                     lang === "el"
                       ? "bg-[#FFF1E8] text-[#C2410C] font-medium"
                       : overHero
@@ -182,7 +185,7 @@ export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderP
                 <button
                   type="button"
                   onClick={() => onLangChange("en")}
-                  className={`inline-flex h-7 items-center justify-center rounded-full px-2.5 cursor-pointer transition-colors ${
+                  className={`inline-flex h-7 items-center justify-center whitespace-nowrap rounded-full px-2.5 cursor-pointer transition-colors ${
                     lang === "en"
                       ? "bg-[#FFF1E8] text-[#C2410C] font-medium"
                       : overHero
@@ -194,27 +197,32 @@ export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderP
                 </button>
               </div>
 
-              <Link
-                href="/start"
-                className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-full bg-[#EA580C] hover:bg-[#C2410C] text-white px-3.5 text-[12.5px] font-medium transition-colors"
+              <div
+                data-header-actions
+                className="flex shrink-0 items-center gap-1.5 sm:gap-2"
               >
-                {copy.nav.cta}
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </Link>
+                <Link
+                  href="/start"
+                  className="hidden h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#EA580C] px-3.5 text-[12.5px] font-medium text-white transition-colors hover:bg-[#C2410C] sm:inline-flex"
+                >
+                  <span className="whitespace-nowrap">{copy.nav.cta}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
+                </Link>
 
-              <button
-                type="button"
-                aria-label="Menu"
-                aria-expanded={open}
-                onClick={() => setOpen((v) => !v)}
-                className={`lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-full border cursor-pointer transition-colors ${
-                  overHero
-                    ? "border-white/25 bg-white/10 text-white"
-                    : "border-[#D4D1C7] bg-white text-[#121211]"
-                }`}
-              >
-                {open ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-              </button>
+                <button
+                  type="button"
+                  aria-label="Menu"
+                  aria-expanded={open}
+                  onClick={() => setOpen((v) => !v)}
+                  className={`lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-full border cursor-pointer transition-colors ${
+                    overHero
+                      ? "border-white/25 bg-white/10 text-white"
+                      : "border-[#D4D1C7] bg-white text-[#121211]"
+                  }`}
+                >
+                  {open ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
           </div>
 
