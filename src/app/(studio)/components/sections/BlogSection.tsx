@@ -18,7 +18,10 @@ export function BlogSection({
   articles: StudioArticleListItem[]
 }) {
   const isEl = lang === "el"
-  const visible = pickArticlesForLocale(articles, lang).slice(0, 3)
+  const ordered = pickArticlesForLocale(articles, lang)
+  // Hero pills own VT names for the first two — avoid duplicate names on this page.
+  const heroVtSlugs = new Set(ordered.slice(0, 2).map((a) => a.slug))
+  const visible = ordered.slice(0, 3)
   if (!visible.length) return null
 
   return (
@@ -48,7 +51,36 @@ export function BlogSection({
         </div>
 
         <ul className="mt-10 grid grid-cols-1 gap-x-7 gap-y-10 md:grid-cols-3">
-          {visible.map((article) => (
+          {visible.map((article) => {
+            const useVt = !heroVtSlugs.has(article.slug)
+            const cover = (
+              <div className="relative h-full w-full overflow-hidden">
+                {article.coverImage &&
+                /^https?:\/\//i.test(article.coverImage) ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={article.coverImage}
+                    alt=""
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                ) : (
+                  <Image
+                    src={article.coverImage || "/studio/hero-bg.jpg"}
+                    alt=""
+                    fill
+                    className="object-cover transition-transform duration-700 group-hover:scale-105"
+                    sizes="(max-width: 768px) 100vw, 33vw"
+                  />
+                )}
+              </div>
+            )
+            const title = (
+              <h3 className="line-clamp-2 text-[1.15rem] font-bold leading-snug tracking-tight text-[#121211] transition-colors group-hover:text-[#53514B]">
+                {article.title}
+              </h3>
+            )
+
+            return (
             <li key={article.slug}>
               <article className="group flex h-full flex-col">
                 <Link
@@ -60,34 +92,22 @@ export function BlogSection({
                       {article.categories[0]}
                     </span>
                   ) : null}
-                  <StudioViewTransition name={`article-cover-${article.slug}`}>
-                    <div className="relative h-full w-full overflow-hidden">
-                      {article.coverImage &&
-                      /^https?:\/\//i.test(article.coverImage) ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={article.coverImage}
-                          alt=""
-                          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                        />
-                      ) : (
-                        <Image
-                          src={article.coverImage || "/studio/hero-bg.jpg"}
-                          alt=""
-                          fill
-                          className="object-cover transition-transform duration-700 group-hover:scale-105"
-                          sizes="(max-width: 768px) 100vw, 33vw"
-                        />
-                      )}
-                    </div>
-                  </StudioViewTransition>
+                  {useVt ? (
+                    <StudioViewTransition name={`article-cover-${article.slug}`}>
+                      {cover}
+                    </StudioViewTransition>
+                  ) : (
+                    cover
+                  )}
                 </Link>
                 <Link href={`/articles/${article.slug}`} className="block">
-                  <StudioViewTransition name={`article-title-${article.slug}`}>
-                    <h3 className="line-clamp-2 text-[1.15rem] font-bold leading-snug tracking-tight text-[#121211] transition-colors group-hover:text-[#53514B]">
-                      {article.title}
-                    </h3>
-                  </StudioViewTransition>
+                  {useVt ? (
+                    <StudioViewTransition name={`article-title-${article.slug}`}>
+                      {title}
+                    </StudioViewTransition>
+                  ) : (
+                    title
+                  )}
                 </Link>
                 <p className="mt-3 flex-1 text-[13.5px] leading-[1.65] text-[#6B6860] line-clamp-2">
                   {article.brief}
@@ -101,7 +121,8 @@ export function BlogSection({
                 </Link>
               </article>
             </li>
-          ))}
+            )
+          })}
         </ul>
       </div>
     </section>

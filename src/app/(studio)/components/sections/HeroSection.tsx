@@ -2,7 +2,12 @@
 
 import Image from "next/image"
 import Link from "next/link"
-import { useLayoutEffect, useState } from "react"
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+} from "react"
 import { motion, useReducedMotion } from "framer-motion"
 import { ArrowRight, Bookmark, MessageCircle, Sparkles } from "lucide-react"
 import type { StudioCopy, StudioLang } from "../../data/studio-content"
@@ -11,6 +16,7 @@ import {
   type StudioArticleListItem,
 } from "../../lib/studio-articles-shared"
 import { STUDIO_INTRO_KEY } from "../StudioIntro"
+import { StudioViewTransition } from "../StudioViewTransition"
 
 interface HeroSectionProps {
   copy: StudioCopy
@@ -54,27 +60,98 @@ function InlineMedia({
   src,
   alt,
   href,
+  previewSrc,
+  title,
+  slug,
+  reduceMotion,
 }: {
   src: string
   alt: string
   href: string
+  previewSrc: string
+  title: string
+  slug?: string
+  reduceMotion: boolean
 }) {
-  return (
-    <Link
-      href={href}
-      data-inline-media
-      aria-label={alt || undefined}
-      className="studio-hero-pill group/pill relative mx-[0.22em] inline-flex h-[0.78em] w-[1.55em] align-middle cursor-pointer overflow-hidden rounded-[999px] border border-white/25 bg-[#1a1917] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]"
-    >
+  const wrapRef = useRef<HTMLSpanElement>(null)
+  const [active, setActive] = useState(false)
+  const [offset, setOffset] = useState({ x: 0, y: 0 })
+
+  function onMove(e: ReactMouseEvent<HTMLSpanElement>) {
+    if (reduceMotion) return
+    const el = wrapRef.current
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    const nx = (e.clientX - rect.left) / rect.width - 0.5
+    const ny = (e.clientY - rect.top) / rect.height - 0.5
+    setOffset({ x: -nx * 56, y: -ny * 40 })
+  }
+
+  const cover = (
+    <div className="h-full w-full overflow-hidden">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={src}
-        alt={alt}
-        className="h-full w-full object-cover"
-        draggable={false}
-      />
-      <span aria-hidden className="studio-hero-pill-shine" />
-    </Link>
+      <img src={previewSrc} alt="" className="h-full w-full object-cover" />
+    </div>
+  )
+
+  const label = (
+    <span className="studio-hero-pill-preview-label">{title}</span>
+  )
+
+  return (
+    <span
+      ref={wrapRef}
+      className="studio-hero-pill-wrap relative mx-[0.22em] inline-flex align-middle"
+      onMouseEnter={() => setActive(true)}
+      onMouseLeave={() => {
+        setActive(false)
+        setOffset({ x: 0, y: 0 })
+      }}
+      onMouseMove={onMove}
+    >
+      <span
+        aria-hidden
+        className={`studio-hero-pill-preview ${active ? "is-active" : ""}`}
+        style={
+          active && !reduceMotion
+            ? {
+                transform: `translate(-50%, -50%) translate3d(${offset.x}px, ${offset.y}px, 0) scale(1)`,
+              }
+            : undefined
+        }
+      >
+        {slug ? (
+          <StudioViewTransition name={`article-cover-${slug}`}>
+            {cover}
+          </StudioViewTransition>
+        ) : (
+          cover
+        )}
+        {slug ? (
+          <StudioViewTransition name={`article-title-${slug}`}>
+            {label}
+          </StudioViewTransition>
+        ) : (
+          label
+        )}
+      </span>
+
+      <Link
+        href={href}
+        data-inline-media
+        aria-label={alt || title || undefined}
+        className="studio-hero-pill group/pill relative z-[2] inline-flex h-[0.78em] w-[1.55em] cursor-pointer overflow-hidden rounded-[999px] border border-white/25 bg-[#1a1917] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={src}
+          alt={alt}
+          className="h-full w-full object-cover"
+          draggable={false}
+        />
+        <span aria-hidden className="studio-hero-pill-shine" />
+      </Link>
+    </span>
   )
 }
 
@@ -103,15 +180,33 @@ export function HeroSection({
     pillArticles[0]
       ? {
           href: `/articles/${pillArticles[0].slug}`,
+          slug: pillArticles[0].slug,
           alt: pillArticles[0].title,
+          title: pillArticles[0].title,
+          previewSrc: pillArticles[0].coverImage || HERO_MEDIA[0].src,
         }
-      : { href: "/articles", alt: articlesLabel },
+      : {
+          href: "/articles",
+          slug: undefined as string | undefined,
+          alt: articlesLabel,
+          title: articlesLabel,
+          previewSrc: HERO_MEDIA[0].src,
+        },
     pillArticles[1]
       ? {
           href: `/articles/${pillArticles[1].slug}`,
+          slug: pillArticles[1].slug,
           alt: pillArticles[1].title,
+          title: pillArticles[1].title,
+          previewSrc: pillArticles[1].coverImage || HERO_MEDIA[1].src,
         }
-      : { href: "/articles", alt: articlesLabel },
+      : {
+          href: "/articles",
+          slug: undefined as string | undefined,
+          alt: articlesLabel,
+          title: articlesLabel,
+          previewSrc: HERO_MEDIA[1].src,
+        },
   ]
 
   useLayoutEffect(() => {
@@ -204,6 +299,10 @@ export function HeroSection({
                 src={HERO_MEDIA[0].src}
                 alt={pillLinks[0].alt}
                 href={pillLinks[0].href}
+                previewSrc={pillLinks[0].previewSrc}
+                title={pillLinks[0].title}
+                slug={pillLinks[0].slug}
+                reduceMotion={!!reduce}
               />
             </motion.span>
             {copy.hero.titleMid}
@@ -213,6 +312,10 @@ export function HeroSection({
                 src={HERO_MEDIA[1].src}
                 alt={pillLinks[1].alt}
                 href={pillLinks[1].href}
+                previewSrc={pillLinks[1].previewSrc}
+                title={pillLinks[1].title}
+                slug={pillLinks[1].slug}
+                reduceMotion={!!reduce}
               />
             </motion.span>
           </motion.h1>
