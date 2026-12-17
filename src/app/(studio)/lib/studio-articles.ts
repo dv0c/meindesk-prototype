@@ -20,13 +20,13 @@ export {
 } from "./studio-articles-shared"
 
 export async function listPublishedStudioArticles(
-  take = 100
+  take?: number
 ): Promise<StudioArticleListItem[]> {
   try {
     const rows = await db.studioArticle.findMany({
       where: { status: "published" },
       orderBy: { publishedAt: "desc" },
-      take,
+      ...(typeof take === "number" && take > 0 ? { take } : {}),
       select: {
         slug: true,
         title: true,

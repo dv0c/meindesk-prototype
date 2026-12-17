@@ -237,6 +237,40 @@ body:has(.studio-root) {
   transition: width 80ms linear;
 }
 
+/* Articles search palette — stay on the studio paper even when the app theme is dark */
+.studio-articles-cmdk,
+.studio-articles-cmdk [cmdk-root],
+.studio-articles-cmdk [cmdk-list],
+.studio-articles-cmdk [cmdk-group],
+.studio-articles-cmdk [cmdk-item],
+.studio-articles-cmdk [cmdk-input-wrapper],
+.studio-articles-cmdk [cmdk-empty] {
+  background-color: #ffffff;
+  color: #121211;
+}
+
+.studio-articles-cmdk [cmdk-input] {
+  color: #121211;
+  background: transparent;
+}
+
+.studio-articles-cmdk [cmdk-input]::placeholder {
+  color: #a3a097;
+}
+
+.studio-articles-cmdk [cmdk-group-heading] {
+  color: #7d7a72;
+}
+
+.studio-articles-cmdk [cmdk-item][data-selected="true"] {
+  background-color: #f6f5f1;
+  color: #121211;
+}
+
+.studio-articles-cmdk [cmdk-item] svg {
+  color: #7d7a72;
+}
+
 /* ----- Work / screenshot frames ----- */
 .studio-work-shot {
   overflow: hidden;

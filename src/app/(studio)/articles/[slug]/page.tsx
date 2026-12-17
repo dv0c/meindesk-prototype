@@ -14,7 +14,7 @@ export const dynamic = "force-static"
 export const revalidate = 60
 
 export async function generateStaticParams() {
-  const articles = await listPublishedStudioArticles(400)
+  const articles = await listPublishedStudioArticles()
   return articles.map((a) => ({ slug: a.slug }))
 }
 

@@ -2,12 +2,7 @@
 
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import {
-  useDeferredValue,
-  useState,
-  useTransition,
-  type FormEvent,
-} from "react"
+import { useDeferredValue, useState, useTransition } from "react"
 import { ArrowLeft, ArrowRight, Search, X } from "lucide-react"
 import {
   normalizeStudioArticleLocale,
@@ -19,6 +14,10 @@ import type { StudioLang } from "../../data/studio-content"
 import { StudioPageShell } from "../StudioPageShell"
 import { StudioArticleReadingProgress } from "../StudioArticleReadingProgress"
 import { StudioViewTransition } from "../StudioViewTransition"
+import {
+  StudioArticlesSearch,
+  StudioArticlesSearchTrigger,
+} from "../StudioArticlesSearch"
 import { sanitizeArticleHtml } from "@/lib/security/sanitize-article-html"
 
 const PAGE_SIZE = 9
@@ -64,6 +63,7 @@ export function ArticlesHubView({
   const searchParams = useSearchParams()
   const [pending, startTransition] = useTransition()
   const [categoryQuery, setCategoryQuery] = useState("")
+  const [searchOpen, setSearchOpen] = useState(false)
 
   const q = searchParams.get("q")?.trim() || ""
   const category = searchParams.get("category")?.trim() || ""
@@ -163,12 +163,6 @@ export function ArticlesHubView({
           })
         }
 
-        function onSearchSubmit(e: FormEvent<HTMLFormElement>) {
-          e.preventDefault()
-          const form = new FormData(e.currentTarget)
-          updateParams({ q: String(form.get("q") || ""), page: 1 })
-        }
-
         return (
           <div className="studio-blog">
             <header className="border-b border-[#DFDDD5] bg-[#F6F5F1]">
@@ -189,6 +183,30 @@ export function ArticlesHubView({
                 <p className="mt-4 max-w-2xl text-[16px] leading-[1.7] text-[#6B6860]">
                   {t.support}
                 </p>
+
+                {articles.length > 0 ? (
+                  <>
+                    <StudioArticlesSearchTrigger
+                      copy={t}
+                      countLabel={`${localized.length} ${
+                        localized.length === 1 ? t.resultsOne : t.resultsMany
+                      }`}
+                      onOpen={() => setSearchOpen(true)}
+                    />
+                    <StudioArticlesSearch
+                      articles={localized}
+                      copy={t}
+                      open={searchOpen}
+                      onOpenChange={setSearchOpen}
+                      onSelectCategory={(name) =>
+                        updateParams({ category: name, q: "", page: 1 })
+                      }
+                      onSelectQuery={(term) =>
+                        updateParams({ q: term, page: 1 })
+                      }
+                    />
+                  </>
+                ) : null}
               </div>
             </header>
 
@@ -355,31 +373,6 @@ export function ArticlesHubView({
 
                     <aside className="lg:col-span-4 xl:col-span-3">
                       <div className="space-y-4 lg:sticky lg:top-28">
-                        <form
-                          onSubmit={onSearchSubmit}
-                          className="border border-[#DFDDD5] bg-[#F6F5F1] p-3"
-                          role="search"
-                        >
-                          <label className="relative block">
-                            <span className="sr-only">{t.searchLabel}</span>
-                            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A3A097]" />
-                            <input
-                              key={q}
-                              name="q"
-                              type="search"
-                              defaultValue={q}
-                              placeholder={t.searchPlaceholder}
-                              className="w-full border border-[#DFDDD5] bg-white py-2 pl-8 pr-2 text-[13px] text-[#121211] outline-none transition-colors placeholder:text-[#A3A097] focus:border-[#EA580C]"
-                            />
-                          </label>
-                          <button
-                            type="submit"
-                            className="mt-2 w-full bg-[#121211] px-3 py-2 text-[12px] font-medium text-white transition-colors hover:bg-[#EA580C]"
-                          >
-                            {t.searchSubmit}
-                          </button>
-                        </form>
-
                         {categories.length > 0 ? (
                           <div className="border border-[#DFDDD5] bg-[#F6F5F1] p-3">
                             <div className="flex items-center justify-between gap-2">

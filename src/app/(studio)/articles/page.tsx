@@ -24,7 +24,7 @@ export const metadata: Metadata = studioPageMeta({
 })
 
 export default async function ArticlesHubPage() {
-  const articles = await listPublishedStudioArticles(200)
+  const articles = await listPublishedStudioArticles()
 
   const jsonLd = {
     "@context": "https://schema.org",
