@@ -121,7 +121,13 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
 
       const fullHeight = window.innerHeight
 
-      // Intro: MEINDESK only first — collapse "Studio" until letter reveal
+      // Intro: MEINDESK only first — collapse "Studio" until letter reveal.
+      // Measure with letters at rest (x:0) so clearing width later does not nudge "u".
+      const markEl = logoMark()
+      const markGap = markEl ? getComputedStyle(markEl).gap : "0px"
+      if (studioLetters.length) {
+        gsap.set(studioLetters, { opacity: 0, x: 0 })
+      }
       if (studioWord) {
         gsap.set(studioWord, {
           width: "auto",
@@ -139,10 +145,8 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
         })
       }
       if (studioLetters.length) {
-        gsap.set(studioLetters, { opacity: 0, x: -14 })
+        gsap.set(studioLetters, { opacity: 0, x: -10 })
       }
-      const markEl = logoMark()
-      const markGap = markEl ? getComputedStyle(markEl).gap : "0px"
       if (markEl && studioWord) {
         gsap.set(markEl, { gap: 0 })
       }
@@ -296,7 +300,13 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
           },
           "studioIn+=0.06",
         )
-        tl.set(studioWord, { clearProps: "width,overflow,marginLeft,visibility" })
+        // Kill transforms first, then release width — avoids the trailing letter jump.
+        tl.set(studioLetters, { x: 0, clearProps: "transform" })
+        tl.set(studioWord, {
+          width: "auto",
+          overflow: "visible",
+          clearProps: "marginLeft,visibility",
+        })
         if (markEl) {
           tl.set(markEl, { clearProps: "gap" })
         }

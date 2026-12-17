@@ -5,7 +5,7 @@ import { ArrowRight, ArrowUpRight } from "lucide-react"
 import type { StudioCopy, StudioLang } from "../../data/studio-content"
 import { getStudioSeo } from "../../data/studio-seo-pages"
 import { Reveal } from "../Reveal"
-import { BrowserFrame } from "../BrowserFrame"
+import { WorkShot } from "../WorkShot"
 
 export function WorkSection({ copy, lang = "el" }: { copy: StudioCopy; lang?: StudioLang }) {
   const featured = copy.workSection.items.find((i) => i.featured) || copy.workSection.items[0]
@@ -39,38 +39,39 @@ export function WorkSection({ copy, lang = "el" }: { copy: StudioCopy; lang?: St
         </Reveal>
 
         <Reveal>
-          <article className="grid grid-cols-1 items-end gap-8 border-y border-[#DFDDD5] py-10 lg:grid-cols-12 lg:gap-10 lg:py-12">
-            <div className="lg:col-span-8">
-              <BrowserFrame
-                url={featured.domain}
+          <article className="grid grid-cols-1 items-end gap-8 border-y border-[#DFDDD5] py-10 lg:grid-cols-12 lg:gap-12 lg:py-14">
+            <Link
+              href={`/work/${featured.id}`}
+              className="block lg:col-span-8"
+              aria-label={featured.name}
+            >
+              <WorkShot
                 src={featured.image}
                 alt={featured.name}
                 heightClassName="h-[18rem] sm:h-[26rem] lg:h-[30rem]"
-                className="rounded-none border-0 shadow-none sm:rounded-[10px] sm:border sm:border-[#DFDDD5]"
+                priority
               />
-            </div>
-            <div className="flex flex-col lg:col-span-4 lg:pb-2">
-              <div className="flex items-center gap-4">
-                <span className="studio-display text-[3rem] leading-none text-[#EA580C]">01</span>
-                <span className="studio-mono text-[11px] text-[#7D7A72]">{featured.sector}</span>
+            </Link>
+            <div className="flex flex-col lg:col-span-4 lg:pb-1">
+              <div className="flex items-baseline gap-3">
+                <span className="studio-mono text-[12px] tabular-nums text-[#EA580C]">01</span>
+                <span className="studio-mono text-[11px] uppercase tracking-[0.14em] text-[#7D7A72]">
+                  {featured.sector}
+                </span>
               </div>
-              <h3 className="mt-5 text-[clamp(1.6rem,3vw,2.25rem)] font-semibold tracking-[-0.03em] text-[#121211]">
+              <h3 className="mt-4 text-[clamp(1.6rem,3vw,2.25rem)] font-semibold tracking-[-0.03em] text-[#121211]">
                 <Link href={`/work/${featured.id}`} className="hover:text-[#EA580C]">
                   {featured.name}
                 </Link>
               </h3>
               <p className="mt-4 text-[15px] leading-[1.65] text-[#53514B]">{featured.summary}</p>
-              <div className="mt-5 flex flex-wrap gap-x-3 gap-y-1">
-                {featured.deliverable.split("·").map((chip) => (
-                  <span key={chip} className="studio-mono text-[11px] text-[#7D7A72]">
-                    {chip.trim()}
-                  </span>
-                ))}
-              </div>
-              <div className="mt-8 flex flex-wrap gap-4">
+              <p className="mt-5 studio-mono text-[11px] text-[#7D7A72]">
+                {featured.deliverable}
+              </p>
+              <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3">
                 <Link
                   href={`/work/${featured.id}`}
-                  className="inline-flex items-center gap-2 border-b border-[#121211]/35 pb-1 text-[13.5px] font-medium text-[#121211] transition-colors hover:border-[#EA580C] hover:text-[#EA580C]"
+                  className="inline-flex items-center gap-2 text-[13.5px] font-medium text-[#121211] transition-colors hover:text-[#EA580C]"
                 >
                   {seoUi.viewDetails}
                   <ArrowRight className="h-4 w-4" />
@@ -79,7 +80,7 @@ export function WorkSection({ copy, lang = "el" }: { copy: StudioCopy; lang?: St
                   href={featured.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="group inline-flex items-center gap-2 border-b border-[#121211]/35 pb-1 text-[13.5px] font-medium text-[#121211] transition-colors hover:border-[#EA580C] hover:text-[#EA580C]"
+                  className="group inline-flex items-center gap-2 text-[13.5px] font-medium text-[#121211] transition-colors hover:text-[#EA580C]"
                 >
                   {copy.workSection.visitLabel}
                   <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -89,29 +90,34 @@ export function WorkSection({ copy, lang = "el" }: { copy: StudioCopy; lang?: St
           </article>
         </Reveal>
 
-        <div className="mt-12 grid grid-cols-1 gap-10 md:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-x-10 gap-y-14 md:grid-cols-2 md:mt-6">
           {rest.map((item, i) => {
             const num = String(i + 2).padStart(2, "0")
             return (
               <Reveal key={item.id} delay={0.05 * (i % 4)}>
                 <article className="group flex flex-col">
-                  <div className="mb-3 flex items-center justify-between">
-                    <span className="studio-display text-[2rem] leading-none text-[#EA580C]/70">
+                  <div className="mb-4 flex items-baseline justify-between gap-4">
+                    <span className="studio-mono text-[12px] tabular-nums text-[#EA580C]">
                       {num}
                     </span>
-                    <span className="studio-mono text-[11px] text-[#7D7A72]">{item.sector}</span>
+                    <span className="studio-mono text-[11px] uppercase tracking-[0.14em] text-[#7D7A72]">
+                      {item.sector}
+                    </span>
                   </div>
-                  <BrowserFrame
-                    url={item.domain}
-                    src={item.image}
-                    alt={item.name}
-                    heightClassName="h-48 sm:h-56"
-                  />
-                  <h3 className="mt-5 text-[20px] font-semibold tracking-tight text-[#121211]">
-                    {item.name}
+                  <Link href={`/work/${item.id}`} className="block" aria-label={item.name}>
+                    <WorkShot
+                      src={item.image}
+                      alt={item.name}
+                      heightClassName="h-52 sm:h-64"
+                    />
+                  </Link>
+                  <h3 className="mt-5 text-[1.35rem] font-semibold tracking-[-0.02em] text-[#121211] transition-colors group-hover:text-[#53514B]">
+                    <Link href={`/work/${item.id}`}>{item.name}</Link>
                   </h3>
-                  <p className="mt-2 flex-1 text-[14px] leading-[1.6] text-[#53514B]">{item.summary}</p>
-                  <div className="mt-5 flex items-center justify-between border-t border-[#DFDDD5] pt-4">
+                  <p className="mt-2 flex-1 text-[14px] leading-[1.65] text-[#53514B]">
+                    {item.summary}
+                  </p>
+                  <div className="mt-5 flex items-center justify-between gap-4">
                     <span className="studio-mono text-[11px] text-[#7D7A72]">{item.domain}</span>
                     <a
                       href={item.url}

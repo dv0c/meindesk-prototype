@@ -8,7 +8,7 @@ import type { StudioCopy, StudioLang } from "../../data/studio-content"
 import { getStudioSeo } from "../../data/studio-seo-pages"
 import { formatStudioMoney, useStudioVat } from "../../lib/studio-vat"
 import { StudioPageShell } from "../StudioPageShell"
-import { BrowserFrame } from "../BrowserFrame"
+import { WorkShot } from "../WorkShot"
 import {
   LandingAudience,
   LandingCatalog,
@@ -467,19 +467,30 @@ export function WorkHubView() {
               outcomes={hub.outcomes}
             />
             <LandingCatalog heading={hub.catalogHeading}>
-              <div className="grid grid-cols-1 gap-10 md:grid-cols-2">
-                {copy.workSection.items.map((item) => (
-                  <article key={item.id} className="flex flex-col">
-                    <BrowserFrame
-                      url={item.domain}
-                      src={item.image}
-                      alt={item.name}
-                      heightClassName="h-[14rem] sm:h-[18rem]"
-                      className="rounded-none border-0 sm:rounded-[10px] sm:border sm:border-[#DFDDD5]"
-                    />
-                    <p className="mt-4 studio-mono text-[11px] text-[#7D7A72]">{item.sector}</p>
-                    <h3 className="mt-2 text-[22px] font-semibold text-[#121211]">{item.name}</h3>
-                    <p className="mt-3 text-[14.5px] leading-[1.6] text-[#53514B]">{item.summary}</p>
+              <div className="grid grid-cols-1 gap-x-10 gap-y-14 md:grid-cols-2">
+                {copy.workSection.items.map((item, i) => (
+                  <article key={item.id} className="group flex flex-col">
+                    <div className="mb-4 flex items-baseline justify-between gap-4">
+                      <span className="studio-mono text-[12px] tabular-nums text-[#EA580C]">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <span className="studio-mono text-[11px] uppercase tracking-[0.14em] text-[#7D7A72]">
+                        {item.sector}
+                      </span>
+                    </div>
+                    <Link href={`/work/${item.id}`} className="block" aria-label={item.name}>
+                      <WorkShot
+                        src={item.image}
+                        alt={item.name}
+                        heightClassName="h-[14rem] sm:h-[18rem]"
+                      />
+                    </Link>
+                    <h3 className="mt-5 text-[1.35rem] font-semibold tracking-[-0.02em] text-[#121211] transition-colors group-hover:text-[#53514B]">
+                      <Link href={`/work/${item.id}`}>{item.name}</Link>
+                    </h3>
+                    <p className="mt-2 text-[14.5px] leading-[1.65] text-[#53514B]">
+                      {item.summary}
+                    </p>
                     <Link
                       href={`/work/${item.id}`}
                       className="mt-5 inline-flex items-center gap-2 text-[13.5px] font-medium text-[#121211] hover:text-[#EA580C]"

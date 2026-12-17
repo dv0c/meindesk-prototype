@@ -42,9 +42,19 @@ export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderP
 
   useLayoutEffect(() => {
     const onScroll = () => {
-      setScrolled(window.scrollY > 24)
+      if (!isHome) {
+        setScrolled(true)
+        return
+      }
 
-      if (!isHome) return
+      // Hero geometry (not raw scrollY) so festive banner offset cannot flip the island tone.
+      const hero = document.querySelector<HTMLElement>("[data-home-hero]")
+      if (hero) {
+        const headerBand = 88
+        setScrolled(hero.getBoundingClientRect().bottom <= headerBand)
+      } else {
+        setScrolled(window.scrollY > 24)
+      }
 
       const ids = ["services", "demos", "work", "process", "packages", "contact"]
       let current = ""
@@ -57,7 +67,11 @@ export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderP
     }
     onScroll()
     window.addEventListener("scroll", onScroll, { passive: true })
-    return () => window.removeEventListener("scroll", onScroll)
+    window.addEventListener("resize", onScroll, { passive: true })
+    return () => {
+      window.removeEventListener("scroll", onScroll)
+      window.removeEventListener("resize", onScroll)
+    }
   }, [isHome])
 
   useEffect(() => {
@@ -111,7 +125,9 @@ export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderP
           data-header-island
           data-over-hero={overHero ? "1" : "0"}
           className={`mx-auto flex w-full flex-col overflow-hidden rounded-[22px] border backdrop-blur-2xl transition-[max-width,background-color,border-color,box-shadow,color] duration-300 ${chipTone} ${
-            scrolled && !introRunning ? "max-w-3xl lg:max-w-4xl" : "max-w-5xl"
+            scrolled && !introRunning
+              ? "max-w-3xl lg:max-w-4xl 2xl:max-w-5xl"
+              : "max-w-5xl 2xl:max-w-7xl"
           }`}
         >
           <div className="flex h-12 sm:h-[3.25rem] min-w-0 items-center gap-2 sm:gap-3 px-2.5 sm:px-3">

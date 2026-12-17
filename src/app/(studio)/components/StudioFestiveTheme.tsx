@@ -138,10 +138,11 @@ export function StudioFestiveTheme() {
       setEnterDone(true)
       return
     }
-    const id = window.requestAnimationFrame(() => setEntered(true))
-    const doneTimer = window.setTimeout(() => setEnterDone(true), 540)
+    // Let intro handoff settle before the banner pushes the header down.
+    const id = window.setTimeout(() => setEntered(true), 420)
+    const doneTimer = window.setTimeout(() => setEnterDone(true), 960)
     return () => {
-      window.cancelAnimationFrame(id)
+      window.clearTimeout(id)
       window.clearTimeout(doneTimer)
     }
   }, [bannerAllowed, introReady, isStart])

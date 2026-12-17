@@ -39,7 +39,7 @@ export function StudioLogo({
   const letterTone =
     tone === "light" ? "studio-logo-letter--light" : "studio-logo-letter--dark"
   const studioClass =
-    tone === "light" ? "text-[#E8E5DC]" : "text-[#6B6860]"
+    tone === "light" ? "text-[#F6F5F1]" : "text-[#6B6860]"
 
   const content = (
     <span

@@ -91,6 +91,11 @@ body:has(.studio-root) {
   will-change: transform, opacity;
 }
 
+/* Keep letter metrics stable after intro stagger clears transforms */
+.studio-logo-studio[data-studio-word] {
+  white-space: nowrap;
+}
+
 .studio-container {
   width: 100%;
   max-width: 1320px;
@@ -230,6 +235,13 @@ body:has(.studio-root) {
   background: var(--studio-accent);
   transform-origin: left;
   transition: width 80ms linear;
+}
+
+/* ----- Work / screenshot frames ----- */
+.studio-work-shot {
+  overflow: hidden;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 /* ----- Screenshot hover scroll ----- */
