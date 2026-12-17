@@ -69,10 +69,10 @@ export const metadata: Metadata = {
     url: "https://meindesk.gr",
     images: [
       {
-        url: "https://meindesk.gr/studio/hero-bg.jpg",
+        url: "https://meindesk.gr/studio/og-default.png",
         width: 1200,
         height: 630,
-        alt: "MEINDESK Studio — hero",
+        alt: "MEINDESK Studio",
       },
     ],
   },
@@ -81,7 +81,7 @@ export const metadata: Metadata = {
     title: "MEINDESK Studio — Ιστοσελίδες, E-shop, PDA",
     description:
       "Ιστοσελίδες, e-shops, PDA παραγγελιοληψία και web εφαρμογές από την Αμαλιάδα.",
-    images: ["https://meindesk.gr/studio/hero-bg.jpg"],
+    images: ["https://meindesk.gr/studio/og-default.png"],
   },
   robots: {
     index: true,
@@ -89,8 +89,15 @@ export const metadata: Metadata = {
     googleBot: { index: true, follow: true },
   },
   icons: {
-    icon: [{ url: "/meindesk-studio-icon.svg", type: "image/svg+xml" }],
-    apple: "/meindesk-studio-icon.svg",
+    icon: [
+      { url: "/studio/favicon.svg", type: "image/svg+xml" },
+      { url: "/studio/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/studio/favicon-48.png", sizes: "48x48", type: "image/png" },
+      { url: "/studio/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/studio/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/studio/apple-touch-icon.png", sizes: "180x180" }],
+    shortcut: "/studio/favicon.svg",
   },
 }
 
@@ -102,7 +109,8 @@ const localBusinessJsonLd = {
   url: "https://meindesk.gr",
   email: "hello@meindesk.gr",
   telephone: ["+302622027902", "+306986871900"],
-  image: "https://meindesk.gr/meindesk-studio-icon.svg",
+  image: "https://meindesk.gr/studio/og-default.png",
+  logo: "https://meindesk.gr/studio/logo-light.svg",
   address: {
     "@type": "PostalAddress",
     streetAddress: "25ης Μαρτίου 24",

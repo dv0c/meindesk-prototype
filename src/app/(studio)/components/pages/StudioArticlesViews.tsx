@@ -236,15 +236,13 @@ export function ArticlesHubView({
                           }`}
                         >
                           <span className="inline-flex items-center gap-2 bg-[#121211] px-3 py-1.5 text-[12px] font-medium text-white">
-                            {category ? (
-                              <span className="text-[#EA580C]">{category}</span>
-                            ) : null}
+                            {category ? <span>{category}</span> : null}
                             {q ? (
                               <>
                                 {category ? (
                                   <span className="text-white/35">·</span>
                                 ) : null}
-                                <span className="text-[#EA580C]">«{q}»</span>
+                                <span>«{q}»</span>
                               </>
                             ) : null}
                             <button

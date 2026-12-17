@@ -1,7 +1,14 @@
 import type { Metadata } from "next"
 
 const SITE_URL = "https://meindesk.gr"
-const DEFAULT_OG = "/studio/hero-bg.jpg"
+const DEFAULT_OG = "/studio/og-default.png"
+const HERO_OG = "/studio/hero-bg.jpg"
+
+export const STUDIO_FAVICON = "/studio/favicon.svg"
+export const STUDIO_APPLE_ICON = "/studio/apple-touch-icon.png"
+export const STUDIO_LOGO_LIGHT = "/studio/logo-light.svg"
+export const STUDIO_LOGO_DARK = "/studio/logo-dark.svg"
+export const STUDIO_ICON_MARK = "/studio/favicon.svg"
 
 export function studioAbsoluteUrl(path = "/"): string {
   if (!path || path === "/") return SITE_URL
@@ -83,6 +90,7 @@ export function studioPageMeta({
   }
 }
 
-export const STUDIO_HERO_OG = studioAbsoluteUrl(DEFAULT_OG)
+export const STUDIO_DEFAULT_OG = studioAbsoluteUrl(DEFAULT_OG)
+export const STUDIO_HERO_OG = studioAbsoluteUrl(HERO_OG)
 
 export { SITE_URL as STUDIO_SITE_URL }

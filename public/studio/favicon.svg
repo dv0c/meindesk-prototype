@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="MEINDESK Studio">
+  <rect width="64" height="64" rx="12" fill="#121211"/>
+  <path d="M15 47V17h5.4L32 34.8 43.6 17H49v30h-5.2V26.2L34.1 41.2h-4.2L20.2 26.2V47H15Z" fill="#F6F5F1"/>
+  <rect x="44" y="43" width="5" height="5" rx="0.5" fill="#EA580C"/>
+</svg>

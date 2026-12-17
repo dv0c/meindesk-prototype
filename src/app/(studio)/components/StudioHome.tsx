@@ -44,7 +44,7 @@ export function StudioHome({
         <StudioSiteHeader copy={copy} lang={lang} onLangChange={setLang} />
 
         <main className="flex-1">
-          <HeroSection copy={copy} lang={lang} />
+          <HeroSection copy={copy} lang={lang} articles={latestArticles} />
           <div data-home-rest>
             <ServicesMarqueeSection copy={copy} />
             <ServicesSection copy={copy} lang={lang} />

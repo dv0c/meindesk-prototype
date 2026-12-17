@@ -79,7 +79,7 @@ export default async function ArticlePage({ params }: Props) {
           url: "https://meindesk.gr",
           logo: {
             "@type": "ImageObject",
-            url: "https://meindesk.gr/meindesk-studio-icon.svg",
+            url: "https://meindesk.gr/studio/logo-light.svg",
           },
         },
         mainEntityOfPage: url,

@@ -6,11 +6,16 @@ import { useLayoutEffect, useState } from "react"
 import { motion, useReducedMotion } from "framer-motion"
 import { ArrowRight, Bookmark, MessageCircle, Sparkles } from "lucide-react"
 import type { StudioCopy, StudioLang } from "../../data/studio-content"
+import {
+  pickArticlesForLocale,
+  type StudioArticleListItem,
+} from "../../lib/studio-articles-shared"
 import { STUDIO_INTRO_KEY } from "../StudioIntro"
 
 interface HeroSectionProps {
   copy: StudioCopy
   lang: StudioLang
+  articles?: StudioArticleListItem[]
 }
 
 const HERO_MEDIA = [
@@ -45,11 +50,21 @@ function Laurel({ mirror = false }: { mirror?: boolean }) {
   )
 }
 
-function InlineMedia({ src, alt }: { src: string; alt: string }) {
+function InlineMedia({
+  src,
+  alt,
+  href,
+}: {
+  src: string
+  alt: string
+  href: string
+}) {
   return (
-    <span
+    <Link
+      href={href}
       data-inline-media
-      className="mx-[0.22em] inline-flex h-[0.78em] w-[1.55em] translate-y-[-0.08em] align-middle overflow-hidden rounded-[999px] border border-white/25 bg-[#1a1917] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]"
+      aria-label={alt || undefined}
+      className="studio-hero-pill group/pill relative mx-[0.22em] inline-flex h-[0.78em] w-[1.55em] align-middle cursor-pointer overflow-hidden rounded-[999px] border border-white/25 bg-[#1a1917] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -58,7 +73,8 @@ function InlineMedia({ src, alt }: { src: string; alt: string }) {
         className="h-full w-full object-cover"
         draggable={false}
       />
-    </span>
+      <span aria-hidden className="studio-hero-pill-shine" />
+    </Link>
   )
 }
 
@@ -73,10 +89,30 @@ function shouldSelfAnimate() {
   return false
 }
 
-export function HeroSection({ copy, lang }: HeroSectionProps) {
+export function HeroSection({
+  copy,
+  lang,
+  articles = [],
+}: HeroSectionProps) {
   const reduce = useReducedMotion()
   const [selfAnimate, setSelfAnimate] = useState(false)
   const isEl = lang === "el"
+  const pillArticles = pickArticlesForLocale(articles, lang).slice(0, 2)
+  const articlesLabel = isEl ? "Άρθρα" : "Articles"
+  const pillLinks = [
+    pillArticles[0]
+      ? {
+          href: `/articles/${pillArticles[0].slug}`,
+          alt: pillArticles[0].title,
+        }
+      : { href: "/articles", alt: articlesLabel },
+    pillArticles[1]
+      ? {
+          href: `/articles/${pillArticles[1].slug}`,
+          alt: pillArticles[1].title,
+        }
+      : { href: "/articles", alt: articlesLabel },
+  ]
 
   useLayoutEffect(() => {
     setSelfAnimate(shouldSelfAnimate())
@@ -164,12 +200,20 @@ export function HeroSection({ copy, lang }: HeroSectionProps) {
           >
             {copy.hero.titleStart}
             <motion.span className="inline" {...mediaItem(0.32)}>
-              <InlineMedia src={HERO_MEDIA[0].src} alt={HERO_MEDIA[0].alt} />
+              <InlineMedia
+                src={HERO_MEDIA[0].src}
+                alt={pillLinks[0].alt}
+                href={pillLinks[0].href}
+              />
             </motion.span>
             {copy.hero.titleMid}
             {copy.hero.titleEnd}
             <motion.span className="inline" {...mediaItem(0.44)}>
-              <InlineMedia src={HERO_MEDIA[1].src} alt={HERO_MEDIA[1].alt} />
+              <InlineMedia
+                src={HERO_MEDIA[1].src}
+                alt={pillLinks[1].alt}
+                href={pillLinks[1].href}
+              />
             </motion.span>
           </motion.h1>
 

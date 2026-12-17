@@ -334,7 +334,8 @@ export function buildLocationJsonLd(location: StudioLocation, copy: LocationPage
     url: "https://meindesk.gr",
     telephone: ["+302622027902", "+306986871900"],
     email: "hello@meindesk.gr",
-    image: "https://meindesk.gr/meindesk-studio-icon.svg",
+    image: "https://meindesk.gr/studio/og-default.png",
+    logo: "https://meindesk.gr/studio/logo-light.svg",
     address: {
       "@type": "PostalAddress",
       streetAddress: "25ης Μαρτίου 24",
@@ -378,7 +379,7 @@ export function buildLocationJsonLd(location: StudioLocation, copy: LocationPage
         about: { "@id": `${url}#service` },
         primaryImageOfPage: {
           "@type": "ImageObject",
-          url: "https://meindesk.gr/studio/hero-bg.jpg",
+          url: "https://meindesk.gr/studio/og-default.png",
         },
         breadcrumb: { "@id": `${url}#breadcrumb` },
       },

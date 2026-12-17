@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 100" fill="none" role="img" aria-label="MEINDESK Studio">
+  <text
+    x="8"
+    y="72"
+    font-family="Impact, Haettenschweiler, 'Arial Narrow Bold', 'Arial Black', sans-serif"
+    font-size="76"
+    font-weight="400"
+    letter-spacing="-1.5"
+  >
+    <tspan fill="#EA580C">M</tspan><tspan fill="#F6F5F1">EINDESK</tspan>
+  </text>
+  <text
+    x="455"
+    y="66"
+    font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
+    font-size="26"
+    font-weight="700"
+    letter-spacing="3"
+    fill="#E8E5DC"
+  >STUDIO</text>
+</svg>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { StudioHome } from "./components/StudioHome"
 import { listPublishedStudioArticles } from "./lib/studio-articles"
-import { STUDIO_HERO_OG, studioPageMeta } from "./lib/studio-seo-meta"
+import { STUDIO_DEFAULT_OG, studioPageMeta } from "./lib/studio-seo-meta"
 
 export const dynamic = "force-static"
 export const revalidate = 60
@@ -13,8 +13,8 @@ export const metadata: Metadata = studioPageMeta({
     "Στούντιο στην Αμαλιάδα: ιστοσελίδες, e-shops, PDA παραγγελιοληψία για εστίαση, web εφαρμογές και έτοιμα demos ανά κλάδο.",
   path: "/",
   absoluteTitle: true,
-  image: STUDIO_HERO_OG,
-  imageAlt: "MEINDESK Studio — hero",
+  image: STUDIO_DEFAULT_OG,
+  imageAlt: "MEINDESK Studio",
   keywords: [
     "MEINDESK Studio",
     "ιστοσελίδες Αμαλιάδα",
