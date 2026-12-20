@@ -38,6 +38,50 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async redirects() {
+    return [
+      {
+        source: "/kataskevi-istoselidas/nafplaktos",
+        destination: "/kataskevi-istoselidas/nafpaktos",
+        permanent: true,
+      },
+      {
+        source: "/kataskevi-istoselidas/mesolongi",
+        destination: "/kataskevi-istoselidas/messolongi",
+        permanent: true,
+      },
+      {
+        source: "/kataskevi-istoselidas/veroia",
+        destination: "/kataskevi-istoselidas/veria",
+        permanent: true,
+      },
+      {
+        source: "/kataskevi-istoselidas/athens",
+        destination: "/kataskevi-istoselidas/athina",
+        permanent: true,
+      },
+      {
+        source: "/kataskevi-istoselidas/heraklion",
+        destination: "/kataskevi-istoselidas/irakleio",
+        permanent: true,
+      },
+      {
+        source: "/kataskevi-istoselidas/rhodes",
+        destination: "/kataskevi-istoselidas/rodos",
+        permanent: true,
+      },
+      {
+        source: "/kataskevi-istoselidas/corfu",
+        destination: "/kataskevi-istoselidas/kerkyra",
+        permanent: true,
+      },
+      {
+        source: "/kataskevi-istoselidas/thessalonica",
+        destination: "/kataskevi-istoselidas/thessaloniki",
+        permanent: true,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

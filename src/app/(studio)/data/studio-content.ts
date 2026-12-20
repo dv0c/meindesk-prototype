@@ -511,7 +511,7 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
       titleMid: " να σχεδιάζει προϊόντα ",
       titleEnd: "φτιαγμένα για να πουλάνε",
       description:
-        "Ανεξάρτητο στούντιο στην Αμαλιάδα. Επαγγελματικές ιστοσελίδες, e-shops και web εφαρμογές με μετρήσιμο αποτέλεσμα — από το πρώτο brief μέχρι το launch.",
+        "Κατασκευή ιστοσελίδας σε όλη την Ελλάδα, με έδρα την Αμαλιάδα. Επαγγελματικά websites, e-shops και web εφαρμογές με μετρήσιμο αποτέλεσμα — από το πρώτο brief μέχρι το launch.",
       primaryCta: "Ξεκινήστε Έργο",
       secondaryCta: "Δείτε έτοιμα sites",
       counters: [

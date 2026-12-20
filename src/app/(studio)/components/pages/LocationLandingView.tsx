@@ -58,7 +58,7 @@ export function LocationHubView() {
               Κατασκευή ιστοσελίδας — {label.el}
             </h2>
             <p className="mt-3 text-[15px] text-[#6B6860]">
-              {locations.length} περιοχές με τοπικές SEO σελίδες υπηρεσιών.
+              {locations.length} περιοχές με σελίδες κατασκευής ιστοσελίδας.
             </p>
           </div>
           <ul className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -66,12 +66,12 @@ export function LocationHubView() {
               <li key={loc.slug}>
                 <Link
                   href={locationPath(loc.slug)}
-                  title={`Κατασκευή ιστοσελίδας ${loc.name}`}
+                  title={`Κατασκευή ιστοσελίδας ${loc.locative}`}
                   className="group flex items-center justify-between gap-3 border border-[#DFDDD5] bg-white px-4 py-3.5 transition-colors hover:border-[#EA580C]"
                 >
                   <span className="min-w-0">
                     <span className="block text-[14px] font-semibold text-[#121211] group-hover:text-[#EA580C]">
-                      Κατασκευή ιστοσελίδας {loc.name}
+                      Κατασκευή ιστοσελίδας {loc.locative}
                     </span>
                     <span className="mt-0.5 block text-[12px] text-[#7D7A72]">
                       {loc.prefecture} · Web design {loc.nameEn}
@@ -112,6 +112,7 @@ export function LocationLandingView({ slug }: { slug: string }) {
   if (!location) return null
 
   const copy = buildLocationPageCopy(location)
+  const canonicalSlug = location.slug
   const nearby = getNearbyLocations(slug, 12)
   const ui = STUDIO_SEO.el.ui
   const contact = STUDIO_CONTENT.el.contact
@@ -123,7 +124,7 @@ export function LocationLandingView({ slug }: { slug: string }) {
         eyebrow={copy.eyebrow}
         heading={copy.heading}
         support={copy.support}
-        primaryHref={`/start?location=${slug}`}
+        primaryHref={`/start?location=${canonicalSlug}`}
         primaryLabel={copy.primaryCta}
         secondaryHref="/packages"
         secondaryLabel={copy.secondaryCta}
@@ -334,7 +335,7 @@ export function LocationLandingView({ slug }: { slug: string }) {
               {copy.nearbyTitle}
             </h2>
             <p className="mt-2 text-[14px] text-[#6B6860]">
-              Σχετικές σελίδες κατασκευής ιστοσελίδας κοντά στην {location.name}.
+              Σχετικές σελίδες κατασκευής ιστοσελίδας κοντά σε {location.name}.
             </p>
           </div>
           <Link
@@ -385,7 +386,7 @@ export function LocationLandingView({ slug }: { slug: string }) {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
-                href={`/start?location=${slug}`}
+                href={`/start?location=${canonicalSlug}`}
                 className="inline-flex items-center gap-2 bg-[#EA580C] px-6 py-3.5 text-[14px] font-medium text-white transition-colors hover:bg-[#C2410C]"
               >
                 {copy.primaryCta}
@@ -403,16 +404,16 @@ export function LocationLandingView({ slug }: { slug: string }) {
           <address className="lg:col-span-5 not-italic border border-white/10 bg-white/5 p-6">
             <div className="flex items-center gap-2 text-[12px] studio-mono uppercase tracking-[0.14em] text-[#A3A097]">
               <MapPin className="h-3.5 w-3.5 text-[#EA580C]" />
-              Τοπική κάλυψη · NAP
+              Εξυπηρέτηση · έδρα
             </div>
             <p className="mt-3 text-[15px] font-semibold text-[#F6F5F1]">
-              Κατασκευή ιστοσελίδας {location.name}
+              Κατασκευή ιστοσελίδας {location.locative}
             </p>
             <p className="mt-1 text-[13px] text-[#A3A097]">
-              {location.name}, {location.prefecture}, Ελλάδα
+              Κάλυψη: {location.name}, {location.prefecture}, Ελλάδα
             </p>
             <p className="mt-4 text-[13px] leading-[1.6] text-[#C6C3B8]">
-              MEINDESK Studio · 25ης Μαρτίου 24, Αμαλιάδα 272 00, Ηλεία
+              Έδρα: MEINDESK Studio · 25ης Μαρτίου 24, Αμαλιάδα 272 00, Ηλεία
             </p>
             <p className="mt-2 text-[13px] text-[#C6C3B8]">
               <a href={`mailto:${contact.email}`} className="hover:text-[#EA580C]">
@@ -438,12 +439,12 @@ function NearbyCard({ location }: { location: StudioLocation }) {
     <li>
       <Link
         href={locationPath(location.slug)}
-        title={`Κατασκευή ιστοσελίδας ${location.name}`}
+        title={`Κατασκευή ιστοσελίδας ${location.locative}`}
         className="group flex items-center justify-between gap-3 border border-[#DFDDD5] bg-white px-4 py-3.5 transition-colors hover:border-[#EA580C]"
       >
         <span>
           <span className="block text-[14px] font-semibold text-[#121211] group-hover:text-[#EA580C]">
-            Κατασκευή ιστοσελίδας {location.name}
+            Κατασκευή ιστοσελίδας {location.locative}
           </span>
           <span className="text-[12px] text-[#7D7A72]">{location.prefecture}</span>
         </span>

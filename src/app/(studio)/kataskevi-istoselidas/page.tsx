@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { LocationHubView } from "../components/pages/LocationLandingView"
 import { buildLocationHubCopy } from "../data/studio-location-content"
 import { LOCATION_SLUGS, STUDIO_LOCATIONS, locationPath } from "../data/studio-locations"
-import { studioPageMeta } from "../lib/studio-seo-meta"
+import { STUDIO_SITE_URL, studioPageMeta } from "../lib/studio-seo-meta"
 
 export const dynamic = "force-static"
 export const revalidate = false
@@ -18,7 +18,7 @@ export const metadata: Metadata = studioPageMeta({
   geo: {
     region: "GR",
     placename: "Ελλάδα",
-    position: "37.798;21.35",
+    position: "39.074;21.824",
   },
 })
 
@@ -28,12 +28,12 @@ export default function KataskeviIstoselidasHubPage() {
     "@graph": [
       {
         "@type": "CollectionPage",
-        "@id": "https://meindesk.gr/kataskevi-istoselidas#webpage",
-        url: "https://meindesk.gr/kataskevi-istoselidas",
+        "@id": `${STUDIO_SITE_URL}/kataskevi-istoselidas#webpage`,
+        url: `${STUDIO_SITE_URL}/kataskevi-istoselidas`,
         name: hub.metaTitle,
         description: hub.metaDescription,
         inLanguage: "el-GR",
-        isPartOf: { "@id": "https://meindesk.gr/#website" },
+        isPartOf: { "@id": `${STUDIO_SITE_URL}/#website` },
       },
       {
         "@type": "ItemList",
@@ -43,8 +43,8 @@ export default function KataskeviIstoselidasHubPage() {
         itemListElement: STUDIO_LOCATIONS.map((loc, i) => ({
           "@type": "ListItem",
           position: i + 1,
-          name: `Κατασκευή ιστοσελίδας ${loc.name}`,
-          url: `https://meindesk.gr${locationPath(loc.slug)}`,
+          name: `Κατασκευή ιστοσελίδας ${loc.locative}`,
+          url: `${STUDIO_SITE_URL}${locationPath(loc.slug)}`,
         })),
       },
       {
@@ -54,13 +54,13 @@ export default function KataskeviIstoselidasHubPage() {
             "@type": "ListItem",
             position: 1,
             name: "Αρχική",
-            item: "https://meindesk.gr/",
+            item: `${STUDIO_SITE_URL}/`,
           },
           {
             "@type": "ListItem",
             position: 2,
             name: "Κατασκευή ιστοσελίδας",
-            item: "https://meindesk.gr/kataskevi-istoselidas",
+            item: `${STUDIO_SITE_URL}/kataskevi-istoselidas`,
           },
         ],
       },

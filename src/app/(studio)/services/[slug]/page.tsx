@@ -6,6 +6,7 @@ import {
   SERVICE_SLUGS,
   STUDIO_SEO,
 } from "../../data/studio-seo-pages"
+import { STUDIO_SITE_URL } from "../../lib/studio-seo-meta"
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -41,7 +42,7 @@ export default async function ServiceFeaturePage({ params }: Props) {
           provider: {
             "@type": "LocalBusiness",
             name: "MEINDESK Studio",
-            url: "https://meindesk.gr",
+            url: STUDIO_SITE_URL,
             address: {
               "@type": "PostalAddress",
               streetAddress: "25ης Μαρτίου 24",
@@ -51,7 +52,7 @@ export default async function ServiceFeaturePage({ params }: Props) {
             },
           },
           areaServed: "GR",
-          url: `https://meindesk.gr/services/${slug}`,
+          url: `${STUDIO_SITE_URL}/services/${slug}`,
         }
       : {
           "@context": "https://schema.org",
@@ -61,9 +62,9 @@ export default async function ServiceFeaturePage({ params }: Props) {
           provider: {
             "@type": "LocalBusiness",
             name: "MEINDESK Studio",
-            url: "https://meindesk.gr",
+            url: STUDIO_SITE_URL,
           },
-          url: `https://meindesk.gr/services/${slug}`,
+          url: `${STUDIO_SITE_URL}/services/${slug}`,
         }
     : null
 

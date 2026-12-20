@@ -5,7 +5,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: "/",
+        allow: ["/", "/studio/", "/llms.txt"],
         disallow: ["/admin/", "/dashboard/", "/api/", "/studio", "/login", "/signup"],
       },
       {
@@ -14,7 +14,7 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ["/admin/", "/dashboard/", "/api/"],
       },
     ],
-    sitemap: "https://meindesk.gr/sitemap.xml",
-    host: "https://meindesk.gr",
+    sitemap: "https://www.meindesk.gr/sitemap.xml",
+    host: "https://www.meindesk.gr",
   }
 }

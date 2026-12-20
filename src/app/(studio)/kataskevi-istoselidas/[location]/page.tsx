@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import { LocationLandingView } from "../../components/pages/LocationLandingView"
 import {
   buildLocationJsonLd,
@@ -9,6 +9,7 @@ import {
   LOCATION_SLUGS,
   getStudioLocation,
   locationPath,
+  resolveLocationSlug,
 } from "../../data/studio-locations"
 import { studioPageMeta } from "../../lib/studio-seo-meta"
 
@@ -29,19 +30,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return studioPageMeta({
     title: copy.metaTitle,
     description: copy.metaDescription,
-    path: locationPath(slug),
+    path: locationPath(location.slug),
     keywords: copy.keywords,
     absoluteTitle: true,
     geo: {
       region: "GR",
       placename: `${location.name}, ${location.prefecture}`,
-      position: "37.798;21.35",
+      position: `${location.lat};${location.lng}`,
     },
   })
 }
 
 export default async function KataskeviIstoselidasLocationPage({ params }: Props) {
   const { location: slug } = await params
+  const canonical = resolveLocationSlug(slug)
+  if (canonical !== slug) redirect(locationPath(canonical))
   const location = getStudioLocation(slug)
   if (!location) notFound()
 

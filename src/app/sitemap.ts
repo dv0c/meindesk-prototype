@@ -9,7 +9,7 @@ import {
 } from "@/app/(studio)/data/studio-seo-pages"
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = "https://meindesk.gr"
+  const baseUrl = "https://www.meindesk.gr"
 
   const studioHubs = [
     "",

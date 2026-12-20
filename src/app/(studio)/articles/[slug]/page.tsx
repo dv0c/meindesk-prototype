@@ -6,7 +6,7 @@ import {
   getPublishedStudioArticle,
   listPublishedStudioArticles,
 } from "../../lib/studio-articles"
-import { STUDIO_HERO_OG, studioPageMeta } from "../../lib/studio-seo-meta"
+import { STUDIO_HERO_OG, STUDIO_SITE_URL, studioPageMeta } from "../../lib/studio-seo-meta"
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -56,7 +56,7 @@ export default async function ArticlePage({ params }: Props) {
   )
   const related = (sameCategory.length > 0 ? sameCategory : others).slice(0, 3)
 
-  const url = `https://meindesk.gr/articles/${article.slug}`
+  const url = `${STUDIO_SITE_URL}/articles/${article.slug}`
   const inLanguage = article.locale === "en" ? "en-US" : "el-GR"
   const jsonLd = {
     "@context": "https://schema.org",
@@ -71,15 +71,15 @@ export default async function ArticlePage({ params }: Props) {
         author: {
           "@type": "Organization",
           name: "MEINDESK Studio",
-          url: "https://meindesk.gr",
+          url: STUDIO_SITE_URL,
         },
         publisher: {
           "@type": "Organization",
           name: "MEINDESK Studio",
-          url: "https://meindesk.gr",
+          url: STUDIO_SITE_URL,
           logo: {
             "@type": "ImageObject",
-            url: "https://meindesk.gr/studio/logo-light.svg",
+            url: `${STUDIO_SITE_URL}/studio/logo-light.svg`,
           },
         },
         mainEntityOfPage: url,
@@ -90,7 +90,7 @@ export default async function ArticlePage({ params }: Props) {
           ? {
               workTranslation: {
                 "@type": "Article",
-                url: `https://meindesk.gr/articles/${alternateSlug}`,
+                url: `${STUDIO_SITE_URL}/articles/${alternateSlug}`,
                 inLanguage: article.locale === "en" ? "el-GR" : "en-US",
               },
             }
@@ -103,13 +103,13 @@ export default async function ArticlePage({ params }: Props) {
             "@type": "ListItem",
             position: 1,
             name: "Αρχική",
-            item: "https://meindesk.gr/",
+            item: `${STUDIO_SITE_URL}/`,
           },
           {
             "@type": "ListItem",
             position: 2,
             name: "Άρθρα",
-            item: "https://meindesk.gr/articles",
+            item: `${STUDIO_SITE_URL}/articles`,
           },
           {
             "@type": "ListItem",

@@ -5,6 +5,7 @@ import Image from "next/image"
 import { ArrowUp, ArrowUpRight } from "lucide-react"
 import type { ReactNode } from "react"
 import type { StudioCopy, StudioLang } from "../../data/studio-content"
+import { getFeaturedLocations, locationPath } from "../../data/studio-locations"
 import { StudioLogo } from "../StudioLogo"
 
 type FooterVariant = "default" | "flux"
@@ -141,6 +142,17 @@ function FluxFooter({ copy, lang }: { copy: StudioCopy; lang: StudioLang }) {
                         : "Website development"}
                     </FluxLink>
                   </li>
+                  {getFeaturedLocations()
+                    .slice(0, 4)
+                    .map((loc) => (
+                      <li key={loc.slug}>
+                        <FluxLink href={locationPath(loc.slug)}>
+                          {isEl
+                            ? `Κατασκευή ιστοσελίδας ${loc.name}`
+                            : `Websites in ${loc.nameEn}`}
+                        </FluxLink>
+                      </li>
+                    ))}
                 </FluxCell>
 
                 <FluxCell
@@ -265,6 +277,20 @@ function DefaultFooter({ copy, lang }: { copy: StudioCopy; lang: StudioLang }) {
                     : "Website development"}
                 </Link>
               </li>
+              {getFeaturedLocations()
+                .slice(0, 4)
+                .map((loc) => (
+                  <li key={loc.slug}>
+                    <Link
+                      href={locationPath(loc.slug)}
+                      className="transition-colors hover:text-[#EA580C]"
+                    >
+                      {lang === "el"
+                        ? `Κατασκευή ιστοσελίδας ${loc.name}`
+                        : `Websites in ${loc.nameEn}`}
+                    </Link>
+                  </li>
+                ))}
               <li>
                 <Link
                   href="/work"

@@ -1,4 +1,6 @@
 import type { StudioLocation, StudioLocationGroup } from "./studio-locations"
+import { getAreaCoveragePhrase } from "./studio-locations"
+import { STUDIO_SITE_URL } from "../lib/studio-seo-meta"
 
 export type LocationPageCopy = {
   metaTitle: string
@@ -46,7 +48,7 @@ const GROUP_BLURBS: Record<StudioLocationGroup, string> = {
   ileia:
     "Η Ηλεία είναι η έδρα μας. Γνωρίζουμε την τοπική αγορά — από τουρισμό και αγροτικές επιχειρήσεις μέχρι καταστήματα και επαγγελματίες σε Αμαλιάδα, Πύργο και γύρω οικισμούς.",
   peloponnese:
-    "Στην Πελοπόννησο και τη Δυτική Ελλάδα καλύπτουμε πόλεις με έντονο ανταγωνισμό online: καθαρό branding, ταχύτητα και τοπικό SEO για να ξεχωρίζετε σε Google και Maps.",
+    "Στην Πελοπόννησο και τη Δυτική Ελλάδα οι πελάτες συγκρίνουν online πριν καλέσουν. Χτίζουμε sites με καθαρό μήνυμα, ταχύτητα και τοπικό SEO για Google και Maps.",
   attica:
     "Στην Αττική ο ανταγωνισμός είναι υψηλός. Χτίζουμε sites με ισχυρό μήνυμα, Core Web Vitals και δομή που αντέχει σε SEO και paid campaigns.",
   central:
@@ -65,45 +67,69 @@ const GROUP_BLURBS: Record<StudioLocationGroup, string> = {
     "Στα νησιά μετράει η ταχύτητα σε κινητό και η καθαρή παρουσία για επισκέπτες και ντόπιους. Στήνουμε sites έτοιμα για σεζόν και Google Business.",
 }
 
+function uniqueList(items: string[]): string[] {
+  return [...new Set(items)]
+}
+
 function uniqueKeywords(location: StudioLocation): string[] {
-  const { name, nameEn, prefecture, prefectureEn } = location
-  return [
+  const { name, nameEn, prefecture, prefectureEn, locative } = location
+  return uniqueList([
+    `κατασκευή ιστοσελίδας ${locative}`,
     `κατασκευή ιστοσελίδας ${name}`,
+    `κατασκευή ιστοσελίδων ${name}`,
     `δημιουργία ιστοσελίδας ${name}`,
     `web design ${name}`,
     `ιστοσελίδα ${name}`,
     `e-shop ${name}`,
-    `κατασκευή website ${name}`,
     `SEO ${name}`,
-    `ψηφιακό μάρκετινγκ ${name}`,
     `κατασκευή ιστοσελίδας ${prefecture}`,
-    `web design ${prefecture}`,
     `website development ${nameEn}`,
-    `web design ${nameEn}`,
-    `website ${prefectureEn}`,
+    `web design ${prefectureEn}`,
     "MEINDESK Studio",
-    "Αμαλιάδα",
-    "Ηλεία",
-  ]
+  ])
+}
+
+function clipDescription(text: string, max = 155): string {
+  if (text.length <= max) return text
+  const sliced = text.slice(0, max - 1)
+  const lastSpace = sliced.lastIndexOf(" ")
+  return `${(lastSpace > 110 ? sliced.slice(0, lastSpace) : sliced).trim()}…`
+}
+
+function locationMetaTitle(location: StudioLocation): string {
+  const base = `Κατασκευή ιστοσελίδας ${location.locative}`
+  const branded = `${base} | MEINDESK Studio`
+  if (branded.length > 60) return `${base} | MEINDESK`
+  if (branded.length >= 50) return branded
+  const region =
+    location.name === location.prefecture ? "Ελλάδα" : location.prefecture
+  const padded = `${base} | ${region} | MEINDESK Studio`
+  if (padded.length <= 60) return padded
+  const compact = `${base} | ${region} | MEINDESK`
+  return compact.length <= 60 ? compact : branded
 }
 
 export function buildLocationPageCopy(location: StudioLocation): LocationPageCopy {
-  const { name, nameEn, prefecture, prefectureEn, group } = location
-  const area = `την περιοχή ${name}`
-  const inArea = `στην περιοχή ${name}`
+  const { name, nameEn, prefecture, prefectureEn, group, locative, focus } = location
   const groupBlurb = GROUP_BLURBS[group]
+  const area = getAreaCoveragePhrase(location)
+  const andArea = area === "πανελλαδικά" ? "και πανελλαδικά" : `και ${area}`
+  const metaTitle = locationMetaTitle(location)
+  const metaDescription = clipDescription(
+    `Κατασκευή ιστοσελίδας ${locative}. Web design, e-shop και SEO από το MEINDESK Studio — σταθερή τιμή και εξυπηρέτηση ${area === "πανελλαδικά" ? `${locative} και πανελλαδικά` : area}.`
+  )
 
   return {
-    metaTitle: `Κατασκευή Ιστοσελίδας ${name} | Web Design ${prefecture} | MEINDESK`,
-    metaDescription: `Κατασκευή ιστοσελίδας ${name} (${prefecture}). Web design, e-shop, SEO και hosting από το MEINDESK Studio — σταθερή τιμή, γρήγορη παράδοση, εξυπηρέτηση σε όλη την ${prefecture} και online σε όλη την Ελλάδα.`,
+    metaTitle,
+    metaDescription,
     keywords: uniqueKeywords(location),
     eyebrow: `ΚΑΤΑΣΚΕΥΗ ΙΣΤΟΣΕΛΙΔΑΣ · ${name.toUpperCase()} · ${prefecture.toUpperCase()}`,
-    heading: `Κατασκευή ιστοσελίδας ${name}`,
-    support: `Επαγγελματικό web design και ανάπτυξη για επιχειρήσεις ${inArea} και την ${prefecture}. Websites, e-shops και ψηφιακά προϊόντα με μετρήσιμο αποτέλεσμα — από το brief μέχρι το launch.`,
+    heading: `Κατασκευή ιστοσελίδας ${locative}`,
+    support: `Επαγγελματικό web design για επιχειρήσεις ${locative} ${andArea}. Websites, e-shops και ψηφιακά προϊόντα με μετρήσιμο αποτέλεσμα.`,
     introParagraphs: [
-      `Αν ψάχνετε κατασκευή ιστοσελίδας ${inArea}, το MEINDESK Studio σχεδιάζει και αναπτύσσει sites που φορτώνουν γρήγορα, φαίνονται επαγγελματικά και οδηγούν σε κλήσεις, φόρμες ή πωλήσεις. Η έδρα μας είναι στην Αμαλιάδα Ηλείας· εξυπηρετούμε ${area} και όλη την ${prefecture} με online συνεργασία.`,
-      `${groupBlurb}`,
-      `Δουλεύουμε με καθαρό scope: γραπτή πρόταση, σταθερή τιμή στο συμφωνημένο εύρος και τεχνικό SEO (titles, sitemap, schema, Core Web Vitals) ώστε η παρουσία σας ${inArea} να είναι έτοιμη για Google και Google Business Profile. Website development για ${nameEn}, ${prefectureEn} — χωρίς έτοιμα θέματα που μοιάζουν σε όλους.`,
+      `Αν ψάχνετε κατασκευή ιστοσελίδας ${locative}, το MEINDESK Studio σχεδιάζει sites που φορτώνουν γρήγορα, φαίνονται επαγγελματικά και οδηγούν σε κλήσεις, φόρμες ή πωλήσεις. Η τοπική αγορά κινείται γύρω από ${focus}.`,
+      `${groupBlurb} Η έδρα μας είναι στην Αμαλιάδα Ηλείας και συνεργαζόμαστε online με επιχειρήσεις ${locative} και πανελλαδικά.`,
+      `Κάθε έργο ${locative} ξεκινά με γραπτή πρόταση, σταθερή τιμή στο συμφωνημένο εύρος και τεχνικό SEO: titles, sitemap, schema και Core Web Vitals. Στόχος είναι η σελίδα σας να είναι έτοιμη για Google και Google Business Profile.`,
     ],
     primaryCta: "Ξεκινήστε brief",
     secondaryCta: "Δείτε πακέτα",
@@ -112,8 +138,8 @@ export function buildLocationPageCopy(location: StudioLocation): LocationPageCop
       { value: "24h", label: "Πρώτη απάντηση" },
       { value: "100%", label: "Σταθερή τιμή στο scope" },
     ],
-    whyTitle: `Γιατί ιστοσελίδα ${inArea};`,
-    whyBody: `Οι πελάτες ${inArea} και στην ${prefecture} ψάχνουν online πριν καλέσουν. Μια καθαρή, γρήγορη ιστοσελίδα χτίζει εμπιστοσύνη, δείχνει τις υπηρεσίες σας και οδηγεί σε κλήσεις ή κρατήσεις — χωρίς να εξαρτάστε μόνο από social media.`,
+    whyTitle: `Γιατί ιστοσελίδα ${locative};`,
+    whyBody: `Οι πελάτες ${locative} ${andArea} ψάχνουν online πριν καλέσουν. Μια καθαρή, γρήγορη ιστοσελίδα χτίζει εμπιστοσύνη, δείχνει τις υπηρεσίες σας και οδηγεί σε κλήσεις ή κρατήσεις.`,
     whyPoints: [
       {
         title: `Τοπική εμφάνιση στο Google — ${name}`,
@@ -121,7 +147,7 @@ export function buildLocationPageCopy(location: StudioLocation): LocationPageCop
       },
       {
         title: "Επαγγελματική εικόνα",
-        body: `Σύγχρονο design για επιχειρήσεις ${inArea} — όχι generic templates που μοιάζουν σε ανταγωνιστές.`,
+        body: `Σύγχρονο design για επιχειρήσεις ${locative} — χωρίς έτοιμα θέματα που μοιάζουν σε όλους.`,
       },
       {
         title: "Σταθερό κόστος",
@@ -132,37 +158,37 @@ export function buildLocationPageCopy(location: StudioLocation): LocationPageCop
         body: "Hosting, ενημερώσεις και μικρές αλλαγές όταν τις χρειάζεστε — με ξεκάθαρη επικοινωνία από την Αμαλιάδα προς όλη την Ελλάδα.",
       },
     ],
-    audiencesTitle: `Για ποιους φτιάχνουμε site ${inArea}`,
-    audiencesIntro: `Κατασκευή ιστοσελίδας και e-shop για διαφορετικούς κλάδους ${inArea} και την ${prefecture} — με μήνυμα και δομή προσαρμοσμένα στον στόχο σας.`,
+    audiencesTitle: `Για ποιους φτιάχνουμε site ${locative}`,
+    audiencesIntro: `Κατασκευή ιστοσελίδας και e-shop για διαφορετικούς κλάδους ${locative} — με μήνυμα και δομή προσαρμοσμένα στον στόχο σας.`,
     audiences: [
       {
         title: "Καταστήματα & λιανική",
-        body: `Κατάλογος, ωράριο, χάρτης και call-to-action για πελάτες ${inArea}.`,
+        body: `Κατάλογος, ωράριο, χάρτης και call-to-action για πελάτες ${locative}.`,
       },
       {
         title: "Επαγγελματίες & υπηρεσίες",
-        body: "Ξεκάθαρη παρουσίαση υπηρεσιών, αξιοπιστία και φόρμα/τηλέφωνο σε κάθε σελίδα.",
+        body: "Ξεκάθαρη παρουσίαση υπηρεσιών, αξιοπιστία και φόρμα ή τηλέφωνο σε κάθε σελίδα.",
       },
       {
         title: "Εστίαση & τουρισμός",
-        body: "Menu, κρατήσεις, γκαλερί και — όπου χρειάζεται — PDA παραγγελιοληψία.",
+        body: "Μενού, κρατήσεις, γκαλερί και — όπου χρειάζεται — PDA παραγγελιοληψία.",
       },
       {
         title: "E-shop & παραγωγή",
         body: "Κατάλογος προϊόντων, πληρωμές και ροή παραγγελίας για τοπικές ή πανελλαδικές πωλήσεις.",
       },
     ],
-    servicesTitle: `Υπηρεσίες κατασκευής ιστοσελίδας ${inArea}`,
-    servicesIntro: `Από εταιρική παρουσία μέχρι e-shop ή retainer — επιλέγουμε stack και δομή με βάση τον στόχο σας ${inArea} (${nameEn}).`,
+    servicesTitle: `Υπηρεσίες κατασκευής ιστοσελίδας ${locative}`,
+    servicesIntro: `Από εταιρική παρουσία μέχρι e-shop ή retainer — επιλέγουμε stack και δομή με βάση τον στόχο σας ${locative} (${nameEn}).`,
     services: [
       {
         title: `Εταιρικές ιστοσελίδες ${name}`,
-        body: `Landing και πολυσελίδα παρουσίαση υπηρεσιών για ${area} — γρήγορη, SEO-ready, έτοιμη για Google Business.`,
+        body: `Landing και πολυσελίδα παρουσίαση υπηρεσιών ${locative} — γρήγορη, SEO-ready, έτοιμη για Google Business.`,
         href: "/services/brand-websites",
       },
       {
         title: `E-shop ${name}`,
-        body: `Κατάλογος, καλάθι και πληρωμές με καθαρή ροή αγοράς για επιχειρήσεις ${inArea}.`,
+        body: `Κατάλογος, καλάθι και πληρωμές με καθαρή ροή αγοράς για επιχειρήσεις ${locative}.`,
         href: "/services/ecommerce-storefronts",
       },
       {
@@ -177,7 +203,7 @@ export function buildLocationPageCopy(location: StudioLocation): LocationPageCop
       },
       {
         title: `Digital ads ${name}`,
-        body: `Google & Meta campaigns που φέρνουν επισκέψεις και leads ${inArea} και στην ${prefecture}.`,
+        body: `Google και Meta campaigns που φέρνουν επισκέψεις και leads ${locative} ${andArea}.`,
         href: "/services/digital-ads",
       },
       {
@@ -186,12 +212,12 @@ export function buildLocationPageCopy(location: StudioLocation): LocationPageCop
         href: "/hosting",
       },
     ],
-    processTitle: `Πώς δουλεύουμε για έργα ${inArea}`,
-    processIntro: `Ίδια διαδικασία για κάθε κατασκευή ιστοσελίδας ${inArea}: καθαρά βήματα, γραπτά παραδοτέα και χωρίς ασαφείς χρόνους.`,
+    processTitle: `Πώς δουλεύουμε για έργα ${locative}`,
+    processIntro: `Ίδια διαδικασία για κάθε κατασκευή ιστοσελίδας ${locative}: καθαρά βήματα, γραπτά παραδοτέα και χωρίς ασαφείς χρόνους.`,
     process: [
       {
         title: "1. Brief",
-        body: `Σύντομη φόρμα ή κλήση. Καταλαβαίνουμε στόχο, κοινό και τι πρέπει να πουλάει η σελίδα σας ${inArea}.`,
+        body: `Σύντομη φόρμα ή κλήση. Καταλαβαίνουμε στόχο, κοινό και τι πρέπει να πουλάει η σελίδα σας ${locative}.`,
       },
       {
         title: "2. Πρόταση",
@@ -203,46 +229,46 @@ export function buildLocationPageCopy(location: StudioLocation): LocationPageCop
       },
       {
         title: "4. Launch & SEO basics",
-        body: "Domain, SSL, sitemap, schema, training και παράδοση με checklist.",
+        body: "Domain, SSL, sitemap, schema, εκπαίδευση και παράδοση με checklist.",
       },
     ],
     localTitle: `Τοπικό SEO ${name} — ${prefecture}`,
-    localBody: `Η ιστοσελίδα δεν αρκεί από μόνη της. Τη στήνουμε ώστε να «μιλάει» ${inArea} και την ${prefecture}: σωστά titles, δομή υπηρεσιών, ταχύτητα και συμβατότητα με Google Business Profile. Στόχος: να σας βρίσκουν όταν ψάχνουν σχετικές υπηρεσίες ${inArea}.`,
+    localBody: `Η ιστοσελίδα δεν αρκεί από μόνη της. Τη στήνουμε ώστε να μιλάει στην αγορά ${locative}: σωστά titles, δομή υπηρεσιών, ταχύτητα και συμβατότητα με Google Business Profile.`,
     localPoints: [
-      `Βελτιστοποίηση για «κατασκευή ιστοσελίδας ${name}», «web design ${name}» και κλαδικές αναζητήσεις`,
+      `Στόχευση για «κατασκευή ιστοσελίδας ${name}», «web design ${name}» και κλαδικές αναζητήσεις`,
       `Τοπικά σήματα: πόλη ${name}, νομός ${prefecture}, NAP και call-to-action`,
       "Γρήγορη φόρτωση σε κινητό — κρίσιμο για τοπικούς πελάτες",
       "Τεχνικό SEO: sitemap, canonicals, schema.org, Core Web Vitals",
       "Έτοιμη βάση για Google Ads όταν θέλετε να επιταχύνετε leads",
-      `Εσωτερικοί σύνδεσμοι προς υπηρεσίες και πακέτα — ισχυρότερο topical coverage για ${name}`,
+      "Εσωτερικοί σύνδεσμοι προς υπηρεσίες, πακέτα και γειτονικές περιοχές",
     ],
-    intentsTitle: `Τι ψάχνουν οι επιχειρήσεις ${inArea}`,
-    intentsIntro: `Καλύπτουμε τις συχνότερες αναζητήσεις γύρω από κατασκευή ιστοσελίδας και digital παρουσία ${inArea} (${nameEn}, ${prefectureEn}).`,
-    intents: [
+    intentsTitle: `Τι ψάχνουν οι επιχειρήσεις ${locative}`,
+    intentsIntro: `Καλύπτουμε τις συχνότερες αναζητήσεις γύρω από κατασκευή ιστοσελίδας και ψηφιακή παρουσία ${locative} (${nameEn}, ${prefectureEn}).`,
+    intents: uniqueList([
       `κατασκευή ιστοσελίδας ${name}`,
+      `κατασκευή ιστοσελίδων ${name}`,
       `δημιουργία ιστοσελίδας ${name}`,
       `web design ${name}`,
       `e-shop ${name}`,
-      `φτιάξε ιστοσελίδα ${name}`,
       `SEO ${name}`,
       `Google Business ${name}`,
       `κατασκευή ιστοσελίδας ${prefecture}`,
       `website ${nameEn}`,
       `web design ${prefectureEn}`,
-    ],
+    ]),
     packagesTitle: `Πακέτα ιστοσελίδας για ${name}`,
-    packagesIntro: `Διαφανή πακέτα για να ξεκινήσετε γρήγορα ${inArea}. Το τελικό scope επιβεβαιώνεται στη γραπτή πρόταση.`,
+    packagesIntro: `Διαφανή πακέτα για να ξεκινήσετε γρήγορα ${locative}. Το τελικό scope επιβεβαιώνεται στη γραπτή πρόταση.`,
     packages: [
       {
         title: "Start Landing",
         price: "από €150",
-        body: `Μια δυνατή σελίδα με καθαρό μήνυμα, φόρμα και βασικό SEO — ιδανική για γρήγορη είσοδο online ${inArea}.`,
+        body: `Μια δυνατή σελίδα με καθαρό μήνυμα, φόρμα και βασικό SEO — ιδανική για γρήγορη είσοδο online ${locative}.`,
         href: "/packages/start-landing",
       },
       {
         title: "Business Website",
         price: "από €450",
-        body: `Πολυσελίδα παρουσίαση υπηρεσιών και SEO foundation για επιχειρήσεις ${inArea}.`,
+        body: `Πολυσελίδα παρουσίαση υπηρεσιών και SEO foundation για επιχειρήσεις ${locative}.`,
         href: "/packages/business-website",
       },
       {
@@ -255,41 +281,41 @@ export function buildLocationPageCopy(location: StudioLocation): LocationPageCop
     faqTitle: `Συχνές ερωτήσεις — κατασκευή ιστοσελίδας ${name}`,
     faqs: [
       {
-        q: `Κάνετε κατασκευή ιστοσελίδας ${inArea};`,
-        a: `Ναι. Εξυπηρετούμε επιχειρήσεις ${inArea} και σε όλη την ${prefecture}, με έδρα την Αμαλιάδα Ηλείας. Η συνεργασία γίνεται online ή με ραντεβού όπου χρειάζεται.`,
+        q: `Κάνετε κατασκευή ιστοσελίδας ${locative};`,
+        a: `Ναι. Εξυπηρετούμε επιχειρήσεις ${locative} ${andArea}, με έδρα την Αμαλιάδα Ηλείας. Η συνεργασία γίνεται online ή με ραντεβού όπου χρειάζεται.`,
       },
       {
-        q: `Πόσο κοστίζει μια ιστοσελίδα ${inArea};`,
-        a: "Εξαρτάται από scope. Ξεκινάμε από πακέτα τύπου Start Landing και δίνουμε σταθερή τιμή στη γραπτή πρόταση πριν την έναρξη.",
+        q: `Πόσο κοστίζει μια ιστοσελίδα ${locative};`,
+        a: "Εξαρτάται από το scope. Ξεκινάμε από πακέτα τύπου Start Landing και δίνουμε σταθερή τιμή στη γραπτή πρόταση πριν την έναρξη.",
       },
       {
-        q: `Πόσος χρόνος χρειάζεται για website ${inArea};`,
-        a: "Ένα απλό website συνήθως ολοκληρώνεται σε λίγες εβδομάδες μετά το approved brief και τα υλικά σας (κείμενα, φωτογραφίες, λογότυπο).",
+        q: `Πόσος χρόνος χρειάζεται για website ${locative};`,
+        a: "Ένα απλό website συνήθως ολοκληρώνεται σε λίγες εβδομάδες μετά το εγκεκριμένο brief και τα υλικά σας (κείμενα, φωτογραφίες, λογότυπο).",
       },
       {
-        q: `Θα φαίνομαι στο Google από ${name};`,
-        a: `Στήνουμε τεχνικό SEO και δομή για τοπικές αναζητήσεις στην περιοχή ${name} και την ${prefecture}. Η κατάταξη εξαρτάται και από ανταγωνισμό/περιεχόμενο — σας εξηγούμε ρεαλιστικά τι να περιμένετε.`,
+        q: `Θα φαίνομαι στο Google ${locative};`,
+        a: `Στήνουμε τεχνικό SEO και δομή για τοπικές αναζητήσεις ${locative} ${andArea}. Η κατάταξη εξαρτάται και από ανταγωνισμό και περιεχόμενο — σας εξηγούμε ρεαλιστικά τι να περιμένετε.`,
       },
       {
-        q: `Κάνετε και e-shop ${inArea};`,
-        a: `Ναι. Σχεδιάζουμε e-shop με κατάλογο, καλάθι και πληρωμές — κατάλληλο για τοπικές ή πανελλαδικές πωλήσεις από επιχειρήσεις ${inArea}.`,
+        q: `Κάνετε και e-shop ${locative};`,
+        a: `Ναι. Σχεδιάζουμε e-shop με κατάλογο, καλάθι και πληρωμές — κατάλληλο για τοπικές ή πανελλαδικές πωλήσεις από επιχειρήσεις ${locative}.`,
       },
       {
         q: "Χρειάζομαι δικό μου domain;",
-        a: "Το domain μένει πάντα δικό σας. Μπορούμε να το αγοράσουμε/συνδέσουμε εμείς ή να το φέρετε έτοιμο.",
+        a: "Το domain μένει πάντα δικό σας. Μπορούμε να το αγοράσουμε ή να το συνδέσουμε εμείς, ή να το φέρετε έτοιμο.",
       },
       {
-        q: `Εξυπηρετείτε μόνο ${name} ή όλη την ${prefecture};`,
-        a: `Εξυπηρετούμε ${area}, όλη την ${prefecture} και πανελλαδικά μέσω online συνεργασίας. Η φυσική μας έδρα είναι στην Αμαλιάδα.`,
+        q: `Εξυπηρετείτε μόνο ${name} ή και άλλες περιοχές;`,
+        a: `Εξυπηρετούμε επιχειρήσεις ${locative} ${andArea} και πανελλαδικά μέσω online συνεργασίας. Η φυσική μας έδρα είναι στην Αμαλιάδα.`,
       },
       {
         q: "Περιλαμβάνεται hosting και SSL;",
         a: "Μπορούμε να αναλάβουμε hosting, SSL, backups και βασική συντήρηση μετά το launch — με ξεκάθαρο μηνιαίο ή ετήσιο πλάνο.",
       },
     ],
-    nearbyTitle: `Κατασκευή ιστοσελίδας κοντά στην ${name}`,
-    closingTitle: `Έτοιμοι για κατασκευή ιστοσελίδας ${inArea};`,
-    closingBody: `Στείλτε σύντομο brief ή καλέστε μας. Απαντάμε εντός μίας εργάσιμης ημέρας με επόμενο βήμα και ενδεικτικό εύρος για έργο ${inArea} (${prefecture}).`,
+    nearbyTitle: `Κατασκευή ιστοσελίδας κοντά σε ${name}`,
+    closingTitle: `Έτοιμοι για κατασκευή ιστοσελίδας ${locative};`,
+    closingBody: `Στείλτε σύντομο brief ή καλέστε μας. Απαντάμε εντός μίας εργάσιμης ημέρας με επόμενο βήμα και ενδεικτικό εύρος για έργο ${locative} (${prefecture}).`,
     hubTitle: "Κατασκευή ιστοσελίδας σε όλη την Ελλάδα",
     hubIntro:
       "Επιλέξτε την περιοχή σας. Κάθε σελίδα στοχεύει τοπικές αναζητήσεις — με την ίδια ποιότητα παράδοσης από το MEINDESK Studio.",
@@ -300,42 +326,41 @@ export function buildLocationPageCopy(location: StudioLocation): LocationPageCop
 export function buildLocationHubCopy() {
   return {
     metaTitle:
-      "Κατασκευή Ιστοσελίδας ανά Περιοχή | Web Design Ελλάδα | MEINDESK",
+      "Κατασκευή ιστοσελίδας ανά περιοχή | Ελλάδα | MEINDESK Studio",
     metaDescription:
-      "Κατασκευή ιστοσελίδας σε Αμαλιάδα, Πύργο, Πάτρα, Αθήνα, Ιωάννινα, Θεσσαλονίκη και σε όλη την Ελλάδα. Τοπικά SEO landings — web design, e-shop και hosting από το MEINDESK Studio.",
+      "Κατασκευή ιστοσελίδας σε Αμαλιάδα, Πάτρα, Αθήνα, Θεσσαλονίκη, Ιωάννινα και σε όλη την Ελλάδα. Τοπικά SEO landings για web design, e-shop και hosting.",
     keywords: [
       "κατασκευή ιστοσελίδας Ελλάδα",
+      "κατασκευή ιστοσελίδων",
       "web design Ελλάδα",
       "κατασκευή ιστοσελίδας Αμαλιάδα",
       "κατασκευή ιστοσελίδας Πάτρα",
       "κατασκευή ιστοσελίδας Αθήνα",
-      "κατασκευή ιστοσελίδας Ιωάννινα",
       "κατασκευή ιστοσελίδας Θεσσαλονίκη",
-      "δημιουργία ιστοσελίδας Ηλεία",
       "MEINDESK Studio",
     ],
     eyebrow: "ΤΟΠΙΚΑ SEO LANDINGS · ΕΛΛΑΔΑ",
     heading: "Κατασκευή ιστοσελίδας ανά περιοχή",
     support:
-      "Επιλέξτε πόλη ή περιοχή. Κάθε σελίδα καλύπτει τοπικές λέξεις-κλειδιά (κατασκευή ιστοσελίδας, web design, e-shop) με πλήρη πρόταση υπηρεσιών από το MEINDESK Studio.",
+      "Επιλέξτε πόλη ή περιοχή. Κάθε σελίδα καλύπτει τοπικές αναζητήσεις για κατασκευή ιστοσελίδας, web design και e-shop από το MEINDESK Studio.",
     introParagraphs: [
-      "Το MEINDESK Studio προσφέρει κατασκευή ιστοσελίδας και web design σε όλη την Ελλάδα, με έδρα την Αμαλιάδα Ηλείας. Από τον νομό Ηλείας μέχρι Αθήνα, Πάτρα, Ιωάννινα και Θεσσαλονίκη — κάθε τοπική σελίδα στοχεύει τις αναζητήσεις της περιοχής.",
-      "Επιλέξτε την πόλη σας παρακάτω για πλήρη ενημέρωση: υπηρεσίες, διαδικασία, τοπικό SEO, πακέτα και FAQ. Αν δεν βλέπετε την περιοχή σας, ξεκινήστε brief — εξυπηρετούμε πανελλαδικά.",
+      "Το MEINDESK Studio προσφέρει κατασκευή ιστοσελίδας και web design σε όλη την Ελλάδα, με έδρα την Αμαλιάδα Ηλείας. Από τον νομό Ηλείας μέχρι Αθήνα, Πάτρα, Θεσσαλονίκη, Ιωάννινα, Κρήτη και νησιά — κάθε τοπική σελίδα στοχεύει τις αναζητήσεις της περιοχής.",
+      "Επιλέξτε την πόλη σας παρακάτω για υπηρεσίες, διαδικασία, τοπικό SEO, πακέτα και FAQ. Αν δεν βλέπετε την περιοχή σας, ξεκινήστε brief — εξυπηρετούμε πανελλαδικά.",
     ],
   }
 }
 
 export function buildLocationJsonLd(location: StudioLocation, copy: LocationPageCopy) {
-  const url = `https://meindesk.gr/kataskevi-istoselidas/${location.slug}`
+  const url = `${STUDIO_SITE_URL}/kataskevi-istoselidas/${location.slug}`
   const provider = {
     "@type": "ProfessionalService" as const,
-    "@id": "https://meindesk.gr/#organization",
+    "@id": `${STUDIO_SITE_URL}/#organization`,
     name: "MEINDESK Studio",
-    url: "https://meindesk.gr",
+    url: STUDIO_SITE_URL,
     telephone: ["+302622027902", "+306986871900"],
     email: "hello@meindesk.gr",
-    image: "https://meindesk.gr/studio/og-default.png",
-    logo: "https://meindesk.gr/studio/logo-light.svg",
+    image: `${STUDIO_SITE_URL}/studio/og-default.png`,
+    logo: `${STUDIO_SITE_URL}/studio/logo-light.svg`,
     address: {
       "@type": "PostalAddress",
       streetAddress: "25ης Μαρτίου 24",
@@ -347,21 +372,12 @@ export function buildLocationJsonLd(location: StudioLocation, copy: LocationPage
     geo: {
       "@type": "GeoCoordinates",
       latitude: 37.798,
-      longitude: 21.35,
+      longitude: 21.351,
     },
     areaServed: [
-      {
-        "@type": "City",
-        name: location.name,
-      },
-      {
-        "@type": "AdministrativeArea",
-        name: location.prefecture,
-      },
-      {
-        "@type": "Country",
-        name: "Greece",
-      },
+      { "@type": "City", name: location.name },
+      { "@type": "AdministrativeArea", name: location.prefecture },
+      { "@type": "Country", name: "Greece" },
     ],
   }
 
@@ -375,11 +391,11 @@ export function buildLocationJsonLd(location: StudioLocation, copy: LocationPage
         name: copy.metaTitle,
         description: copy.metaDescription,
         inLanguage: "el-GR",
-        isPartOf: { "@id": "https://meindesk.gr/#website" },
+        isPartOf: { "@id": `${STUDIO_SITE_URL}/#website` },
         about: { "@id": `${url}#service` },
         primaryImageOfPage: {
           "@type": "ImageObject",
-          url: "https://meindesk.gr/studio/og-default.png",
+          url: `${STUDIO_SITE_URL}/studio/og-default.png`,
         },
         breadcrumb: { "@id": `${url}#breadcrumb` },
       },
@@ -391,6 +407,7 @@ export function buildLocationJsonLd(location: StudioLocation, copy: LocationPage
           `Web design ${location.name}`,
           `Website development ${location.nameEn}`,
           `Δημιουργία ιστοσελίδας ${location.name}`,
+          `Κατασκευή ιστοσελίδων ${location.name}`,
         ],
         description: copy.metaDescription,
         serviceType: [
@@ -401,8 +418,13 @@ export function buildLocationJsonLd(location: StudioLocation, copy: LocationPage
         ],
         provider,
         areaServed: {
-          "@type": "Place",
+          "@type": "City",
           name: location.name,
+          geo: {
+            "@type": "GeoCoordinates",
+            latitude: location.lat,
+            longitude: location.lng,
+          },
           address: {
             "@type": "PostalAddress",
             addressLocality: location.name,
@@ -417,12 +439,12 @@ export function buildLocationJsonLd(location: StudioLocation, copy: LocationPage
           lowPrice: "150",
           offerCount: "3",
           availability: "https://schema.org/InStock",
-          url: "https://meindesk.gr/packages",
+          url: `${STUDIO_SITE_URL}/packages`,
         },
       },
       {
         "@type": "HowTo",
-        name: `Πώς γίνεται η κατασκευή ιστοσελίδας στην περιοχή ${location.name}`,
+        name: `Πώς γίνεται η κατασκευή ιστοσελίδας ${location.locative}`,
         description: copy.processIntro,
         step: copy.process.map((step, i) => ({
           "@type": "HowToStep",
@@ -451,13 +473,13 @@ export function buildLocationJsonLd(location: StudioLocation, copy: LocationPage
             "@type": "ListItem",
             position: 1,
             name: "Αρχική",
-            item: "https://meindesk.gr/",
+            item: `${STUDIO_SITE_URL}/`,
           },
           {
             "@type": "ListItem",
             position: 2,
             name: "Κατασκευή ιστοσελίδας",
-            item: "https://meindesk.gr/kataskevi-istoselidas",
+            item: `${STUDIO_SITE_URL}/kataskevi-istoselidas`,
           },
           {
             "@type": "ListItem",
@@ -474,7 +496,7 @@ export function buildLocationJsonLd(location: StudioLocation, copy: LocationPage
           "@type": "ListItem",
           position: i + 1,
           name: service.title,
-          url: `https://meindesk.gr${service.href}`,
+          url: `${STUDIO_SITE_URL}${service.href}`,
         })),
       },
     ],

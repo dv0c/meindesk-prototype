@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { ServicesHubView } from "../components/pages/StudioSeoViews"
 import { getHubMeta, STUDIO_SEO } from "../data/studio-seo-pages"
+import { STUDIO_SITE_URL } from "../lib/studio-seo-meta"
 
 export const dynamic = "force-static"
 export const revalidate = false
@@ -16,7 +17,7 @@ export default function ServicesPage() {
       "@type": "ListItem",
       position: i + 1,
       name: s.heading,
-      url: `https://meindesk.gr/services/${s.slug}`,
+      url: `${STUDIO_SITE_URL}/services/${s.slug}`,
     })),
   }
 
