@@ -14,6 +14,7 @@ import { ServicesMarqueeSection } from "./sections/ServicesMarqueeSection"
 import { ServicesSection } from "./sections/ServicesSection"
 import { DemosSection } from "./sections/DemosSection"
 import { WorkSection } from "./sections/WorkSection"
+import { TestimonialsSection } from "./sections/TestimonialsSection"
 import { ProcessSection } from "./sections/ProcessSection"
 import { PackagesSection } from "./sections/PackagesSection"
 import { FaqSection } from "./sections/FaqSection"
@@ -55,6 +56,7 @@ export function StudioHome({
               onFilterChange={setDemoFilter}
             />
             <WorkSection copy={copy} lang={lang} />
+            <TestimonialsSection copy={copy} />
             <ProcessSection copy={copy} lang={lang} />
             <PackagesSection copy={copy} lang={lang} />
             <BlogSection lang={lang} articles={latestArticles} />
