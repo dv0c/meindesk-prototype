@@ -8,6 +8,17 @@ const APP_BASE_DOMAIN = process.env.NODE_ENV === "development" ? "localhost:3000
 const DEFAULT_TENANT_SUBDOMAIN = "prototype"; // The slug for the default tenant app
 /** Subdomains handled by other Vercel projects — do not rewrite as tenants here. */
 const IGNORED_SUBDOMAINS = new Set(["demo"]);
+/** Test tenants removed 2026-12-24 — answer 404, never rewrite to a tenant. */
+const REMOVED_TEST_SUBDOMAINS = new Set([
+  "mokiklil",
+  "prototype",
+  "tofagitoy",
+  "greece-athens-travel",
+  "awdawd",
+  "tests",
+  "efindly-ab8qw",
+  "sophia-platanisioti-0oodu",
+]);
 
 export async function proxy(req: NextRequest) {
   const url = req.nextUrl.clone();
@@ -53,6 +64,10 @@ export async function proxy(req: NextRequest) {
     return res;
   }
 
+  if (normalizedSubdomain && REMOVED_TEST_SUBDOMAINS.has(normalizedSubdomain)) {
+    return new NextResponse("Not Found", { status: 404 });
+  }
+
   // Reserved for other deployments (e.g. demo.meindesk.gr → separate Vercel project)
   if (normalizedSubdomain && IGNORED_SUBDOMAINS.has(normalizedSubdomain)) {
     return NextResponse.next();
@@ -77,10 +92,9 @@ export async function proxy(req: NextRequest) {
   // 4. Perform Rewriting or 404
   if (!tenantId) {
     // Tenant (Prototype or Custom) not found in DB
-    console.log(`Tenant '${normalizedSubdomain}' not found. Redirecting to 404 page.`);
-
-    // Redirect to a proper 404 page instead of showing plain text
-    return NextResponse.redirect(new URL("/tenant-not-found", req.url));
+    // Unknown tenant: a real 404. (Redirecting to /tenant-not-found matched
+    // the [tenantId] route and produced 500s / Invalid ObjectID errors.)
+    return new NextResponse("Not Found", { status: 404 });
   }
 
   // ✅ Rewrite the URL to the tenant route.

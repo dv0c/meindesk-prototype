@@ -98,10 +98,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.5,
   }))
 
+  // Test tenants removed 2026-12-24: they return 500 and must not be indexed.
+  const EXCLUDED_TENANT_SUBDOMAINS = [
+    "mokiklil",
+    "prototype",
+    "tofagitoy",
+    "greece-athens-travel",
+    "awdawd",
+    "tests",
+    "efindly-ab8qw",
+    "sophia-platanisioti-0oodu",
+  ]
   let tenantEntries: MetadataRoute.Sitemap = []
   try {
     const sites = await db.site.findMany({
-      where: { status: "active" },
+      where: {
+        status: "active",
+        subdomain: { notIn: EXCLUDED_TENANT_SUBDOMAINS },
+      },
       select: { subdomain: true, updatedAt: true },
     })
     tenantEntries = sites.map((site) => ({

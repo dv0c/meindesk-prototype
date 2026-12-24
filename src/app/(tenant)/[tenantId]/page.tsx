@@ -1,5 +1,5 @@
 
-import { getCachedSiteDetails } from "@/lib/actions/helpers/cached-tenant"
+import { getCachedSiteDetails, isValidObjectId } from "@/lib/actions/helpers/cached-tenant"
 import { db } from "@/lib/db"
 import { PageData } from "@/lib/types"
 import { Metadata } from "next"
@@ -11,6 +11,7 @@ interface PreviewPageProps {
 }
 
 async function getPageData(tenantId: string) {
+  if (!isValidObjectId(tenantId)) return null
   // Fetch tenant/site using cached helper with smart fallback
   const tenant = await getCachedSiteDetails(tenantId)
 
