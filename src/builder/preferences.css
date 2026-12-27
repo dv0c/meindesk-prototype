@@ -278,7 +278,7 @@
 }
 .ws[data-mode="dark"]
   :is(.ws-account, .ws-nav, .ws-settings > nav, .ps-tabs)
-  :is(button, a):is(:hover, [aria-pressed="true"], [aria-current="page"]):not(:disabled),
+  :is(button, a):is(:hover, [aria-pressed="true"], [aria-current="page"]):not(:disabled, [data-offer]),
 .ws[data-mode="dark"] .pt :is(.ov-grid, .ov-links) > a:hover:not(.md-site *),
 .ws[data-mode="dark"] .pt-list .pt-line:hover:not(:nth-child(2)),
 .ws[data-mode="dark"] .ws-account .ws-layout-choice button[aria-pressed="true"],

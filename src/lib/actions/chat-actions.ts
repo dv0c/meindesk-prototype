@@ -111,3 +111,18 @@ export async function sendMessage(
         return { error: "Failed to send message" }
     }
 }
+
+// A display name can exist in several sites. Only resolve it when unambiguous.
+export async function resolveChatRoom(roomName: string) {
+    const userId = (await getAuthSession())?.user?.id
+    if (!userId || !roomName.trim()) return null
+    const channels = await db.channel.findMany({
+        where: {
+            ...(/^[a-f0-9]{24}$/i.test(roomName) ? { id: roomName } : { name: roomName }),
+            site: { OR: [{ userId }, { members: { some: { id: userId } } }] },
+        },
+        select: { id: true, siteId: true },
+        take: 2,
+    })
+    return channels.length === 1 ? channels[0] : null
+}

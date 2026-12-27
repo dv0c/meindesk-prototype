@@ -170,7 +170,7 @@
 .ws .ws-nav svg {
   color: #575762;
 }
-.ws .ws-nav a:hover,
+.ws .ws-nav a:not([data-offer]):hover,
 .ws .ws-nav .ws-site:hover {
   background: #ffffff99;
 }
