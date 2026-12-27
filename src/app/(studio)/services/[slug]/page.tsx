@@ -6,6 +6,7 @@ import {
   SERVICE_SLUGS,
   STUDIO_SEO,
 } from "../../data/studio-seo-pages"
+import { STUDIO_SITE_URL } from "../../lib/studio-seo-meta"
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -41,10 +42,10 @@ export default async function ServiceFeaturePage({ params }: Props) {
           provider: {
             "@type": "Person",
             name: "Αναστάσιος Μεϊντάνης",
-            url: "https://meindesk.gr",
+            url: STUDIO_SITE_URL,
           },
           areaServed: "GR",
-          url: `https://meindesk.gr/services/${slug}`,
+          url: `${STUDIO_SITE_URL}/services/${slug}`,
         }
       : {
           "@context": "https://schema.org",
@@ -54,9 +55,9 @@ export default async function ServiceFeaturePage({ params }: Props) {
           provider: {
             "@type": "Person",
             name: "Αναστάσιος Μεϊντάνης",
-            url: "https://meindesk.gr",
+            url: STUDIO_SITE_URL,
           },
-          url: `https://meindesk.gr/services/${slug}`,
+          url: `${STUDIO_SITE_URL}/services/${slug}`,
         }
     : null
 

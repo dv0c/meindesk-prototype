@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { Suspense } from "react"
 import { ArticlesHubView } from "../components/pages/StudioArticlesViews"
 import { listPublishedStudioArticles } from "../lib/studio-articles"
-import { STUDIO_DEFAULT_OG, studioPageMeta } from "../lib/studio-seo-meta"
+import { STUDIO_DEFAULT_OG, STUDIO_SITE_URL, studioPageMeta } from "../lib/studio-seo-meta"
 
 export const dynamic = "force-static"
 export const revalidate = 60
@@ -32,7 +32,7 @@ export default async function ArticlesHubPage() {
     name: "Άρθρα MEINDESK Studio",
     description:
       "Άρθρα για ιστοσελίδες, SEO και ψηφιακή παρουσία από το MEINDESK Studio.",
-    url: "https://meindesk.gr/articles",
+    url: `${STUDIO_SITE_URL}/articles`,
     mainEntity: {
       "@type": "ItemList",
       numberOfItems: articles.length,
@@ -40,7 +40,7 @@ export default async function ArticlesHubPage() {
         "@type": "ListItem",
         position: i + 1,
         name: article.title,
-        url: `https://meindesk.gr/articles/${article.slug}`,
+        url: `${STUDIO_SITE_URL}/articles/${article.slug}`,
       })),
     },
   }

@@ -8,15 +8,17 @@ export const revalidate = 60
 
 export const metadata: Metadata = studioPageMeta({
   title:
-    "MEINDESK Studio — Ιστοσελίδες, E-shop, PDA & Ψηφιακά Προϊόντα | Αμαλιάδα",
+    "Κατασκευή ιστοσελίδας σε όλη την Ελλάδα | MEINDESK Studio",
   description:
-    "Στούντιο στην Αμαλιάδα: ιστοσελίδες, e-shops, PDA παραγγελιοληψία για εστίαση, web εφαρμογές και έτοιμα demos ανά κλάδο.",
+    "Κατασκευή ιστοσελίδας, e-shop και SEO σε όλη την Ελλάδα, με έδρα την Αμαλιάδα. PDA για εστίαση, web εφαρμογές και έτοιμα demos ανά κλάδο.",
   path: "/",
   absoluteTitle: true,
   image: STUDIO_DEFAULT_OG,
   imageAlt: "MEINDESK Studio",
   keywords: [
     "MEINDESK Studio",
+    "κατασκευή ιστοσελίδας",
+    "κατασκευή ιστοσελίδων Ελλάδα",
     "ιστοσελίδες Αμαλιάδα",
     "κατασκευή ιστοσελίδων Ηλεία",
     "e-shop Ελλάδα",

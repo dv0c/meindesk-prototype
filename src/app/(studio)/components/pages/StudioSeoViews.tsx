@@ -98,8 +98,8 @@ export function ServicesHubView() {
               }
               body={
                 lang === "el"
-                  ? "Τοπικές SEO σελίδες για Αμαλιάδα, Πύργο, Πάτρα, Αθήνα, Ιωάννινα και δεκάδες περιοχές σε όλη την Ελλάδα."
-                  : "Local SEO landings for Amaliada, Pyrgos, Patra, Athens, Ioannina and dozens of areas across Greece."
+                  ? "Σελίδες κατασκευής ιστοσελίδας για Αμαλιάδα, Πάτρα, Αθήνα, Θεσσαλονίκη, Ιωάννινα και όλη την Ελλάδα."
+                  : "Website development pages for Amaliada, Patra, Athens, Thessaloniki, Ioannina and all of Greece."
               }
               ctaHref="/kataskevi-istoselidas"
               ctaLabel={lang === "el" ? "Δείτε όλες τις περιοχές" : "Browse all areas"}

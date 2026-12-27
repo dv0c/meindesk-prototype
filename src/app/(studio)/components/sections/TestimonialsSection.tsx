@@ -29,9 +29,6 @@ export function TestimonialsSection({ copy }: { copy: StudioCopy }) {
           <h2 className="mt-4 max-w-4xl studio-display text-[clamp(2.5rem,7vw,5rem)] leading-[0.92] tracking-[-0.02em]">
             {copy.testimonialsSection.heading}
           </h2>
-          <p className="mt-3 studio-mono text-[12px] text-[#7D7A72]">
-            {copy.testimonialsSection.draftNote}
-          </p>
         </Reveal>
       </div>
 

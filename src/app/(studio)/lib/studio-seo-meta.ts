@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-const SITE_URL = "https://meindesk.gr"
+const SITE_URL = "https://www.meindesk.gr"
 const DEFAULT_OG = "/studio/og-default.png"
 const HERO_OG = "/studio/hero-bg.jpg"
 

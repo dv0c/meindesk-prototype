@@ -7,6 +7,8 @@ import { hasReachedViewLimit, viewLimitSelect } from "@/lib/analytics/view-limit
 import { createAnalyticsIngestToken } from "@/lib/security/analytics-ingest-token"
 import { StudioAnalyticsBeacon } from "./components/StudioAnalyticsBeacon"
 import { StudioFestiveTheme } from "./components/StudioFestiveTheme"
+import { getFeaturedLocations } from "./data/studio-locations"
+import { STUDIO_SITE_URL } from "./lib/studio-seo-meta"
 import "./studio.css"
 
 const poppins = Poppins({
@@ -39,17 +41,19 @@ const bebasNeue = Bebas_Neue({
 })
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://meindesk.gr"),
+  metadataBase: new URL(STUDIO_SITE_URL),
   title: {
-    default: "MEINDESK Studio — Ιστοσελίδες, E-shop, PDA & Ψηφιακά Προϊόντα | Αμαλιάδα",
+    default: "MEINDESK Studio — Κατασκευή ιστοσελίδας, E-shop & PDA | Ελλάδα",
     template: "%s | MEINDESK Studio",
   },
   description:
-    "Στούντιο στην Αμαλιάδα: ιστοσελίδες, e-shops, PDA παραγγελιοληψία για εστίαση, web εφαρμογές και έτοιμα demos ανά κλάδο.",
+    "Κατασκευή ιστοσελίδας και e-shop σε όλη την Ελλάδα, με έδρα την Αμαλιάδα. PDA για εστίαση, web εφαρμογές και έτοιμα demos ανά κλάδο.",
   generator: "MEINDESK Studio",
   applicationName: "MEINDESK Studio",
   keywords: [
     "MEINDESK Studio",
+    "κατασκευή ιστοσελίδας",
+    "κατασκευή ιστοσελίδων Ελλάδα",
     "ιστοσελίδες Αμαλιάδα",
     "κατασκευή ιστοσελίδων Ηλεία",
     "e-shop Ελλάδα",
@@ -59,19 +63,19 @@ export const metadata: Metadata = {
     "Anastasios Meintanis",
     "Αναστάσιος Μεϊντάνης",
   ],
-  authors: [{ name: "Αναστάσιος Μεϊντάνης", url: "https://meindesk.gr" }],
-  alternates: { canonical: "https://meindesk.gr" },
+  authors: [{ name: "Αναστάσιος Μεϊντάνης", url: STUDIO_SITE_URL }],
+  alternates: { canonical: STUDIO_SITE_URL },
   openGraph: {
-    title: "MEINDESK Studio — Ιστοσελίδες, E-shop, PDA & Ψηφιακά Προϊόντα",
+    title: "MEINDESK Studio — Κατασκευή ιστοσελίδας, E-shop & PDA",
     description:
-      "Ιστοσελίδες, e-shops, PDA για εστίαση και web εφαρμογές από την Αμαλιάδα Ηλείας.",
+      "Ιστοσελίδες, e-shops, PDA για εστίαση και web εφαρμογές σε όλη την Ελλάδα.",
     type: "website",
     locale: "el_GR",
     siteName: "MEINDESK Studio",
-    url: "https://meindesk.gr",
+    url: STUDIO_SITE_URL,
     images: [
       {
-        url: "https://meindesk.gr/studio/og-default.png",
+        url: `${STUDIO_SITE_URL}/studio/og-default.png`,
         width: 1200,
         height: 630,
         alt: "MEINDESK Studio",
@@ -80,10 +84,10 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "MEINDESK Studio — Ιστοσελίδες, E-shop, PDA",
+    title: "MEINDESK Studio — Κατασκευή ιστοσελίδας, E-shop, PDA",
     description:
-      "Ιστοσελίδες, e-shops, PDA παραγγελιοληψία και web εφαρμογές από την Αμαλιάδα.",
-    images: ["https://meindesk.gr/studio/og-default.png"],
+      "Ιστοσελίδες, e-shops, PDA παραγγελιοληψία και web εφαρμογές σε όλη την Ελλάδα.",
+    images: [`${STUDIO_SITE_URL}/studio/og-default.png`],
   },
   robots: {
     index: true,
@@ -100,9 +104,9 @@ export const metadata: Metadata = {
 const portfolioJsonLd = {
   "@context": "https://schema.org",
   "@type": "WebSite",
-  "@id": "https://meindesk.gr/#website",
+  "@id": `${STUDIO_SITE_URL}/#website`,
   name: "MEINDESK Studio",
-  url: "https://meindesk.gr",
+  url: STUDIO_SITE_URL,
   author: { "@type": "Person", name: "Αναστάσιος Μεϊντάνης", email: "hello@meindesk.gr" },
 }
 
