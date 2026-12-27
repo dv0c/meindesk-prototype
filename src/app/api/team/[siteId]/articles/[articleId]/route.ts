@@ -1,3 +1,4 @@
+import { blockHTML } from "@/article-editor/html";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAuthSession } from "@/lib/auth";
@@ -93,6 +94,14 @@ export async function PATCH(
     await requireSiteAccess(siteId, session.user.id);
 
     const data = await req.json();
+
+    if (data.content?.format === "gutenberg-v1") {
+      const blocks = data.content.blocks;
+      if (!Array.isArray(blocks) || blocks.some(block => typeof block?.source !== "string")) {
+        return NextResponse.json({error: "Invalid article blocks"}, {status: 400});
+      }
+      data.html = blockHTML(blocks.map(block => block.source).join("\n"));
+    }
 
     const allowed = [
       "title",

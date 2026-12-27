@@ -1,3 +1,4 @@
+import {node} from "../../src/builder/model"
 import { readFileSync } from "fs"
 import { buildRevalidateRequestUrl } from "../../src/lib/frontend-revalidate-url"
 import { SITE_SECTIONS_SLUG } from "../../src/lib/site-collections/schemas"
@@ -43,26 +44,6 @@ export function resolveImageUrl(
   return `https://sophiaplatanisioti.gr/${trimmed}`
 }
 
-function craftRoot(nodeId: string) {
-  return {
-    ROOT: {
-      type: { resolvedName: "Container" },
-      isCanvas: true,
-      props: {
-        flexDirection: "column",
-        width: "100%",
-        padding: ["0", "0", "0", "0"],
-        background: "transparent",
-      },
-      displayName: "App",
-      custom: { displayName: "App" },
-      hidden: false,
-      nodes: [nodeId],
-      linkedNodes: {},
-    },
-  }
-}
-
 export function buildSophiaPageAsideLayout(props: {
   eyebrow: string
   title: string
@@ -73,30 +54,7 @@ export function buildSophiaPageAsideLayout(props: {
   showConsultationCta?: boolean
   proseClassName?: string
 }) {
-  const nodeId = "sophia-page-aside"
-  return {
-    ...craftRoot(nodeId),
-    [nodeId]: {
-      type: { resolvedName: "SophiaPageAside" },
-      isCanvas: false,
-      props: {
-        eyebrow: props.eyebrow,
-        title: props.title,
-        lead: props.lead,
-        imageSrc: props.imageSrc,
-        imageAlt: props.imageAlt,
-        htmlContent: props.htmlContent,
-        showConsultationCta: props.showConsultationCta ?? false,
-        proseClassName: props.proseClassName ?? "",
-      },
-      displayName: "Sophia Page Aside",
-      custom: { displayName: "Sophia Page Aside" },
-      parent: "ROOT",
-      hidden: false,
-      nodes: [],
-      linkedNodes: {},
-    },
-  }
+  return node("Section",{}, {},[node("Heading",{text:props.title}),node("Image",{src:props.imageSrc,alt:props.imageAlt}),node("HTML",{html:props.htmlContent})])
 }
 
 export function buildSophiaHomepageLayout(props: {
@@ -106,35 +64,10 @@ export function buildSophiaHomepageLayout(props: {
   thumbnail: string
   htmlContent: string
 }) {
-  const nodeId = "sophia-homepage"
-  return {
-    ...craftRoot(nodeId),
-    [nodeId]: {
-      type: { resolvedName: "SophiaHomepage" },
-      isCanvas: false,
-      props: {
-        eyebrow: props.eyebrow,
-        title: props.title,
-        lead: props.lead,
-        thumbnail: props.thumbnail,
-        htmlContent: props.htmlContent,
-      },
-      displayName: "Sophia Homepage",
-      custom: { displayName: "Sophia Homepage" },
-      parent: "ROOT",
-      hidden: false,
-      nodes: [],
-      linkedNodes: {},
-    },
-  }
+  return node("Section",{}, {},[node("Heading",{text:props.title}),node("Image",{src:props.thumbnail,alt:props.title}),node("HTML",{html:props.htmlContent})])
 }
 
-type SiteSettings = {
-  frontend?: {
-    revalidateUrl?: string
-    revalidateSecret?: string
-  }
-}
+type SiteSettings = {frontend?: {revalidateUrl?:string; revalidateSecret?:string}}
 
 export async function triggerRevalidate(siteId: string): Promise<void> {
   const db = getScriptDb()

@@ -41,6 +41,7 @@
   "exclude": [
     "node_modules",
     "builder-v3",
-    "builder-v2"
+    "builder-v2",
+    "examples/prototype-next"
   ]
 }

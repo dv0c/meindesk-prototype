@@ -1,12 +1,18 @@
-const DEFAULT_CALLBACK = "/dashboard";
+const fallback = "/dashboard"
 
-/**
- * Validates open-redirect-safe callback paths for login (dashboard routes only).
- */
 export function sanitizeLoginCallbackUrl(raw: string | null | undefined): string {
-  const trimmed = raw?.trim();
-  if (!trimmed) return DEFAULT_CALLBACK;
-  if (!trimmed.startsWith("/") || trimmed.startsWith("//")) return DEFAULT_CALLBACK;
-  if (!trimmed.startsWith("/dashboard")) return DEFAULT_CALLBACK;
-  return trimmed;
+  if (typeof raw !== "string" || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\"))
+    return fallback
+  try {
+    const url = new URL(raw, "https://prototype.invalid")
+    if (url.origin !== "https://prototype.invalid") return fallback
+    if (
+      !/^\/dashboard(?:\/|$)/.test(url.pathname) &&
+      !/^\/prototype\/[a-f0-9]{24}\/[a-z]+(?:\/|$)/i.test(url.pathname)
+    )
+      return fallback
+    return url.pathname + url.search + url.hash
+  } catch {
+    return fallback
+  }
 }

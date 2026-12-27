@@ -15,11 +15,19 @@ function isStaleClient(client: PrismaClient): boolean {
     analyticsDailyRollup?: { findMany?: unknown }
     studioInquiry?: { create?: unknown }
     studioArticle?: { findUnique?: unknown }
+    studioWorkspace?: { findUnique?: unknown }
   }
   return (
     typeof c.analyticsDailyRollup?.findMany !== "function" ||
     typeof c.studioInquiry?.create !== "function" ||
-    typeof c.studioArticle?.findUnique !== "function"
+    typeof c.studioArticle?.findUnique !== "function" ||
+    typeof c.studioWorkspace?.findUnique !== "function" ||
+    !client.studioInstallation?.findUnique ||
+    !client.studioMotionFollow?.findUnique ||
+    !client.studioMotionPost?.findUnique ||
+    !client.studioMotionLibrary?.findUnique ||
+    !client.studioTourProgress?.findUnique ||
+    !client.studioAsset?.fields?.alt
   )
 }
 

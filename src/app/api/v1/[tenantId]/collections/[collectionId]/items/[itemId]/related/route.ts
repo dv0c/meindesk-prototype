@@ -1,3 +1,4 @@
+import {releaseResponse} from "@/builder/api"
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
 
@@ -15,6 +16,9 @@ export async function GET(
     { params }: { params: Promise<{ tenantId: string; collectionId: string; itemId: string }> }
 ) {
     const { tenantId, collectionId, itemId } = await params
+    const release = await releaseResponse(req, tenantId, "collections", collectionId, itemId)
+    if (release) return release
+
     const { searchParams } = new URL(req.url)
 
     const relatedCollectionId = searchParams.get("relatedCollection")

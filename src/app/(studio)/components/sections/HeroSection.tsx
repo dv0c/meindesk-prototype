@@ -243,7 +243,7 @@ export function HeroSection({
   return (
     <section
       data-home-hero
-      className="relative isolate h-[100svh] min-h-[100svh] overflow-hidden bg-[#0c0b0a] text-[#F6F5F1]"
+      className="relative isolate min-h-[100svh] overflow-hidden bg-[#0c0b0a] text-[#F6F5F1]"
     >
       <div
         data-hero-media
@@ -271,7 +271,7 @@ export function HeroSection({
 
       <div
         data-hero-shell
-        className="relative studio-container flex h-full min-h-[100svh] flex-col pt-[7.5rem] pb-11 sm:pt-36 sm:pb-14"
+        className="relative studio-container flex min-h-[100svh] flex-col pt-[7.5rem] pb-11 sm:pt-36 sm:pb-14"
       >
         <div className="flex flex-1 flex-col items-center justify-center text-center">
           <motion.div
@@ -286,7 +286,7 @@ export function HeroSection({
 
           <motion.h1
             data-intro-item="title"
-            className={`mt-6 sm:mt-7 font-semibold text-white ${
+            className={`mt-6 sm:mt-7 text-balance font-semibold text-white ${
               isEl
                 ? "max-w-[22ch] sm:max-w-[28ch] xl:max-w-[30ch] text-[1.7rem] sm:text-[2.35rem] xl:text-[2.75rem] leading-[1.22] tracking-[-0.028em]"
                 : "max-w-[18ch] sm:max-w-[22ch] xl:max-w-[24ch] text-[2.15rem] sm:text-[3.15rem] xl:text-[3.85rem] leading-[1.14] tracking-[-0.038em]"
@@ -322,7 +322,7 @@ export function HeroSection({
 
           <motion.p
             data-intro-item="description"
-            className="mt-5 sm:mt-6 max-w-[52ch] sm:max-w-[58ch] text-[13.5px] sm:text-[14.5px] leading-[1.58] tracking-[-0.01em] text-[#BDB9AF]"
+            className="mt-5 sm:mt-6 max-w-[52ch] sm:max-w-[58ch] text-[15px] sm:text-base leading-[1.58] tracking-[-0.01em] text-[#E1DED6]"
             {...item(0.26)}
           >
             {copy.hero.description}
@@ -330,28 +330,35 @@ export function HeroSection({
 
           <motion.div
             data-intro-item="ctas"
-            className="mt-8 sm:mt-9 flex flex-wrap items-center justify-center gap-2.5"
+            className="mt-7 flex w-full max-w-xs flex-col sm:max-w-none sm:flex-row items-center justify-center gap-2.5"
             {...item(0.38)}
           >
             <Link
               href="/start"
-              className="group inline-flex h-11 items-center justify-center gap-2 rounded-[6px] bg-[#EA580C] hover:bg-[#C2410C] text-white px-6 text-[14px] font-medium tracking-[-0.01em] transition-colors"
+              className="group inline-flex h-11 items-center justify-center gap-2 rounded-[6px] bg-[#C2410C] hover:bg-[#9A3412] text-white px-6 text-[14px] font-medium tracking-[-0.01em] transition-colors"
             >
               {copy.hero.primaryCta}
               <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </Link>
             <a
               href="#demos"
-              className="inline-flex h-11 items-center gap-2 rounded-[6px] border border-white/30 bg-transparent hover:border-white/55 hover:bg-white/[0.04] px-6 text-[14px] font-medium tracking-[-0.01em] text-[#F6F5F1] transition-colors"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-[6px] border border-white/30 bg-transparent hover:border-white/55 hover:bg-white/[0.04] px-6 text-[14px] font-medium tracking-[-0.01em] text-[#F6F5F1] transition-colors"
             >
               {copy.hero.secondaryCta}
+            </a>
+            <a
+              href="#prototype"
+              className="inline-flex min-h-11 items-center justify-center gap-2 px-4 text-sm font-medium text-white underline decoration-white/50 underline-offset-4 hover:decoration-white"
+            >
+              {isEl ? "Γνωρίστε το Prototype" : "Explore Prototype"}
+              <ArrowRight aria-hidden className="size-4 rotate-90" />
             </a>
           </motion.div>
         </div>
 
         <motion.div
           data-intro-item="trust"
-          className="mt-10 sm:mt-12 flex flex-wrap items-center justify-center gap-y-3 text-[12.5px] sm:text-[13.5px] text-[#C8C5BC]"
+          className="mt-10 sm:mt-12 flex flex-col sm:flex-row items-center justify-center gap-y-2 text-[12.5px] sm:text-[13.5px] text-[#C8C5BC]"
           {...item(0.5)}
         >
           {copy.hero.trust.map((itemTrust, i) => {
@@ -361,7 +368,7 @@ export function HeroSection({
                 {i > 0 ? (
                   <span
                     aria-hidden
-                    className="mx-4 sm:mx-5 h-3.5 w-px bg-white/18"
+                    className="hidden sm:block sm:mx-5 h-3.5 w-px bg-white/18"
                   />
                 ) : null}
                 <span className="inline-flex items-center gap-2">

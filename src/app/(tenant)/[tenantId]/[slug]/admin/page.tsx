@@ -1,4 +1,5 @@
 import { getCachedSiteDetails } from "@/lib/actions/helpers/cached-tenant"
+import {published} from "@/builder/repository"
 import { db } from "@/lib/db"
 import { notFound, redirect } from "next/navigation"
 
@@ -13,7 +14,8 @@ export default async function AdminRedirectNestedPage({
     if (!tenant) notFound()
 
     // Find specific page
-    const page = await db.page.findFirst({
+    const live=await published(tenant.id)
+    const page = live?Object.values(live).find(d=>d.kind==="page"&&d.slug===slug):await db.page.findFirst({
         where: {
             siteId: tenant.id,
             slug: slug
@@ -24,5 +26,5 @@ export default async function AdminRedirectNestedPage({
     if (!page) notFound()
 
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"
-    redirect(`${baseUrl}/dashboard/${tenant.id}/projects/website/canva/${page.id}`)
+    redirect(`${baseUrl}/dashboard/${tenant.id}/projects/website/builder/${page.id}`)
 }

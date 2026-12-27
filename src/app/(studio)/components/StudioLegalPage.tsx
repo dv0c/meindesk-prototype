@@ -66,11 +66,7 @@ export function StudioLegalPage({ docKey }: { docKey: "privacy" | "cookies" | "t
 
           <div className="mt-14 border-t border-[#DFDDD5] pt-8">
             <p className="text-[13.5px] leading-[1.65] text-[#6B6860]">
-              {copy.legalPages.partnershipLine}
-            </p>
-            <p className="mt-3 studio-mono text-[12px] text-[#7D7A72]">
-              {copy.legalEntity.operatorName} ·{" "}
-              {lang === "el" ? "ΑΦΜ" : "VAT"} {copy.legalEntity.afm} · {copy.legalEntity.doy}
+              {copy.legalPages.contactLine}
             </p>
             <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 studio-mono text-[12px]">
               <Link href="/privacy" className="text-[#53514B] hover:text-[#EA580C]">

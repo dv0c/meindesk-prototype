@@ -1,5 +1,7 @@
 "use client"
 
+import {ImageStudioButton} from "@/article-editor/ImageStudioButton"
+import {uploadArticleMedia} from "./uploadArticleMedia"
 import { useSite } from "@/components/Contexts/site-id-context"
 import MediaLibraryDialog from "@/components/MediaGallery/media-select"
 import { Badge } from "@/components/ui/badge"
@@ -367,6 +369,7 @@ const EditorRightSection = ({
                             </div>
                         </div>
                     )}
+                    {thumbnail && <ImageStudioButton src={thumbnail} save={async file=>setThumbnail((await uploadArticleMedia(siteId,file)).url)} />}
                 </div>
 
                 <Separator />

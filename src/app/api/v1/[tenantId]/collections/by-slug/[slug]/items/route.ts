@@ -1,3 +1,4 @@
+import {releaseResponse} from "@/builder/api"
 import { NextRequest, NextResponse } from "next/server"
 import { fetchCollectionItemsBySlug } from "@/lib/api/fetch-collection-items"
 
@@ -8,11 +9,14 @@ export async function GET(
   { params }: { params: Promise<{ tenantId: string; slug: string }> },
 ) {
   const { tenantId, slug } = await params
+    const release = await releaseResponse(req, tenantId, "collections", slug)
+    if (release) return release
+
   const { searchParams } = new URL(req.url)
 
   const limitParam = searchParams.get("limit")
   const limit = limitParam ? parseInt(limitParam, 10) : 50
-  const status = searchParams.get("status") || "PUBLISHED"
+  const status = "PUBLISHED"
   const orderBy = searchParams.get("orderBy") || "createdAt"
   const orderDir = (searchParams.get("orderDir") || "desc") as "asc" | "desc"
 

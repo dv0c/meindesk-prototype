@@ -1,66 +1,63 @@
-"use client";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import axios from "axios";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+"use client"
+import {Ui} from "@/builder/Preferences"
 
-export const DeleteWebsite = ({ siteId }: { siteId: string }) => {
-  const router = useRouter();
 
-  const handleDelete = async () => {
-    await axios.delete(`/api/team/${siteId}`).then(() => {
-      toast.success("Website deleted successfully!");
-      router.push("/dashboard");
-    });
-  };
+import { useState } from "react"
+import { ConfirmationDialog } from "@/builder/ActionMenu"
+import { Button } from "@/components/ui/button"
+import { Trash2 } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { toast } from "sonner"
 
+type Props = { siteId: string; title: string }
+export function WebsiteDeletionDialog({ siteId, title, close }: Props & { close: () => void }) {
+  const router = useRouter()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  async function remove() {
+    if (busy) return
+    setBusy(true)
+    setError("")
+    try {
+      const response = await fetch("/api/team/" + siteId, { method: "DELETE" })
+      if (!response.ok) throw Error()
+      close()
+      toast.success("Website deleted")
+      router.replace("/dashboard")
+      router.refresh()
+    } catch {
+      setError("Could not delete the website. Check your connection and try again.")
+      setBusy(false)
+    }
+  }
   return (
-    <div className="max-w-4xl w-full">
-      <div className="rounded-lg border border-red-900/50 bg-[#0a0a0a] overflow-hidden">
-        <div className="p-6">
-          <h3 className="text-lg font-medium leading-none tracking-tight mb-2 text-red-500">Delete Project</h3>
-          <p className="text-sm text-muted-foreground mb-6 max-w-2xl">
-            The project will be permanently deleted, including all of its deployments and domains. This action is irreversible and can not be undone.
-          </p>
-        </div>
-        <div className="flex items-center justify-between p-4 px-6 bg-red-900/10 border-t border-red-900/50 rounded-b-lg">
-          <div className="text-sm text-red-500 font-medium">
-            Please be certain.
-          </div>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="destructive" className="bg-red-600 hover:bg-red-700 text-white font-medium border border-transparent shadow-sm">Delete Project</Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Delete Project</AlertDialogTitle>
-                <AlertDialogDescription>
-                  Are you sure you want to delete this project? This action cannot be undone.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">
-                  Delete
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </div>
-      </div>
-    </div>
-  );
-};
+    <ConfirmationDialog
+      title={"Delete “" + title + "”?"}
+      description="This permanently removes the website, its content and store records. This action cannot be undone."
+      label={busy ? "Deleting…" : "Delete website"}
+      close={close}
+      busy={busy}
+      error={error}
+      onConfirm={() => void remove()}
+    />
+  )
+}
 
+export function DeleteWebsite(props: Props) {
+  const [show, setShow] = useState(false)
+  return (
+    <section className="ws-settings-card">
+      <h3><Ui text="Delete website" /></h3>
+      <p><Ui text="This permanently removes the website, including its content and store records." /></p>
+      <Button
+        className="mt-4 border border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
+        variant="outline"
+        onClick={() => setShow(true)}
+      >
+        <Trash2 />
+        <Ui text="Delete website" />
+      </Button>
+      {show && <WebsiteDeletionDialog {...props} close={() => setShow(false)} />}
+    </section>
+  )
+}

@@ -1,3 +1,4 @@
+import { hasReachedViewLimit, viewLimitSelect } from "@/lib/analytics/view-limit";
 import { db } from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
@@ -193,10 +194,8 @@ export async function POST(req: NextRequest) {
         id: true,
         url: true,
         subdomain: true,
-        views: true,
-        limitViews: true,
+        ...viewLimitSelect,
         settings: true,
-        features: { select: { viewslimit: true } },
       },
     });
 
@@ -215,8 +214,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const viewLimit = site.features?.viewslimit ?? site.limitViews;
-    if (viewLimit > 0 && site.views >= viewLimit) {
+    if (hasReachedViewLimit(site)) {
       return NextResponse.json(
         { error: "View limit reached" },
         { status: 429, headers: corsHeaders(origin) }

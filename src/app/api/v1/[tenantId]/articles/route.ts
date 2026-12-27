@@ -1,3 +1,4 @@
+import {releaseResponse} from "@/builder/api"
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
 import { ArticleStatus, Prisma } from "@/generated/client"
@@ -13,6 +14,9 @@ export async function GET(
   { params }: { params: Promise<{ tenantId: string }> }
 ) {
   const { tenantId } = await params
+    const release = await releaseResponse(req, tenantId, "articles")
+    if (release) return release
+
   const { searchParams } = new URL(req.url)
   const limitParam = searchParams.get("limit")
   const categoriesParam = searchParams.get("categories")
@@ -24,12 +28,12 @@ export async function GET(
     : 10
 
   try {
-    let whereClause: Prisma.ArticleWhereInput = { siteId: tenantId }
+    let whereClause: Prisma.ArticleWhereInput = { siteId: tenantId, status: ArticleStatus.PUBLISHED }
 
     if (statusParam === "published") {
       whereClause.status = ArticleStatus.PUBLISHED
     } else if (statusParam === "draft") {
-      whereClause.status = ArticleStatus.DRAFT
+      return NextResponse.json([])
     } else if (statusParam) {
       return NextResponse.json(
         { error: "Invalid status. Use published or draft." },

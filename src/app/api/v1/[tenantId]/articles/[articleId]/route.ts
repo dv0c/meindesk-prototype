@@ -1,3 +1,4 @@
+import {releaseResponse} from "@/builder/api"
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { ArticleStatus } from "@/generated/client";
@@ -14,6 +15,9 @@ export async function GET(
 ) {
   try {
     const { articleId, tenantId } = await params;
+    const release = await releaseResponse(req, tenantId, "articles", articleId)
+    if (release) return release
+
     // Assuming tenantId is the siteId (based on other v1 routes)
     // Check if articleId looks like a valid MongoDB ObjectId
     const isObjectId = /^[0-9a-fA-F]{24}$/.test(articleId);

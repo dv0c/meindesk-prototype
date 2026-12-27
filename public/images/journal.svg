@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 540" role="img" aria-label="Two clothbound notebooks">
+<defs><filter id="shade"><feDropShadow dx="10" dy="20" stdDeviation="10" flood-opacity=".23"/></filter><pattern id="cloth" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M1 0v3M0 2h3" stroke="#fff" opacity=".12" stroke-width=".6"/></pattern></defs>
+<path fill="#e1d7c7" d="M0 0h640v540H0z"/>
+<path fill="#e9e3d6" d="M0 0h640L0 364z"/>
+<g transform="translate(126 53) rotate(-13 126 176)" filter="url(#shade)">
+<rect width="255" height="355" y="12" rx="8" fill="#14363a"/><rect width="251" height="354" y="7" rx="8" fill="#f9f3dd"/>
+<rect width="255" height="355" rx="8" fill="#22464a"/><rect width="255" height="355" rx="8" fill="url(#cloth)"/>
+<path stroke="#0f303b" stroke-width="3" d="M14 0v355"/>
+<circle fill="#cbab74" cx="127" cy="136" r="38"/>
+</g>
+<g transform="translate(270 104) rotate(12 126 176)" filter="url(#shade)">
+<rect width="255" height="355" y="12" rx="8" fill="#ad815c"/><rect width="251" height="354" y="7" rx="8" fill="#fffbe9"/>
+<rect width="255" height="355" rx="8" fill="#c79b70"/><rect width="255" height="355" rx="8" fill="url(#cloth)"/>
+<path stroke="#b68353" stroke-width="3" d="M14 0v355"/>
+<g fill="#493224" font-family="Georgia,serif" text-anchor="middle"><text x="128" y="118" font-size="35">Milos</text><text x="128" y="143" letter-spacing="3" font-size="10">FIELD JOURNAL</text></g>
+<path stroke="#62442e" fill="none" d="M74 225h108m-93 9h80m-68 9h52M92 219a36 36 0 0172 0z"/>
+<path fill="#644430" d="M212 0h8v365h-8z"/>
+</g></svg>

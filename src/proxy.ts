@@ -14,7 +14,7 @@ export async function proxy(req: NextRequest) {
 
   // Protect Admin Routes
   if (url.pathname.startsWith("/admin/themes")) {
-    const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
+    const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET || process.env.AUTH_SECRET });
     if (!token || token.role !== "ADMIN") {
       return NextResponse.redirect(new URL("/", req.url));
     }
@@ -22,6 +22,10 @@ export async function proxy(req: NextRequest) {
 
   const host = req.headers.get("host") || "";
 
+  if (process.env.PROTOTYPE_HOST && host===process.env.PROTOTYPE_HOST) {
+    if(url.pathname==="/"){url.pathname="/prototype";return NextResponse.rewrite(url)}
+    return NextResponse.next()
+  }
   // 1. Identify Subdomain
   const isLocalhost = host.includes("localhost");
   const hostParts = host.split(".");
@@ -87,7 +91,9 @@ export async function proxy(req: NextRequest) {
   // This now covers both 'prototype' and custom tenants dynamically.
   url.pathname = `/${tenantId}${url.pathname}`;
 
-  const res = NextResponse.rewrite(url);
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set("x-tenant",tenantId);
+  const res = NextResponse.rewrite(url,{request:{headers:requestHeaders}});
   res.headers.set("x-tenant", tenantId);
   return res;
 }

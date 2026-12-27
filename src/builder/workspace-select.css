@@ -1,0 +1,97 @@
+.ws .ws-main button.ws-choice:not(.md-site *) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fff;
+  color: #25252d;
+  border: 1px solid #dcdce2;
+  min-height: 38px;
+  gap: 15px;
+  min-width: 0;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 510;
+  border-radius: 10px;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.ws .ws-main button.ws-choice:not(.md-site *):hover {
+  background: #f8f8fa;
+  border-color: #c1c1c9;
+}
+.ws .ws-main button.ws-choice:not(.md-site *):is(:focus-visible, [data-state="open"]) {
+  outline: none;
+  border-color: #888892;
+  box-shadow: 0 0 0 3px #2020280d;
+}
+.ws .ws-choice span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ws .ws-choice span:last-child {
+  display: grid;
+  place-items: center;
+}
+.ws .ws-choice span:last-child svg {
+  width: 15px;
+  height: 15px;
+  color: #686873;
+  transition: transform 0.16s;
+}
+.ws .ws-choice[data-state="open"] span:last-child svg {
+  transform: rotate(180deg);
+}
+.ws-options {
+  background: white;
+  color: #212129;
+  border: 1px solid #dedee4;
+  box-shadow:
+    0 6px 26px #19192616,
+    0 2px 6px #19192608;
+  border-radius: 13px;
+  min-width: max(var(--radix-select-trigger-width), 172px);
+  max-width: calc(100vw - 20px);
+  padding: 5px;
+  max-height: var(--radix-select-content-available-height);
+  z-index: 9999;
+  font:
+    500 13px/1.35 var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+  transform-origin: var(--radix-select-content-transform-origin);
+}
+.ws-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 11px;
+  border-radius: 8px;
+  cursor: pointer;
+  outline: none;
+}
+.ws-option[data-state="checked"] {
+  font-weight: 620;
+  background: #fff2e9;
+}
+.ws-option svg {
+  color: #bc4f07;
+}
+.ws-option[data-highlighted] {
+  background: #efeff3;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ws-options {
+    animation: ws-options-in 0.14s ease-out;
+  }
+  @keyframes ws-options-in {
+    from {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+  }
+}

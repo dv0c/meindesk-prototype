@@ -1,3 +1,4 @@
+import {releaseResponse} from "@/builder/api"
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
 
@@ -11,6 +12,9 @@ export async function GET(
     { params }: { params: Promise<{ tenantId: string }> }
 ) {
     const { tenantId } = await params
+    const release = await releaseResponse(req, tenantId, "authors")
+    if (release) return release
+
 
     try {
         const site = await db.site.findUnique({

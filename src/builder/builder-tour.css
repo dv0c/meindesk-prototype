@@ -1,0 +1,133 @@
+.bt-ring,
+.bt-card {
+  position: fixed;
+  box-sizing: border-box;
+  z-index: 420;
+}
+.bt-ring {
+  pointer-events: none;
+  border: 2px solid #46baff;
+  box-shadow:
+    0 0 0 2px #09335899,
+    0 0 0 150vmax #05060b55;
+  border-radius: 9px;
+}
+.bt-card {
+  width: min(352px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  font:
+    450 14px/1.55 var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+  background: #202024;
+  color: #fafafa;
+  border: 1px solid #414147;
+  border-radius: 18px;
+  padding: 14px 18px 17px;
+  box-shadow: 0 16px 54px #0006;
+  z-index: 421;
+}
+.bt-card[data-mini="true"] {
+  width: 210px;
+  padding: 8px 12px;
+}
+.bt-card :is(header, footer, button) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.bt-card header {
+  color: #81ccff;
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.bt-card header span {
+  margin-right: auto;
+}
+.bt-card button {
+  background: transparent;
+  color: #ceced6;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 550;
+  min-height: 32px;
+  padding: 4px 7px;
+  border-radius: 8px;
+}
+.bt-card button:hover {
+  background: #ffffff14;
+  color: white;
+}
+.bt-card button:focus-visible {
+  outline: 2px solid #95d7ff;
+  outline-offset: 2px;
+}
+.bt-card footer button:last-child {
+  background: #1688e5;
+  color: white;
+  margin-left: auto;
+  padding: 7px 13px;
+}
+.bt-card footer button:last-child:hover {
+  background: #147bd0;
+}
+.bt-progress {
+  height: 3px;
+  background: #ffffff1a;
+  border-radius: 4px;
+  margin: 9px 0 18px;
+}
+.bt-progress i {
+  display: block;
+  height: 100%;
+  background: #42baff;
+  border-radius: inherit;
+}
+.bt-card h2 {
+  font-size: 20px;
+  letter-spacing: -0.03em;
+  line-height: 1.24;
+  font-weight: 640;
+}
+.bt-card p {
+  color: #d5d5dc;
+  margin: 10px 0 14px;
+}
+.bt-card small {
+  display: block;
+  background: #2c3038;
+  color: #cae7ff;
+  padding: 11px 13px;
+  border-radius: 10px;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bt-card,
+  .bt-ring {
+    transition:
+      left 0.2s ease,
+      top 0.2s ease,
+      width 0.2s ease,
+      height 0.2s ease;
+  }
+  .bt-progress i {
+    transition: width 0.25s ease;
+  }
+  .bt-copy {
+    animation: bt-in 0.19s ease-out;
+  }
+  @keyframes bt-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+}
+.bt-card .bt-try {
+  color: #86caff;
+  margin: -6px 0 12px;
+  padding-left: 0;
+}

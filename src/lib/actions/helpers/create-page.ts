@@ -31,7 +31,7 @@ export async function CreatePage({ siteId }: { siteId: string }) {
   }
 
   return {
-    url: `/dashboard/${siteId}/projects/website/canva/${page.id}`,
+    url: `/dashboard/${siteId}/projects/website/builder/${page.id}`,
     page,
   };
 }

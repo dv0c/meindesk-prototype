@@ -1,4 +1,5 @@
 "use server"
+import {releaseResponse} from "@/builder/api"
 
 import { db } from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
@@ -14,6 +15,9 @@ export async function GET(
     { params }: { params: Promise<{ tenantId: string; snippetId: string }> }
 ) {
     const { tenantId, snippetId } = await params;
+    const release = await releaseResponse(req, tenantId, "snippets", snippetId)
+    if (release) return release
+
 
     try {
         const snippet = await db.snippet.findFirst({

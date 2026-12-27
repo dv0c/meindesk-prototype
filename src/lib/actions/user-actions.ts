@@ -80,18 +80,21 @@ export async function deleteAccount() {
     }
 }
 
-export async function changePassword(data: { currentPassword: string; newPassword: string }) {
+export async function changePassword(data: FormData | { currentPassword: string; newPassword: string }) {
     const session = await getAuthSession();
     if (!session?.user?.id) {
         return { error: "Unauthorized" };
     }
 
-    const { currentPassword, newPassword } = data;
+    const { currentPassword, newPassword } = data instanceof FormData
+        ? { currentPassword: data.get("currentPassword"), newPassword: data.get("newPassword") }
+        : data;
 
-    if (!currentPassword || !newPassword) {
+    if (typeof currentPassword !== "string" || typeof newPassword !== "string" || !currentPassword || !newPassword) {
         return { error: "Missing fields" };
     }
 
+    if (Buffer.byteLength(newPassword, "utf8")>72) return {error:"Use a password of up to 72 bytes."};
     if (newPassword.length < 8) {
         return { error: "New password must be at least 8 characters" };
     }

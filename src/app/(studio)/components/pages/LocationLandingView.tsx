@@ -412,7 +412,7 @@ export function LocationLandingView({ slug }: { slug: string }) {
               {location.name}, {location.prefecture}, Ελλάδα
             </p>
             <p className="mt-4 text-[13px] leading-[1.6] text-[#C6C3B8]">
-              MEINDESK Studio · 25ης Μαρτίου 24, Αμαλιάδα 272 00, Ηλεία
+              MEINDESK Studio · Αμαλιάδα 272 00, Ηλεία
             </p>
             <p className="mt-2 text-[13px] text-[#C6C3B8]">
               <a href={`mailto:${contact.email}`} className="hover:text-[#EA580C]">
@@ -420,10 +420,10 @@ export function LocationLandingView({ slug }: { slug: string }) {
               </a>
               {" · "}
               <a
-                href={`tel:${contact.phoneLandline.replace(/\s/g, "")}`}
+                href={`tel:${contact.phoneMobile.replace(/\s/g, "")}`}
                 className="hover:text-[#EA580C]"
               >
-                {contact.phoneLandline}
+                {contact.phoneMobile}
               </a>
             </p>
           </address>

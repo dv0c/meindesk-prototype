@@ -127,7 +127,6 @@ export const WORK_SLUGS = [
   "sophia-platanisioti",
   "efindly",
   "lifesquare",
-  "data-base",
 ] as const
 
 const el: StudioSeoBundleDraft = {
@@ -147,7 +146,7 @@ const el: StudioSeoBundleDraft = {
     openDemo: "Άνοιγμα demo",
     visitLive: "Επίσκεψη live site",
     ownershipNote:
-      "Πλήρης ιδιοκτησία κώδικα μετά την εξόφληση. Παραστατικά μέσω DataBase (ΛΥΚΟΥΣΗΣ ΓΕΩΡΓΙΟΣ).",
+      "Δείτε δείγματα δουλειάς και συζητήστε την ιδέα σας χωρίς δέσμευση.",
   },
   hubs: {
     services: {
@@ -157,7 +156,7 @@ const el: StudioSeoBundleDraft = {
       eyebrow: "Υπηρεσίες",
       heading: "Τι σχεδιάζουμε και αναπτύσσουμε",
       intro:
-        "Από landing page και εταιρικό site μέχρι e-shop, PDA παραγγελιοληψία για καφέ/εστιατόρια και ψηφιακή προώθηση — με καθαρό κώδικα και σταθερή τιμή.",
+        "Από landing page και εταιρικό site μέχρι e-shop, PDA παραγγελιοληψία για καφέ/εστιατόρια και ψηφιακή προώθηση — με καθαρό κώδικα και ενδεικτική τιμή.",
       body: [
         "Κάθε υπηρεσία έχει δική της σελίδα με παραδοτέα, ενδεικτικό χρόνο και κόστος.",
         "Ξεκινάτε με σύντομο brief· παίρνετε γραπτή πρόταση πριν την έναρξη.",
@@ -174,8 +173,8 @@ const el: StudioSeoBundleDraft = {
       intro:
         "Τρία ξεκάθαρα πακέτα από €150 έως €900 χωρίς ΦΠΑ. Καθαρή τιμολόγηση, πλήρης ιδιοκτησία κώδικα και 30 ημέρες υποστήριξη στα μεγαλύτερα πακέτα.",
       body: [
-        "Οι τιμές στον ιστότοπο είναι χωρίς ΦΠΑ· στο παραστατικό προστίθεται 24%.",
-        "Παραστατικά μέσω DataBase (ΛΥΚΟΥΣΗΣ ΓΕΩΡΓΙΟΣ).",
+        "Οι τιμές είναι ενδεικτικές και βοηθούν στον σχεδιασμό του προϋπολογισμού σας.",
+        "Η επιλογή πακέτου ανοίγει μια συζήτηση χωρίς χρέωση.",
       ],
       primaryCta: "Ξεκινήστε με πακέτο",
       secondaryCta: "Επιλογές hosting",
@@ -189,7 +188,7 @@ const el: StudioSeoBundleDraft = {
       intro:
         "Μια απλή, προβλέψιμη ροή — ώστε να ξέρετε τι παραδίδεται σε κάθε φάση και πότε.",
       body: [
-        "Δεν ξεκινάμε χωρίς γραπτή πρόταση με scope, χρόνο και σταθερή τιμή.",
+        "Δεν ξεκινάμε χωρίς γραπτή πρόταση με scope, χρόνο και ενδεικτική τιμή.",
         "Μετά το launch μένετε με τον κώδικα, το domain και 30 ημέρες υποστήριξη όπου προβλέπεται.",
       ],
       primaryCta: "Ξεκινήστε brief",
@@ -226,11 +225,11 @@ const el: StudioSeoBundleDraft = {
     faq: {
       metaTitle: "Συχνές Ερωτήσεις — MEINDESK Studio",
       metaDescription:
-        "ΦΠΑ, πακέτα, χρόνος παράδοσης, τι βλέπετε πριν πληρώσετε, ιδιοκτησία κώδικα και τιμολόγηση μέσω DataBase.",
+        "Ενδεικτικές τιμές, πακέτα, χρόνοι υλοποίησης και τρόποι επικοινωνίας.",
       eyebrow: "FAQ",
       heading: "Πρακτικές διευκρινίσεις",
       intro:
-        "Οι απαντήσεις που ζητούν οι περισσότεροι πριν ξεκινήσουν — τιμές, χρόνος, preview και παραστατικά.",
+        "Συχνές ερωτήσεις για το κόστος, τον χρόνο και την πρώτη επικοινωνία.",
       body: [],
       primaryCta: "Ρωτήστε μας",
       secondaryCta: "Δείτε πακέτα",
@@ -244,7 +243,7 @@ const el: StudioSeoBundleDraft = {
       intro:
         "Το domain μένει πάντα δικό σας. Διαλέξτε φιλοξενία μαζί μας ή στον δικό σας server — και οι δύο επιλογές με καθαρή ετήσια τιμή χωρίς ΦΠΑ στην οθόνη.",
       body: [
-        "Στο παραστατικό προστίθεται ΦΠΑ 24%.",
+        "Οι εκτιμήσεις κόστους δεν αποτελούν δεσμευτική προσφορά.",
         "Μπορείτε να αλλάξετε επιλογή αργότερα· μιλάμε στο brief.",
       ],
       primaryCta: "Ρωτήστε για hosting",
@@ -260,7 +259,7 @@ const el: StudioSeoBundleDraft = {
       eyebrow: "Υπηρεσία 01",
       heading: "Landing & εταιρικές ιστοσελίδες που φέρνουν αιτήματα",
       intro:
-        "Καθαρή παρουσία online — από μία δυνατή σελίδα έως πλήρες εταιρικό site με σταθερή τιμή και πλήρη ιδιοκτησία.",
+        "Καθαρή παρουσία online — από μία δυνατή σελίδα έως πλήρες εταιρικό site με ενδεικτική τιμή και πλήρη ιδιοκτησία.",
       forWho:
         "Επαγγελματίες, τοπικές επιχειρήσεις και brands που χρειάζονται σοβαρή πρώτη εντύπωση και ξεκάθαρη κλήση σε δράση.",
       body: [
@@ -379,7 +378,7 @@ const el: StudioSeoBundleDraft = {
         "Μία δυνατή σελίδα με καθαρό μήνυμα, φόρμα επικοινωνίας και mobile-first εμφάνιση. Ιδανικό όταν χρειάζεστε να είστε online γρήγορα.",
       forWho: "Νέες επιχειρήσεις, επαγγελματίες και campaigns που χρειάζονται μία καθαρή σελίδα.",
       body: [
-        "Σταθερή τιμή €150 χωρίς ΦΠΑ· 50% στην έναρξη / 50% στην παράδοση.",
+        "Ενδεικτικό κόστος €150 χωρίς ΦΠΑ.",
         "Παραδίδουμε σε 3–7 ημέρες όταν το υλικό είναι έτοιμο.",
       ],
       includesExtra: ["Προετοιμασία για μελλοντική επέκταση σε Business"],
@@ -396,7 +395,7 @@ const el: StudioSeoBundleDraft = {
         "Εταιρικό site έως περίπου 5 σελίδες που χτίζει εμπιστοσύνη και φέρνει επαφές — με 30 ημέρες υποστήριξη.",
       forWho: "Επαγγελματίες και επιχειρήσεις που χρειάζονται πλήρη παρουσία, όχι μόνο μία σελίδα.",
       body: [
-        "Σταθερή τιμή €450 χωρίς ΦΠΑ· ενημέρωση περιεχομένου και τεχνικό SEO βασικό.",
+        "Ενδεικτικό κόστος €450 χωρίς ΦΠΑ με ενημέρωση περιεχομένου και τεχνικό SEO βασικό.",
         "Χρόνος παράδοσης 1–3 εβδομάδες ανάλογα με το υλικό σας.",
       ],
       includesExtra: ["Δομή Υπηρεσίες / Σχετικά / Επικοινωνία", "Βάση για μελλοντικό e-shop"],
@@ -413,7 +412,7 @@ const el: StudioSeoBundleDraft = {
         "Μεγαλύτερο site ή entry e-shop με κατάλογο, πληρωμές όπου χρειάζεται και δίγλωσση επιλογή.",
       forWho: "Όσους πουλάνε online ή χρειάζονται πιο σύνθετη δομή σελίδων και ροών.",
       body: [
-        "Σταθερή τιμή €900 χωρίς ΦΠΑ· πληρωμή ανά ορόσημο.",
+        "Ενδεικτικό κόστος €900 χωρίς ΦΠΑ.",
         "Παράδοση σε 2–5 εβδομάδες με καθαρό scope πριν την έναρξη.",
       ],
       includesExtra: ["Κατάλογος προϊόντων/υπηρεσιών", "Checkout στο συμφωνημένο εύρος"],
@@ -630,20 +629,6 @@ const el: StudioSeoBundleDraft = {
       includesExtra: ["QR upload", "TV / slideshow", "Live sync"],
       primaryCta: "Θέλω παρόμοιο έργο",
     },
-    "data-base": {
-      slug: "data-base",
-      metaTitle: "Έργο: DataBase Αμαλιάδα — MEINDESK Studio",
-      metaDescription:
-        "Τοπική εταιρική ιστοσελίδα IT & web υπηρεσιών στην Αμαλιάδα. Case study MEINDESK Studio.",
-      eyebrow: "Case study",
-      heading: "DataBase Αμαλιάδα",
-      intro:
-        "Εταιρική ιστοσελίδα για επισκευές Η/Υ, κινητών και κατασκευή ιστοσελίδων στην Αμαλιάδα.",
-      forWho: "Τοπικές επιχειρήσεις υπηρεσιών που θέλουν καθαρή παρουσία στην πόλη τους.",
-      body: ["Τοπικό SEO-friendly site με υπηρεσίες και άμεση επικοινωνία."],
-      includesExtra: ["Υπηρεσίες", "Τοπική παρουσία", "Επικοινωνία"],
-      primaryCta: "Θέλω παρόμοιο έργο",
-    },
   },
 }
 
@@ -664,7 +649,7 @@ const en: StudioSeoBundleDraft = {
     openDemo: "Open demo",
     visitLive: "Visit live site",
     ownershipNote:
-      "Full code ownership after payment. Invoices via DataBase (LYKOUSIS GEORGIOS).",
+      "Browse selected projects and discuss your idea without commitment.",
   },
   hubs: {
     services: {
@@ -674,7 +659,7 @@ const en: StudioSeoBundleDraft = {
       eyebrow: "Services",
       heading: "What we design and build",
       intro:
-        "From landing pages and brand sites to storefronts, cafeteria PDA ordering, and digital promotion — clean code and fixed pricing.",
+        "From landing pages and brand sites to storefronts, cafeteria PDA ordering, and digital promotion — clean code and estimated costs.",
       body: [
         "Each service has its own page with deliverables, timeline, and indicative investment.",
         "You start with a short brief and get a written proposal before kickoff.",
@@ -691,8 +676,8 @@ const en: StudioSeoBundleDraft = {
       intro:
         "Three packages from €150 to €900 ex-VAT. Clear pricing, full code ownership, and 30-day support on larger packages.",
       body: [
-        "Site prices are shown ex-VAT; invoices add 24%.",
-        "Invoices currently via DataBase (LYKOUSIS GEORGIOS).",
+        "Prices are estimates to help you plan your budget.",
+        "Choosing a package starts a conversation at no charge.",
       ],
       primaryCta: "Pick a package",
       secondaryCta: "Hosting options",
@@ -705,7 +690,7 @@ const en: StudioSeoBundleDraft = {
       heading: "From brief to live site",
       intro: "A simple, predictable flow — so you know what ships in each phase and when.",
       body: [
-        "We don’t start without a written proposal covering scope, timeline, and a fixed price.",
+        "We don’t start without a written proposal covering scope, timeline, and an estimated cost.",
         "After launch you keep the code, the domain, and 30-day support where included.",
       ],
       primaryCta: "Start a brief",
@@ -737,10 +722,10 @@ const en: StudioSeoBundleDraft = {
     faq: {
       metaTitle: "FAQ — MEINDESK Studio",
       metaDescription:
-        "VAT, packages, delivery time, what you see before paying, code ownership, and DataBase invoicing.",
+        "Estimated costs, packages, project timelines and how to get in touch.",
       eyebrow: "FAQ",
       heading: "Practical answers",
-      intro: "What most buyers ask before starting — pricing, timeline, preview, and invoices.",
+      intro: "Common questions about costs, timing and getting in touch.",
       body: [],
       primaryCta: "Ask us",
       secondaryCta: "See packages",
@@ -754,7 +739,7 @@ const en: StudioSeoBundleDraft = {
       intro:
         "Your domain always stays yours. Host with us or on your own server — both with a clear annual ex-VAT price on screen.",
       body: [
-        "Invoices add 24% VAT.",
+        "Estimates are for planning purposes only.",
         "You can change later; we cover it in the brief.",
       ],
       primaryCta: "Ask about hosting",
@@ -770,7 +755,7 @@ const en: StudioSeoBundleDraft = {
       eyebrow: "Service 01",
       heading: "Landing & brand sites that earn inquiries",
       intro:
-        "A clear online presence — from one strong page to a full brand site with fixed pricing and full ownership.",
+        "A clear online presence — from one strong page to a full brand site with estimated costs and full ownership.",
       forWho:
         "Professionals, local businesses, and brands that need a serious first impression and a clear call to action.",
       body: [
@@ -889,7 +874,7 @@ const en: StudioSeoBundleDraft = {
         "One strong page with a clear message, contact form, and mobile-first layout when you need to be online quickly.",
       forWho: "New businesses, professionals, and campaigns that need a single clean page.",
       body: [
-        "Fixed €150 ex-VAT; 50% start / 50% delivery.",
+        "Estimated cost €150 before VAT.",
         "Ships in 3–7 days when your materials are ready.",
       ],
       includesExtra: ["Ready to grow into a Business package later"],
@@ -906,7 +891,7 @@ const en: StudioSeoBundleDraft = {
         "A brand site of about five pages that builds trust and earns contacts — with 30-day support.",
       forWho: "Professionals and businesses that need a full presence, not only one page.",
       body: [
-        "Fixed €450 ex-VAT; content updates and essential technical SEO.",
+        "Estimated cost €450 before VAT, content updates and essential technical SEO.",
         "Delivery in 1–3 weeks depending on your materials.",
       ],
       includesExtra: ["Services / About / Contact structure", "Foundation for a later storefront"],
@@ -923,7 +908,7 @@ const en: StudioSeoBundleDraft = {
         "A larger site or entry e-shop with catalog, payments when needed, and bilingual option.",
       forWho: "Teams selling online or needing a more complex page and flow structure.",
       body: [
-        "Fixed €900 ex-VAT; milestone payments.",
+        "Estimated cost €900 before VAT.",
         "Delivery in 2–5 weeks with clear scope before kickoff.",
       ],
       includesExtra: ["Product/service catalog", "Checkout within agreed scope"],
@@ -989,20 +974,6 @@ const en: StudioSeoBundleDraft = {
       forWho: "Event brands that need a real-time guest experience.",
       body: ["Real-time web product with QR flow and venue screen display."],
       includesExtra: ["QR upload", "TV / slideshow", "Live sync"],
-      primaryCta: "I want a similar project",
-    },
-    "data-base": {
-      slug: "data-base",
-      metaTitle: "Work: DataBase Amaliada — MEINDESK Studio",
-      metaDescription:
-        "Local IT & web services business site in Amaliada. MEINDESK Studio case study.",
-      eyebrow: "Case study",
-      heading: "DataBase Amaliada",
-      intro:
-        "A business site for PC/mobile repair and website services in Amaliada.",
-      forWho: "Local service businesses that want a clear presence in their city.",
-      body: ["Local SEO-friendly site with services and direct contact."],
-      includesExtra: ["Services", "Local presence", "Contact"],
       primaryCta: "I want a similar project",
     },
   },
@@ -1172,8 +1143,8 @@ function enrichFeature(draft: FeatureDraft, lang: StudioLang): StudioSeoFeature 
   while (outcomes.length < 2) {
     outcomes.push(
       lang === "el"
-        ? "Καθαρό scope, σταθερή τιμή και γραπτή πρόταση πριν την έναρξη."
-        : "Clear scope, fixed price, and a written proposal before kickoff."
+        ? "Καθαρό scope, ενδεικτική τιμή και γραπτή πρόταση πριν την έναρξη."
+        : "Clear scope, estimated cost, and a written proposal before kickoff."
     )
   }
 
@@ -1187,8 +1158,8 @@ function enrichFeature(draft: FeatureDraft, lang: StudioLang): StudioSeoFeature 
     investmentNote:
       draft.investmentNote ??
       (lang === "el"
-        ? "Οι τιμές στην οθόνη είναι χωρίς ΦΠΑ 24%· στο παραστατικό προστίθεται ο ισχύων ΦΠΑ."
-        : "On-screen prices are ex-VAT (24%); invoices add the applicable VAT."),
+        ? "Τα ποσά είναι ενδεικτικά, χωρίς ΦΠΑ. Η επικοινωνία δεν αποτελεί παραγγελία."
+        : "Prices are estimates before VAT. Inquiries do not place orders."),
     proofHeading:
       draft.proofHeading ?? (lang === "el" ? "Σχετικές επιλογές" : "Related options"),
     closingHeading:
@@ -1220,8 +1191,8 @@ function enrichHub(draft: HubDraft, lang: StudioLang): StudioSeoHub {
     forWho:
       draft.forWho ??
       (lang === "el"
-        ? "Για επιχειρήσεις και επαγγελματίες που θέλουν καθαρή παρουσία online με σταθερή τιμή."
-        : "For businesses and professionals who want a clear online presence at a fixed price."),
+        ? "Για επιχειρήσεις και επαγγελματίες που θέλουν καθαρή παρουσία online με ενδεικτική τιμή."
+        : "For businesses and professionals who want a clear online presence at an estimated cost."),
     catalogHeading:
       draft.catalogHeading ??
       (lang === "el" ? "Όλες οι επιλογές" : "All options"),
@@ -1241,8 +1212,8 @@ function enrichHub(draft: HubDraft, lang: StudioLang): StudioSeoHub {
     investmentNote:
       draft.investmentNote ??
       (lang === "el"
-        ? "Οι τιμές στην οθόνη είναι χωρίς ΦΠΑ 24%· στο παραστατικό προστίθεται ο ισχύων ΦΠΑ."
-        : "On-screen prices are ex-VAT (24%); invoices add the applicable VAT."),
+        ? "Τα ποσά είναι ενδεικτικά, χωρίς ΦΠΑ. Η επικοινωνία δεν αποτελεί παραγγελία."
+        : "Prices are estimates before VAT. Inquiries do not place orders."),
     proofHeading:
       draft.proofHeading ??
       (lang === "el" ? "Συνέχεια στη διαδρομή" : "Continue the path"),
@@ -1283,7 +1254,7 @@ function enrichBundle(draft: StudioSeoBundleDraft, lang: StudioLang): StudioSeoB
 /** Explicit landing copy for high-traffic services/packages (EL). */
 const EL_FEATURE_LANDING: Record<string, Partial<StudioSeoLandingCopy>> = {
   "brand-websites": {
-    heroSupport: "Από landing έως εταιρικό site — σταθερή τιμή, πλήρης ιδιοκτησία.",
+    heroSupport: "Από landing έως εταιρικό site — ενδεικτική τιμή, πλήρης ιδιοκτησία.",
     outcomes: [
       "Καθαρό μήνυμα και δομή που οδηγεί σε κλήση ή φόρμα.",
       "Mobile-first εμπειρία με βασικό τεχνικό SEO.",
@@ -1324,7 +1295,7 @@ const EL_FEATURE_LANDING: Record<string, Partial<StudioSeoLandingCopy>> = {
 
 const EN_FEATURE_LANDING: Record<string, Partial<StudioSeoLandingCopy>> = {
   "brand-websites": {
-    heroSupport: "From landing to brand site — fixed price, full ownership.",
+    heroSupport: "From landing to brand site — estimated cost, full ownership.",
     outcomes: [
       "Clear message and structure that drives calls or form fills.",
       "Mobile-first experience with essential technical SEO.",

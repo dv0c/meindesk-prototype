@@ -1,0 +1,206 @@
+.market {
+  color: var(--ink);
+}
+.market > header,
+.market > nav,
+.market-grid footer,
+.market > nav label,
+.market :is(button, a):not(.setup *) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.market > header,
+.market-grid footer {
+  justify-content: space-between;
+}
+.market > header,
+.market > nav {
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.market p:not(.setup *),
+.market-grid small {
+  font-size: 13px;
+  color: var(--subtle);
+  margin: 6px 0;
+}
+.market svg:not(.setup *) {
+  width: 16px;
+  height: 16px;
+}
+.market button:not(.setup *),
+.market-grid a {
+  cursor: pointer;
+  font-weight: 550;
+  font-size: 13px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.market button:disabled {
+  opacity: 0.65;
+}
+.market button[aria-pressed="true"]:not(.setup *),
+.market button.market-install[data-added="false"] {
+  background: #232329;
+  color: white;
+  border-color: #232329;
+}
+.market > nav label {
+  margin-left: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 13px;
+}
+.market > nav label:focus-within {
+  box-shadow: 0 0 0 2px #8560dd;
+}
+.market > nav input {
+  border: 0;
+  background: none;
+  outline: none;
+  width: 180px;
+}
+.market-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 325px), 1fr));
+  gap: 22px;
+  margin-top: 16px;
+  align-items: start;
+}
+.market-grid article {
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  background: var(--paper);
+}
+.market-grid footer {
+  padding: 15px;
+  gap: 4px;
+}
+.market-grid small {
+  display: block;
+  margin: 3px 0 0;
+  font-size: 12px;
+}
+.market-grid article > a,
+.market-grid aside {
+  margin: 0 12px 12px;
+  font-size: 12px;
+}
+.market-grid aside div {
+  display: flex;
+  gap: 5px;
+  margin-top: 7px;
+}
+.market-grid button[data-added="true"] {
+  background: #dff7e9;
+  color: #126843;
+  border-color: transparent;
+}
+.market-art {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1.55;
+  background: #e6e5ec;
+}
+.market .market-art > button {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  width: 100%;
+  height: 100%;
+}
+.market-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  transition: transform 0.35s;
+}
+.market-art button:hover img {
+  transform: scale(1.035);
+}
+.market-art button span {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  background: #111b;
+  color: white;
+  backdrop-filter: blur(8px);
+  border-radius: 9px;
+}
+.market .fx-store-card {
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  cursor: default;
+}
+.market .fx-store-card > :is(b, small) {
+  display: none;
+}
+.market .fx-art {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  height: 100%;
+  background: radial-gradient(at 20% 5%, #6851a1, transparent 85%), #171321;
+  color: white;
+  font: 700 36px/1.1 system-ui;
+  letter-spacing: -0.05em;
+  text-align: center;
+  white-space: pre-line;
+}
+.market .fx-art > span {
+  display: block;
+}
+.market .fx-art img {
+  height: 140px;
+  width: 180px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+.market .fx-split-card .fx-art > div {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-size: 36px;
+}
+.market .ib-mini {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 300%;
+  height: 300%;
+  transform: scale(0.33333);
+  transform-origin: top left;
+  container-type: inline-size;
+}
+.market .ib-mini > span {
+  width: 100%;
+  padding: 5%;
+}
+.market .setup {
+  position: absolute;
+  inset: auto;
+  width: 0;
+  height: 0;
+}
+@media (max-width: 700px) {
+  .market > nav label {
+    width: 100%;
+  }
+  .market > nav button {
+    padding-inline: 7px;
+  }
+}

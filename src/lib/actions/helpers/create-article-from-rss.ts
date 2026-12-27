@@ -12,7 +12,8 @@ function sanitizeHtml(html: string): string {
 
     // Remove event handlers and dangerous attributes from all elements
     $("*").each((_, el) => {
-        const attribs = (el as cheerio.Element).attribs || {};
+        if (!("attribs" in el)) return;
+        const attribs = el.attribs || {};
         for (const attr of Object.keys(attribs)) {
             if (attr.startsWith("on") || attr === "style" && attribs[attr].includes("javascript:")) {
                 $(el).removeAttr(attr);

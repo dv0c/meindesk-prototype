@@ -1,0 +1,25 @@
+body > .prototype-icon-hint {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+  width: max-content;
+  max-width: min(250px, 95vw);
+  overflow-wrap: anywhere;
+  padding: 6px 9px;
+  color: #fff;
+  background: #222226;
+  border: 1px solid #ffffff24;
+  border-radius: 7px;
+  box-shadow: 0 3px 12px #0003;
+  font: 500 12px/1.35 system-ui, sans-serif;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body > .prototype-icon-hint {
+    animation: prototype-hint-in 110ms ease-out;
+  }
+  @keyframes prototype-hint-in {
+    from { opacity: 0; transform: translateY(2px); }
+  }
+}

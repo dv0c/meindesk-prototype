@@ -34,6 +34,7 @@ const embedAuthCookies = useEmbedAuthCookies()
 const useSecureCookies = cookieOpts.secure
 
 export const authOptions: NextAuthOptions = {
+  secret: process.env.NEXTAUTH_SECRET || process.env.AUTH_SECRET,
   adapter: PrismaAdapter(db),
   session: {
     strategy: "jwt",
@@ -75,7 +76,6 @@ export const authOptions: NextAuthOptions = {
   pages: {
     signIn: "/login",
     error: "/login",
-    newUser: "/setup-user",
   },
   providers: [
     CredentialsProvider({
@@ -88,8 +88,8 @@ export const authOptions: NextAuthOptions = {
         if (!credentials?.email || !credentials?.password)
           throw new Error("Email and password are required")
 
-        const user = await db.user.findUnique({
-          where: { email: credentials.email },
+        const user = await db.user.findFirst({
+          where: { email: {equals: credentials.email.trim(), mode: "insensitive"} },
         })
 
         if (!user || !user.hashedPassword)
@@ -123,7 +123,7 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger }) {
       const cookieStore = await cookies()
       const impersonationCookie = cookieStore.get(IMPERSONATION_COOKIE_NAME)
 
@@ -137,6 +137,8 @@ export const authOptions: NextAuthOptions = {
           const { targetUserId, originalAdminId } = JSON.parse(
             impersonationCookie.value
           )
+          const principal = token.isImpersonating ? token.originalAdminId : token.id
+          if (user || !principal || principal !== originalAdminId) throw Error("Session mismatch")
           const targetUser = await db.user.findUnique({ where: { id: targetUserId } })
           const originalAdmin = await db.user.findUnique({ where: { id: originalAdminId } })
 
@@ -162,7 +164,7 @@ export const authOptions: NextAuthOptions = {
           where: { id: token.originalAdminId as string },
         })
 
-        if (originalAdminUser) {
+        if (originalAdminUser?.role === Role.ADMIN) {
           token.id = originalAdminUser.id
           token.name = originalAdminUser.name
           token.email = originalAdminUser.email
@@ -193,6 +195,7 @@ export const authOptions: NextAuthOptions = {
 
       const lastSync = typeof token.dbLastSync === "number" ? token.dbLastSync : 0
       const canSkipDbSync =
+        trigger !== "update" &&
         !user &&
         Boolean(token.id) &&
         Boolean(token.username) &&
@@ -260,4 +263,8 @@ export const authOptions: NextAuthOptions = {
   },
 }
 
-export const getAuthSession = () => getServerSession(authOptions)
+export const getAuthSession = async () => {
+  const session = await getServerSession(authOptions)
+  if (!session?.user?.id) return null
+  return { ...session, user: session.user }
+}

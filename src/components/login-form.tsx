@@ -1,14 +1,10 @@
 "use client"
 
-import { useState } from "react"
-import { useSearchParams } from "next/navigation"
-import { cn } from "@/lib/utils"
+import { useState, type FormEvent } from "react"
+import { Eye, EyeOff, LoaderCircle } from "lucide-react"
 import { signIn, getSession } from "next-auth/react"
 import { notifyCmsEmbedAuthenticated } from "@/lib/embed/cms-parent-message"
-
-type LoginFormProps = React.ComponentProps<"div"> & {
-  callbackUrl?: string;
-};
+import { signup } from "@/lib/actions/authentication/register-actions"
 
 async function requestEmbedStorageAccess(): Promise<void> {
   if (typeof document === "undefined") return
@@ -32,176 +28,153 @@ async function requestEmbedStorageAccess(): Promise<void> {
   }
 }
 
-export function LoginForm({ className, callbackUrl = "/dashboard", ...props }: LoginFormProps) {
-  const searchParams = useSearchParams()
-  const embedMode = searchParams.get("embed") === "1"
-  const [email, setEmail] = useState("")
-  const [password, setPassword] = useState("")
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  async function handleEmailLogin(e: React.FormEvent) {
-    e.preventDefault()
-    setLoading(true)
-    setError(null)
-
+type Props = {
+  callbackUrl: string
+  register: boolean
+  embed: boolean
+  authError: boolean
+  google: boolean
+  github: boolean
+}
+export function LoginForm({ register, callbackUrl, embed, authError, google, github }: Props) {
+  const [busy, setBusy] = useState(false)
+  const [visible, show] = useState(false)
+  const [error, warn] = useState(authError ? "Sign-in failed. Try another method." : "")
+  async function authenticate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy) return
+    const data = new FormData(event.currentTarget)
+    warn("")
+    setBusy(true)
+    let created = false
     try {
-      if (embedMode || window.self !== window.top) {
-        await requestEmbedStorageAccess()
+      await requestEmbedStorageAccess()
+      if (register) {
+        const result = await signup(data)
+        if (result.error) {
+          warn(result.error)
+          return
+        }
+        created = true
       }
-
       const result = await signIn("credentials", {
-        email,
-        password,
+        email: String(data.get("email")).trim(),
+        password: data.get("password"),
         redirect: false,
         callbackUrl,
       })
-
-      if (result?.error) {
-        setError("Invalid email or password")
-        return
-      }
-
-      if (!result?.ok) {
-        setError("Login failed. Please try again.")
-        return
-      }
-
-      const session = await getSession()
-      if (!session?.user) {
-        setError(
-          "Sign-in succeeded but the session was not saved. Try “Open login in new tab” or allow cookies for this site.",
+      if (!result?.ok || result.error) {
+        warn(
+          created
+            ? "Your account is ready. Sign in to continue."
+            : "Check your email and password and try again.",
         )
         return
       }
-
+      if (!(await getSession())?.user) {
+        warn("Allow cookies for this site or open the sign-in page in a new tab.")
+        return
+      }
       notifyCmsEmbedAuthenticated()
       window.location.assign(callbackUrl)
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Login failed")
+    } catch {
+      warn(
+        created
+          ? "Your account is ready. Sign in to continue."
+          : "Unable to connect. Please try again.",
+      )
     } finally {
-      setLoading(false)
+      setBusy(false)
     }
   }
-
-  async function handleGoogleSignIn() {
-    setLoading(true)
-    setError(null)
-    try {
-      if (embedMode || window.self !== window.top) {
-        await requestEmbedStorageAccess()
-      }
-      await signIn("google", { callbackUrl })
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Google sign-in failed")
-      setLoading(false)
-    }
-  }
-
   return (
-    <div className={cn("flex flex-col gap-8", className)} {...props}>
-      <form onSubmit={handleEmailLogin} className="space-y-6">
-        <div className="space-y-2">
-          <label
-            htmlFor="email"
-            className="block font-mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground"
-          >
-            Email Address
+    <form onSubmit={authenticate}>
+      {register && (
+        <div className="pa-pair">
+          <label>
+            Full name
+            <input name="name" autoComplete="name" placeholder="Alex Lee" maxLength={80} required />
           </label>
+          <label>
+            Username
+            <input
+              name="username"
+              autoComplete="username"
+              placeholder="alexlee"
+              pattern="[a-zA-Z0-9_\-]{3,32}"
+              title="3–32 letters, numbers, hyphens or underscores"
+              maxLength={32}
+              required
+            />
+          </label>
+        </div>
+      )}
+      <label>
+        Email address
+        <input
+          name="email"
+          type="email"
+          placeholder="you@example.com"
+          autoComplete={register ? "email" : "username"}
+          maxLength={254}
+          required
+        />
+      </label>
+      <div>
+        <label htmlFor="pa-password">Password</label>
+        <div className="pa-secret">
           <input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="m@example.com"
+            id="pa-password"
+            name="password"
+            type={visible ? "text" : "password"}
+            autoComplete={register ? "new-password" : "current-password"}
+            minLength={register ? 8 : undefined}
+            placeholder={register ? "At least 8 characters" : "Enter your password"}
             required
-            autoComplete="email"
-            className="w-full bg-transparent border border-foreground/20 px-4 py-3 font-mono text-sm text-foreground placeholder:text-muted-foreground/40 focus:border-accent focus:outline-none transition-colors"
           />
-        </div>
-
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <label
-              htmlFor="password"
-              className="font-mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground"
-            >
-              Password
-            </label>
-            <a
-              href="#"
-              className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Forgot?
-            </a>
-          </div>
-          <input
-            id="password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            autoComplete="current-password"
-            className="w-full bg-transparent border border-foreground/20 px-4 py-3 font-mono text-sm text-foreground placeholder:text-muted-foreground/40 focus:border-accent focus:outline-none transition-colors"
-          />
-        </div>
-
-        {error && (
-          <div className="border border-red-500/30 bg-red-500/5 px-4 py-2 font-mono text-xs text-red-400">
-            {error}
-          </div>
-        )}
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="group w-full border border-foreground/20 px-6 py-3 font-mono text-xs uppercase tracking-widest text-foreground hover:border-accent hover:text-accent transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {loading ? "Authenticating..." : "Login"}
-        </button>
-
-        <div className="relative">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-foreground/10"></div>
-          </div>
-          <div className="relative flex justify-center">
-            <span className="bg-background px-4 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-              Or Continue With
-            </span>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
           <button
             type="button"
-            disabled
-            className="border border-foreground/20 px-4 py-3 font-mono text-xs uppercase tracking-widest text-muted-foreground hover:border-foreground/40 hover:text-foreground transition-all duration-200 disabled:opacity-50"
+            onClick={() => show(!visible)}
+            aria-label={visible ? "Hide password" : "Show password"}
           >
-            Apple
-          </button>
-          <button
-            type="button"
-            onClick={handleGoogleSignIn}
-            disabled={loading}
-            className="border border-foreground/20 px-4 py-3 font-mono text-xs uppercase tracking-widest text-muted-foreground hover:border-foreground/40 hover:text-foreground transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Google
+            {visible ? <EyeOff /> : <Eye />}
           </button>
         </div>
-      </form>
-
-      <div className="border-t border-foreground/10 pt-6">
-        <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground/60 text-center">
-          By continuing, you agree to{" "}
-          <a href="#" className="text-muted-foreground hover:text-foreground transition-colors">
-            Terms
-          </a>
-          {" "}and{" "}
-          <a href="#" className="text-muted-foreground hover:text-foreground transition-colors">
-            Privacy
-          </a>
-        </p>
       </div>
-    </div>
+      {error && (
+        <div role="alert">
+          {error}{" "}
+          {embed && (
+            <a
+              href={"/login?callbackUrl=" + encodeURIComponent(callbackUrl)}
+              target="_blank"
+              rel="noopener"
+            >
+              Open in new tab
+            </a>
+          )}
+        </div>
+      )}
+      <button className="pa-primary" disabled={busy} type="submit">
+        {busy ? <LoaderCircle className="animate-spin" /> : register ? "Create account" : "Sign in"}
+      </button>
+      {(google || github) && (
+        <div className="pa-social">
+          {(google ? ["Google"] : []).concat(github ? ["GitHub"] : []).map((name) => (
+            <button
+              type="button"
+              key={name}
+              disabled={busy}
+              onClick={async () => {
+                await requestEmbedStorageAccess()
+                await signIn(name.toLowerCase(), { callbackUrl })
+              }}
+            >
+              Continue with {name}
+            </button>
+          ))}
+        </div>
+      )}
+    </form>
   )
 }

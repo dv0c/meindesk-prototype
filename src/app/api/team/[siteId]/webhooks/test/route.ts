@@ -2,7 +2,7 @@ import { db } from "@/lib/db"
 import { NextRequest, NextResponse } from "next/server"
 import {
   requireAuth,
-  requireSiteAccess,
+  requireSiteOwnership,
   createErrorResponse,
 } from "@/lib/security/route-auth"
 import type { SiteSettingsJson } from "@/lib/site-frontend-settings"
@@ -19,7 +19,7 @@ export async function POST(
   try {
     const session = await requireAuth()
     const { siteId } = await params
-    await requireSiteAccess(siteId, session.user.id)
+    await requireSiteOwnership(siteId, session.user.id)
 
     const site = await db.site.findUnique({
       where: { id: siteId },

@@ -42,7 +42,7 @@ export default function EditItemPage() {
                 setCollection(itemRes.item.collection)
 
                 // Fetch Related Items
-                const relationFields = itemRes.item.collection.fields.filter((f: any) => f.type === 'relation' && f.relatedCollectionId)
+                const relationFields = (Array.isArray(itemRes.item.collection.fields)?itemRes.item.collection.fields:[]).filter((f: any) => f.type === 'relation' && f.relatedCollectionId)
                 const relationMap: Record<string, any[]> = {}
 
                 await Promise.all(relationFields.map(async (f: any) => {

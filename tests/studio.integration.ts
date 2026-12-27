@@ -1,0 +1,191 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import { prismaClient as db } from "../src/lib/prisma-client"
+import { change, workspace, published, history } from "../src/builder/repository"
+import { confirmPayment, expire, reserve, priceKey } from "../src/builder/commerce"
+import { quote } from "../src/builder/cart"
+import {
+  checkMediaLimit,
+  uploadMedia,
+  mediaLibrary,
+  deleteMedia,
+  updateMedia,
+} from "../src/builder/mediaStore"
+import { readFile } from "node:fs/promises"
+import { nanoid } from "nanoid"
+import type { Library } from "../src/builder/model"
+
+test("private drafts, atomic releases, conflict detection, tenant isolation and stock", async () => {
+  if (
+    !/^mongodb:\/\/(127\.0\.0\.1|localhost):\d+\/meincheck\?/.test(process.env.DATABASE_URL || "")
+  )
+    throw Error("Use a disposable local meincheck replica set")
+  const id = nanoid(8).toLowerCase()
+  const create = async (s: string) => {
+    const user = await db.user.create({ data: { email: s + "@example.invalid", name: s } })
+    const site = await db.site.create({
+      data: { title: s, url: "http://" + s + ".localhost", subdomain: s, userId: user.id },
+    })
+    return { user, site }
+  }
+  const a = await create("a" + id),
+    b = await create("b" + id)
+  try {
+    for (const { user, site } of [a, b]) {
+      await db.article.create({
+        data: {
+          siteId: site.id,
+          authorId: user.id,
+          title: site.title,
+          slug: "same",
+          html: "<p>Original</p>",
+          authorIds: [],
+          categories: [],
+        },
+      })
+      await change(site.id, user.id, { op: "start", starter: "Blog" })
+      const state = (await workspace(site.id))!
+      assert.equal(await published(site.id), null)
+      await change(site.id, user.id, { op: "publish", generation: 0, ids: Object.keys(state.docs) })
+    }
+    const siteId = a.site.id
+    const bytes = await readFile("public/images/templates/blue.webp")
+    const file = new File([new Uint8Array(bytes)], "image.webp", { type: "image/webp" })
+    await assert.rejects(
+      uploadMedia(siteId, new File(["not an image"], "bad.png", { type: "image/png" })),
+      /does not match/,
+    )
+    await assert.rejects(
+      uploadMedia(
+        siteId,
+        new File([new Uint8Array(4_000_001)], "large.png", { type: "image/png" }),
+      ),
+      /4 MB/,
+    )
+    const [image, duplicate] = await Promise.all([
+      uploadMedia(siteId, file),
+      uploadMedia(siteId, file),
+    ])
+    await db.studioAsset.create({
+      data: { name: "private", mime: "image/webp", data: bytes, private: true, siteId },
+    })
+    const library = await mediaLibrary(siteId, a.user.id)
+    assert.equal(library.used, 2 * bytes.length)
+    assert.equal(library.limit, 250_000_000)
+    assert.equal(library.plan, "Free")
+    assert.equal(library.items.length, 2)
+    assert.doesNotThrow(() => checkMediaLimit("Free", library.limit - 1, 1))
+    assert.throws(() => checkMediaLimit("Free", library.limit - 1, 2), /full/)
+    assert.equal((await mediaLibrary(b.site.id, b.user.id)).used, 0)
+    await assert.rejects(
+      updateMedia(b.site.id, { id: image.id, name: "wrong site", alt: "", caption: "" }),
+    )
+    await deleteMedia(siteId, duplicate.id)
+    assert.equal((await mediaLibrary(siteId, a.user.id)).used, bytes.length)
+    const run = (input: unknown) => change(siteId, a.user.id, input)
+    const first = (await workspace(siteId))!,
+      article = Object.values(first.docs).find((d) => d.kind === "article")!
+    const original = first.release
+    assert.equal((await published(b.site.id))![article.id], undefined)
+    const other = (await workspace(b.site.id))!
+    const second = Object.values(other.docs).find((d) => d.kind === "article")!
+    await assert.rejects(
+      change(b.site.id, b.user.id, {
+        op: "unpublishArticle",
+        generation: other.generation,
+        id: "home",
+      }),
+      /published article/,
+    )
+    await change(b.site.id, b.user.id, {
+      op: "unpublishArticle",
+      generation: other.generation,
+      id: second.id,
+    })
+    assert.equal((await published(b.site.id))![second.id], undefined)
+    assert.equal((await workspace(b.site.id))!.docs[second.id].title, second.title)
+    const newer = { ...article, title: "Draft B" }
+    await run({
+      op: "save",
+      changes: [newer, { ...first.docs.about, title: "Private edit" }],
+      deleted: [],
+      generation: 1,
+    })
+    await assert.rejects(
+      run({ op: "save", generation: 1, changes: [], deleted: [] }),
+      /Another editor/,
+    )
+    assert.equal((await published(siteId))![article.id].title, a.site.title)
+    await run({ op: "publish", ids: [article.id], generation: 2 })
+    assert.equal((await published(siteId))!.about.title, "About")
+    assert.equal((await published(siteId))![article.id].title, "Draft B")
+    await run({ op: "save", generation: 3, changes: [{ ...newer, slug: "" }], deleted: [] })
+    await assert.rejects(run({ op: "publish", generation: 4, ids: [article.id] }), /path/)
+    assert.equal((await published(siteId))![article.id].title, "Draft B")
+    await run({ op: "rollback", generation: 4, version: original })
+    assert.equal((await published(siteId))![article.id].title, a.site.title)
+    assert.equal((await workspace(siteId))!.docs.about.title, "Private edit")
+    await assert.rejects(
+      run({ op: "restore", generation: 5, version: (await history(b.site.id))[0].id }),
+    )
+    await assert.rejects(
+      run({ op: "save", generation: 5, deleted: ["articleTemplate"], changes: [] }),
+      /required part/,
+    )
+    await run({ op: "save", generation: 5, deleted: [article.id], changes: [] })
+    assert.equal((await workspace(siteId))!.docs[article.id], undefined)
+    assert.equal((await published(siteId))![article.id].title, a.site.title)
+    await run({ op: "publish", generation: 6, ids: [article.id] })
+    assert.equal((await published(siteId))![article.id], undefined)
+    const docs = (await published(siteId)) as Library
+    docs.book = { ...article, kind: "product", id: "book", data: { price: "1650" } }
+    const cart = [{ product: "book", variant: "Standard", qty: 1 }]
+    const buyer = { name: "A", address: "Example", country: "GR", email: "buyer@example.invalid" }
+    const input = { cart, buyer, price: priceKey(quote(docs, cart, "GR")) }
+    await db.studioStock.create({ data: { siteId, sku: "book:Standard", available: 1 } })
+    await assert.rejects(reserve(siteId, docs, { ...input, price: "wrong" }))
+    const results = await Promise.allSettled([
+      reserve(siteId, docs, input),
+      reserve(siteId, docs, input),
+    ])
+    assert.equal(results.filter((r) => r.status === "fulfilled").length, 1)
+    const order = await db.studioOrder.findFirstOrThrow({ where: { siteId } })
+    await db.studioOrder.update({ where: { id: order.id }, data: { expires: new Date(0) } })
+    await expire(siteId)
+    await expire(siteId)
+    assert.equal((await db.studioStock.findFirstOrThrow({ where: { siteId } })).available, 1)
+    const paid = await reserve(siteId, docs, input)
+    for (const ref of ["one", "two"]) {
+      const attempt = await db.studioPayment.create({
+        data: {
+          siteId,
+          reference: ref,
+          mode: "test",
+          provider: "Stripe",
+          state: "pending",
+          orderId: paid.id,
+        },
+      })
+      await confirmPayment(siteId, attempt.id, ref)
+      await confirmPayment(siteId, attempt.id, ref)
+    }
+    assert.equal(await db.studioEvent.count({ where: { siteId, kind: "confirmation" } }), 1)
+    assert.equal(await db.studioEvent.count({ where: { siteId, kind: "payment review" } }), 1)
+    assert.equal((await db.studioStock.findFirstOrThrow({ where: { siteId } })).available, 0)
+  } finally {
+    for (const { user, site } of [a, b]) {
+      const where = { siteId: site.id }
+      await db.studioAsset.deleteMany({ where })
+      await db.studioStock.deleteMany({ where })
+      await db.studioOrder.deleteMany({ where })
+      await db.studioPayment.deleteMany({ where })
+      await db.studioEvent.deleteMany({ where })
+      await db.studioWorkspace.deleteMany({ where })
+      await db.studioVersion.deleteMany({ where })
+      await db.article.deleteMany({ where })
+      await db.site.delete({ where: { id: site.id } })
+      await db.user.delete({ where: { id: user.id } })
+    }
+    await db.$disconnect()
+  }
+})

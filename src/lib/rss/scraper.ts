@@ -229,7 +229,7 @@ export async function scrapeWithTemplate(
     if (fetchContent && link) {
       const meta = await fetchMetadataFromPage(link, true);
       content = meta.content;
-      if (!thumbnail) thumbnail = meta.thumbnail || null;
+      if (!thumbnail) thumbnail = meta.thumbnail || "";
       if (!description) description = meta.description || "";
       if (!author) author = meta.author || "";
     }

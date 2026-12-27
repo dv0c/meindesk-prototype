@@ -1,0 +1,375 @@
+.ws .ws-account .ws-preferences {
+  border-top: 1px solid var(--line);
+  margin-top: 5px;
+  padding-top: 5px;
+}
+.ws .ws-account .ws-preferences .ws-theme {
+  display: flex;
+  border-top: 0;
+  margin: 0;
+  padding-top: 4px;
+}
+.ws .ws-account .ws-preferences + .ws-layout-choice {
+  margin-top: 0;
+  border-top: 0;
+}
+.ws .ws-account .ws-preferences button {
+  color: var(--ink);
+  min-height: 32px;
+}
+.ws .ws-account .ws-preferences button:hover:not(:disabled) {
+  background: #88889a20;
+}
+.ws .ws-account .ws-preferences .ws-language small {
+  margin-left: auto;
+  color: var(--subtle);
+  font-size: 13px;
+}
+.ws .ws-account .ws-preferences .ws-language svg:last-child {
+  width: 14px;
+  transition: rotate 0.2s;
+}
+.ws-language[aria-expanded="true"] svg:last-child {
+  rotate: 180deg;
+}
+.ws-languages {
+  padding: 4px;
+  margin: 0 6px 6px;
+  background: var(--paper);
+  border-radius: 11px;
+}
+.ws .ws-account .ws-languages button {
+  justify-content: space-between;
+}
+.ws .ws-account .ws-layout-choice > div button {
+  justify-content: center;
+  min-height: 32px;
+  padding: 5px 9px;
+}
+.ws .ws-account .ws-layout-choice > div button[aria-pressed="true"] svg {
+  color: var(--ink);
+}
+.ws[lang="el"] .ws-nav a {
+  font-size: 13px;
+}
+.ws[lang="el"] .ws-settings > nav {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ws[lang="el"] .ws-settings > nav a {
+  white-space: normal;
+}
+.ws[lang="el"] .ov-grid span {
+  font-size: 13px;
+}
+.ws[lang="el"] .pt-heading {
+  flex-wrap: wrap;
+}
+.ws[lang="el"] .ov-reco article > :is(button, a) {
+  max-width: 100%;
+}
+
+@media (min-width: 901px) {
+  .ws-body {
+    position: relative;
+  }
+  .ws[data-compact="true"] .ws-body > .ws-nav {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 70px;
+    z-index: 10;
+  }
+  .ws[data-compact="true"] .ws-main {
+    grid-column: 2;
+  }
+  .ws[data-compact="true"]
+    .ws-body
+    > .ws-nav:not(:hover, :has(:focus-visible))
+    :is(a, button.ws-minimize) {
+    justify-content: center;
+    padding-inline: 0;
+  }
+  .ws[data-compact="true"] .ws-body > .ws-nav:not(:hover, :has(:focus-visible)) b {
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .ws[data-compact="true"] .ws-body > .ws-nav:is(:hover, :has(:focus-visible)) {
+    width: 260px;
+    box-shadow: 10px 0 34px #10101c24;
+    border-radius: 0 22px 22px 0;
+  }
+  .ws[data-compact="true"]
+    .ws-body
+    > .ws-nav:is(:hover, :has(:focus-visible))
+    :is(span, strong, svg:nth-of-type(2)) {
+    display: block;
+  }
+  .ws[data-compact="true"] .ws-body > .ws-nav:is(:hover, :has(:focus-visible)) b {
+    font-size: 12px;
+    background: none;
+    height: auto;
+    margin: 17px 14px 5px;
+  }
+  .ws[data-compact="true"] .ws-body > .ws-nav:is(:hover, :has(:focus-visible)) .ws-site {
+    justify-content: flex-start;
+  }
+}
+@media (min-width: 1101px) {
+  .ws:not(.ws-global)[data-compact="false"] .ws-body .ws-rail {
+    z-index: 4;
+    overflow: hidden;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ws:not(.ws-global)[data-compact="false"] .ws-body .ws-rail:is(:hover, :has(:focus-visible)) {
+    width: 266px;
+    border-radius: 0 22px 22px 0;
+    box-shadow: 10px 0 30px #13152224;
+  }
+  .ws:not(.ws-global)[data-compact="false"]
+    .ws-body
+    .ws-rail:is(:hover, :has(:focus-visible))
+    span {
+    display: block;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ws-body > .ws-nav,
+  .ws-body .ws-rail {
+    transition:
+      width 0.23s cubic-bezier(0.22, 0.8, 0.24, 1),
+      box-shadow 0.22s,
+      border-radius 0.22s;
+  }
+  .ws-languages {
+    animation: ws-account-enter 0.16s ease-out;
+  }
+  .ws .ws-account .ws-layout-choice button {
+    transition:
+      background 0.16s,
+      box-shadow 0.16s;
+  }
+}
+.ws[data-mode="dark"],
+.ws-options[data-mode="dark"] {
+  color-scheme: dark;
+  --paper: #17181d;
+  --ink: #f2f2f7;
+  --line: #393a44;
+  --subtle: #b9bac6;
+  --surface: #22232a;
+  --raised: #31323c;
+  --purple: #9685ff;
+  --blue: #ac9aff;
+  color: var(--ink);
+  background: #101115;
+}
+.ws[data-mode="dark"] .ws-settings {
+  --background: var(--surface);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: var(--paper);
+  --muted: var(--raised);
+  --muted-foreground: var(--subtle);
+  --border: var(--line);
+  --input: var(--line);
+}
+.ws[data-mode="dark"] :is(.ws-body, .ws-main, .ws-main:has(.ov-grid)) {
+  background: var(--paper);
+}
+.ws[data-mode="dark"] .ws-main:has(.ov-grid):before {
+  opacity: 0.12;
+}
+.ws[data-mode="dark"]
+  :is(
+    .ws-nav,
+    .ws-pop,
+    .ws-dropdown,
+    .pt-card,
+    .pt-shade,
+    .act-menu,
+    .act-confirm,
+    .ps-main,
+    .ps-collection,
+    .ps-details,
+    .ps-dev,
+    .ps-empty,
+    .ps-create,
+    .setup,
+    .pt-create,
+    .setup-header,
+    .setup-fields,
+    .ws-settings-card,
+    [data-slot="card"],
+    .ov-links > a,
+    .ws-options,
+    .ps-table tr,
+    .ps-table td,
+    .ps-table th
+  ),
+.ws[data-mode="dark"] .pt :is(.ov-grid, .ov-links) > :is(a, div):not(.md-site *),
+.ws[data-mode="dark"] .ws-settings :is(.ws-settings-card, [data-slot="card"]),
+.ws-options[data-mode="dark"] {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.ws[data-mode="dark"] .ws-body .ws-nav .ws-rail,
+.ws[data-mode="dark"]
+  :is(
+    .ov-info,
+    .ws-id span,
+    .ws-layout-choice > div,
+    .ws-nav .ws-site,
+    .ov-logo,
+    .ws-status,
+    .pt-heading small,
+    .pt-content .pt-doc:hover
+  ) {
+  background: #1d1e25;
+  color: var(--ink);
+  border-color: var(--line);
+}
+.ws[data-mode="dark"]
+  :is(.ws-nav, .ws-account, .ws-settings, .pt-list, .pt-content, .ps-main, .ps-details)
+  :is(p, small, b, svg):not(.md-site *),
+.ws[data-mode="dark"]
+  .ws-main
+  :is(
+    .pt-identity p,
+    .ov-intro > div > span,
+    .pt-line b,
+    .pt-strip,
+    .ps-tabs button,
+    .ws-settings > nav a,
+    .ws-settings > nav button,
+    .ps-table td,
+    .ps-table th
+  ) {
+  color: var(--subtle);
+}
+.ws[data-mode="dark"]
+  :is(.ws-nav, .ws-account, .ws-settings, .pt-list, .pt-content, .ps-main, .ps-details)
+  :is(a, button, label, h2, h3, strong):not(
+    .md-site *,
+    .pt-primary,
+    .ws-save,
+    .ms-blue,
+    .destructive
+  ) {
+  color: var(--ink);
+}
+.ws[data-mode="dark"]
+  .ws-main
+  :is(
+    input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"]),
+    textarea,
+    button.ws-choice,
+    .pt-action,
+    .act-trigger,
+    .ws-settings .bucket-launch,
+    .ws-id button,
+    .ps-search
+  ):not(.md-site *) {
+  background: var(--paper);
+  border-color: #464854;
+  color: var(--ink);
+}
+.ws[data-mode="dark"]
+  :is(.ws-account, .ws-nav, .ws-settings > nav, .ps-tabs)
+  :is(button, a):is(:hover, [aria-pressed="true"], [aria-current="page"]):not(:disabled),
+.ws[data-mode="dark"] .pt :is(.ov-grid, .ov-links) > a:hover:not(.md-site *),
+.ws[data-mode="dark"] .pt-list .pt-line:hover:not(:nth-child(2)),
+.ws[data-mode="dark"] .ws-account .ws-layout-choice button[aria-pressed="true"],
+.ws-options[data-mode="dark"] .ws-option[data-highlighted] {
+  background: var(--raised);
+  color: white;
+}
+.ws[data-mode="dark"] .ws-nav a[aria-current] svg,
+.ws[data-mode="dark"] .ov-info :is(a, button),
+.ws[data-mode="dark"] .pt-strip a {
+  color: #b4a8ff;
+}
+.ws[data-mode="dark"] .ws-main :is(.pt-primary, .ws-save, .ms-blue) {
+  background: #6955d7;
+  color: white;
+}
+.ws[data-mode="dark"] .pt-resume {
+  background: linear-gradient(112deg, #302525, #543226 60%, #7d4427);
+  border-color: #664437;
+}
+.ws[data-mode="dark"] .pt-resume :is(.pt-context, p) {
+  color: #ffe0c9;
+}
+.ws[data-mode="dark"] .ov-reco article {
+  background: linear-gradient(120deg, #25262e, color-mix(in srgb, var(--t) 16%, #242530));
+}
+.ws[data-mode="dark"] .ov-reco :is(a, button):not(.md-site *) {
+  background: #363742;
+  color: white;
+  border-color: #494a54;
+}
+.ws[data-mode="dark"] .ws-status[data-status="Published"] {
+  background: #193e35;
+  color: #85e6bd;
+}
+.ws[data-mode="dark"]
+  :is(.pt-line, .ws-person, .ws-rule, .ws-settings > nav, .ps-toolbar, .ps-tabs, .ps-table) {
+  border-color: var(--line);
+}
+.ws .ws-dialog-account {
+  max-height: 92dvh;
+  overflow-y: auto;
+}
+.ws[lang="el"] .ws-nav a span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ws[lang="el"] .ws-nav .ws-rail a span {
+  white-space: nowrap;
+}
+.ws[data-mode="dark"]
+  :is(.setup, .catalog, .ps-main)
+  :is(
+    footer,
+    .catalog-tools,
+    .catalog-grid article,
+    .catalog-filters button,
+    .setup-address,
+    .setup-destinations button,
+    .setup-type button,
+    .setup-stage,
+    .setup-header
+  ):not(.md-site *) {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.ws[data-mode="dark"]
+  :is(.setup, .catalog)
+  :is(h2, h3, p, label, legend, small, button):not(.md-site *, .setup-page *) {
+  color: var(--ink);
+}
+.ws[data-mode="dark"] :is(.catalog, .setup) button[aria-pressed="true"] {
+  background: var(--raised);
+  border-color: var(--purple);
+}
+.ms
+  .ws[data-mode="dark"]
+  .ps-merchant
+  :is(.ps-sales button, section, details, .ms-field, .ps-callout, .ps-toolbar):not(.md-site *) {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.ms .ws[data-mode="dark"] .ps-merchant .ps-callout {
+  background: #413023;
+  color: #ffdfbe;
+}
+.ms .ws[data-mode="dark"] .ps-merchant .ps-sales button:hover {
+  background: var(--raised);
+}
+.ms .ws[data-mode="dark"] .ps-merchant .ps-sales b {
+  color: var(--ink);
+}

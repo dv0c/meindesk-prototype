@@ -10,7 +10,8 @@ const frameAncestors =
   "'self' https://efindly.gr https://*.efindly.gr";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  ...(process.env.NEXT_DIST_DIR ? {distDir:process.env.NEXT_DIST_DIR} : {}),
+  devIndicators: false,
   reactCompiler: false, //causing issues with Builder, haven't found a solution yet
   trailingSlash: false, // avoid redirect /api/analytics/ -> /api/analytics
   experimental: {

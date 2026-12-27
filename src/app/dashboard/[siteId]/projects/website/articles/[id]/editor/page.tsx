@@ -1,26 +1,13 @@
-"use client"
-
-import ArticleEditor from "@/components/builder/cms/ArticleEditor"
-import { useRouter } from "next/navigation"
-import { use } from "react"
-
-export default function EditorPage({
-    params,
+import { db } from "@/lib/db"
+import { redirect } from "next/navigation"
+import LegacyArticle from "./LegacyArticle"
+export default async function Page({
+  params,
 }: {
-    params: Promise<{ id: string; siteId: string }>
+  params: Promise<{ siteId: string; id: string }>
 }) {
-    const { id: articleId, siteId } = use(params)
-    const router = useRouter()
-
-    return (
-        <div className="flex flex-col flex-1 min-h-0 h-full">
-            <ArticleEditor
-                variant="page"
-                articleId={articleId}
-                siteId={siteId}
-                onClose={() => router.push(`/dashboard/${siteId}/projects/website/articles`)}
-                onUpdate={() => router.refresh()}
-            />
-        </div>
-    )
+  const { siteId, id } = await params
+  if (await db.studioWorkspace.findUnique({ where: { siteId }, select: { id: true } }))
+    redirect("/prototype/" + siteId + "/articles/" + id)
+  return <LegacyArticle params={params} />
 }

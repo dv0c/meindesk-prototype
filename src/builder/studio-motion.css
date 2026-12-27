@@ -1,0 +1,482 @@
+/* Actions have the same rhythm in both inspectors. */
+.ms {
+  --action-border: #dedee5;
+  --action-fill: #fff;
+  --action-hover: #f5f5f8;
+  --action-ink: #262630;
+  --action-red: #b92d32;
+  --action-wash: #fff6f6;
+}
+.ms.fr {
+  --action-border: #343434;
+  --action-fill: #202020;
+  --action-hover: #2b2b2b;
+  --action-ink: #ededed;
+  --action-red: #ff8c90;
+  --action-wash: #2a191b;
+}
+.ms .ins-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+}
+.ms .ins-document {
+  padding: 14px;
+}
+.ms .ps-document-actions {
+  margin: 0 20px 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.ms .ins-layer > strong {
+  font-size: 12px;
+}
+.ms .ins-linked {
+  margin: 0 0 16px;
+}
+.ms .ins-settings details.ins-seo {
+  border-top: 1px solid var(--line);
+  padding: 14px 0 0;
+  margin-top: 16px;
+}
+.ms .ins-settings .ins-seo summary {
+  font-size: 13px;
+  font-weight: 580;
+  line-height: 20px;
+}
+.ms
+  :is(
+    .ins-actions button,
+    button.ins-button,
+    .ins-settings .ms-upload,
+    :where(.ms-right) .ms-section > .ms-upload,
+    :where(.ps-details) .ms-section > button,
+    :where(.ps-details) .ms-section > a
+  ):not(.md-site *) {
+  width: 100%;
+  margin: 0;
+  min-height: 36px;
+  padding: 8px 11px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  justify-content: flex-start;
+  color: var(--action-ink);
+  background: var(--action-fill);
+  border: 1px solid var(--action-border);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 510;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.ms :is(.ins-layer, .ins-settings, .ins-actions, .ins-button) svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+.ms .ins-actions button svg:nth-child(2),
+.ms .ins-actions button.ins-primary svg {
+  margin-left: auto;
+}
+.ms .ms-section button.ins-button,
+.ms .ps-details .ms-section > button,
+.ms .ps-details .ms-section > a {
+  margin-top: 7px;
+}
+.ms .ins-settings .ms-upload {
+  margin-top: -5px;
+}
+.ms.fr
+  :is(
+    .ins-actions button,
+    button.ins-button,
+    .ins-settings .ms-upload,
+    .ms-right .ms-section > .ms-upload
+  ):not(.md-site *) {
+  font-size: 12px;
+  min-height: 33px;
+  padding: 7px 10px;
+  border-radius: 6px;
+}
+.ms
+  :is(
+    .ins-actions button,
+    button.ins-button,
+    .ins-settings .ms-upload,
+    .ms-right .ms-section > .ms-upload,
+    .ps-details .ms-section > a
+  ):hover:not(:disabled, .md-site *) {
+  background: var(--action-hover);
+}
+.ms .ps .ins-actions button.ins-primary:not(.md-site *) {
+  color: white;
+  background: #202025;
+  border-color: #202025;
+}
+.ms .ps .ins-actions button.ins-primary:hover:not(:disabled, .md-site *) {
+  background: #39393f;
+}
+.ms :is(.ms-right, .ps-details) :is(.ins-actions, .ins-settings) button.ins-delete:not(.md-site *) {
+  color: var(--action-red);
+  background: var(--action-wash);
+  border-color: color-mix(in srgb, var(--action-red) 24%, transparent);
+}
+.ms
+  :is(.ms-right, .ps-details)
+  :is(.ins-actions, .ins-settings)
+  button.ins-delete:hover:not(:disabled, .md-site *) {
+  background: color-mix(in srgb, var(--action-red) 16%, var(--action-fill));
+}
+.ms .ins-settings .ms-field:has(+ .ins-linked) {
+  margin-bottom: 9px;
+}
+.ms .ins-settings .ms-field input[type="file"] {
+  min-width: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ms :is(.ms-left, .ms-right) .ms-scroll,
+  .ms .ms-shade,
+  .fr .fr-current > .ms-sheet,
+  .ps .ps-collection {
+    animation: studio-fade 0.17s ease-out;
+  }
+  .ms .ms-dialog,
+  .ms .edit-dialog[open],
+  .ms.fr .fr-menu[open] nav,
+  .ms.wp .wp-slash,
+  .wp .wp-more,
+  .wp .wp-bar {
+    animation: studio-pop 0.16s cubic-bezier(0.15, 0.83, 0.3, 1);
+  }
+  .ms .ms-tools,
+  .studio-save {
+    animation: studio-rise 0.22s ease-out;
+  }
+  .studio-save[data-saving="true"] {
+    animation: studio-saving 1s ease-in-out infinite alternate;
+  }
+  .ms .ms-row,
+  .fr .ms-ruler,
+  .ps .ps-tabs button,
+  .ms
+    :is(
+      .ins-actions button,
+      .ins-button,
+      .ms-upload,
+      .ms-tools button,
+      .ms-top button,
+      .ms-grid button,
+      .ps-toolbar button,
+      .ps-table button,
+      .ms-dialog button
+    ):not(.md-site *) {
+    transition:
+      background-color 0.14s,
+      color 0.14s,
+      border-color 0.16s,
+      opacity 0.14s,
+      scale 0.14s;
+  }
+  .ms
+    :is(
+      .ins-actions button,
+      .ms-tools button,
+      .ms-top button,
+      .ms-grid button,
+      .ps-toolbar button,
+      .ps-table button,
+      .ms-dialog button
+    ):active:not(:disabled, .md-site *) {
+    scale: 0.97;
+  }
+  .ms .ms-grid button svg {
+    transition: translate 0.18s ease-out;
+  }
+  .ms .ms-grid button:hover svg {
+    translate: 0 -1px;
+  }
+  .ms details.ins-seo[open] > .ms-field,
+  .ms details.ms-section[open] > .ms-field {
+    animation: studio-rise 0.16s ease-out;
+  }
+  @keyframes studio-pop {
+    from {
+      opacity: 0;
+      translate: 0 -3px;
+      scale: 0.99;
+    }
+  }
+  @keyframes studio-rise {
+    from {
+      opacity: 0;
+      translate: 0 4px;
+    }
+  }
+  @keyframes studio-fade {
+    from {
+      opacity: 0.55;
+    }
+  }
+  @keyframes studio-saving {
+    to {
+      opacity: 0.6;
+    }
+  }
+}
+
+/* Motion workspace */
+.ms.fr .ms-right .ms-tabs:has(> button:nth-child(4)) button {
+  padding-inline: 7px;
+  min-width: 0;
+}
+.ms.fr .ms-right .ms-tabs:has(> button:nth-child(4)) .fr-sub:after {
+  display: none;
+}
+.fx-stage {
+  position: absolute;
+  inset: 0 0 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  touch-action: pan-y;
+}
+.fx-screen {
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  background: white;
+  max-width: 100%;
+  flex: 1;
+  scrollbar-width: thin;
+  box-shadow: 0 10px 38px #0004;
+}
+.fx-screen [data-highlight] {
+  outline: 3px solid #35a7ff;
+  outline-offset: -3px;
+}
+.fx-toolbar,
+.fx-panel header,
+.fx-toggle,
+.fx-control,
+.fx-slider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ms.fr .fx-toolbar {
+  width: calc(100% - 32px);
+  max-width: 760px;
+  background: #232325;
+  border: 1px solid #39393b;
+  border-radius: 12px;
+  padding: 5px 9px;
+  white-space: nowrap;
+  color: #c5c6cb;
+  font-size: 11px;
+}
+.ms.fr .fx-panel {
+  font-size: 12px;
+  color: #dcdee5;
+  line-height: 1.45;
+}
+.ms.fr .fx-panel section,
+.ms.fr .fx-panel header {
+  padding: 14px;
+  border-bottom: 1px solid #353539;
+}
+.ms.fr .fx-panel section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.ms.fr .fx-panel header {
+  justify-content: space-between;
+  background: #1a1a1c;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.fx-panel strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: white;
+}
+.ms.fr :is(.fx-panel, .fx-toolbar) button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: #303034;
+  color: #ddd;
+  font-size: 11px;
+  min-height: 28px;
+}
+.ms.fr :is(.fx-panel, .fx-toolbar) button:hover {
+  background: #414147;
+}
+.ms.fr :is(.fx-panel, .fx-toolbar) button[aria-pressed="true"],
+.ms.fr .fx-panel header button {
+  background: #225cca;
+  color: #fff;
+}
+.fx-panel p {
+  font-size: 11px;
+  color: #a8a9b1;
+  margin: 0;
+}
+.ms.fr .fx-panel .bd-choice {
+  min-width: 0;
+  width: 100%;
+  height: 31px;
+  padding: 0 7px;
+  font: inherit;
+  color: #eee;
+  background: #2c2c30;
+  border: 1px solid #404047;
+  border-radius: 6px;
+}
+.fx-control > span {
+  width: 39%;
+  flex-shrink: 0;
+  color: #b9bac1;
+}
+.fx-slider {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 6px;
+  color: #bdbdc4;
+}
+.fx-slider output {
+  color: #e3e3e8;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  background: #262628;
+  border-radius: 5px;
+  padding: 3px 7px;
+  line-height: 16px;
+}
+.fx-slider:focus-within output {
+  color: #84cdff;
+}
+.ms.fr input.studio-range[type="range"] {
+  --rail: linear-gradient(to right, #249fff var(--progress, 0%), #404044 var(--progress, 0%));
+  min-width: 0;
+  width: 100%;
+  height: 24px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+  outline: none;
+}
+.ms.fr input.studio-range::-webkit-slider-runnable-track {
+  height: 4px;
+  background: var(--rail);
+  border-radius: 4px;
+}
+.ms.fr input.studio-range::-moz-range-track {
+  height: 4px;
+  background: var(--rail);
+  border-radius: 4px;
+}
+.ms.fr input.studio-range::-webkit-slider-thumb {
+  appearance: none;
+  margin-top: -4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fafafa;
+  box-shadow: 0 1px 4px #0007, 0 0 0 var(--halo, 0px) #209fff40;
+}
+.ms.fr input.studio-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: none;
+  border-radius: 50%;
+  background: #fafafa;
+  box-shadow: 0 1px 4px #0007, 0 0 0 var(--halo, 0px) #209fff40;
+}
+.ms.fr input.studio-range:hover { --halo: 3px; }
+.ms.fr input.studio-range:is(:active, :focus-visible) { --halo: 5px; }
+@media (prefers-reduced-motion: no-preference) {
+  .ms.fr input.studio-range::-webkit-slider-thumb { transition: box-shadow .13s; }
+  .ms.fr input.studio-range::-moz-range-thumb { transition: box-shadow .13s; }
+}
+@media (forced-colors: active) {
+  .ms.fr input.studio-range[type="range"] { appearance: auto; }
+}
+.fx-toggle button {
+  flex: 1;
+}
+.fx-toolbar input {
+  flex: 1;
+}
+.fx-presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.ms.fr .fx-panel .fx-presets button {
+  flex-direction: column;
+  min-width: 0;
+  padding: 5px 3px;
+  font-size: 10px;
+}
+.fx-presets span {
+  width: 100%;
+  height: 28px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #17171b;
+}
+.fx-presets i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #77ddff, #6761eb);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fx-presets button:is(:hover, :focus-visible) i {
+    animation-duration: 1s;
+    animation-iteration-count: infinite;
+  }
+}
+.fx-presets button:not(:hover, :focus-visible) [data-preset="Speed"] i {
+  clip-path: polygon(0 0, 85% 0, 55% 100%, 0 100%);
+}
+.fx-presets button:not(:hover, :focus-visible) [data-preset="Arch"] i {
+  clip-path: circle(48% at 50% 100%);
+}
+.fx-presets button:not(:hover, :focus-visible) [data-preset="Peak"] i {
+  clip-path: polygon(0 75%, 50% 18%, 100% 75%, 100% 100%, 0 100%);
+}
+.fx-presets button:not(:hover, :focus-visible) [data-preset="Print"] i {
+  clip-path: inset(0 0 0 40%);
+}
+.fx-presets button:not(:hover, :focus-visible) [data-preset="Focus"] i {
+  transform: scale(0.75);
+  filter: blur(4px);
+}
+.fx-presets button:not(:hover, :focus-visible) [data-preset="Fade"] i {
+  opacity: 0.45;
+}
+.fx-presets button:not(:hover, :focus-visible) [data-preset="Tide"] i {
+  transform: translateY(40%);
+}
+.fx-presets button:not(:hover, :focus-visible) [data-preset="Shutter"] i {
+  clip-path: inset(24% 0);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fx-reduced {
+    display: none;
+  }
+}

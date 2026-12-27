@@ -1,60 +1,45 @@
 import { getAuthSession } from "@/lib/auth"
 import { redirect } from "next/navigation"
-import { global_blur } from "@/lib/utils"
-import { DeveloperModeToggle } from "./DeveloperModeToggle"
+import { db } from "@/lib/db"
+import { workspaceAccount } from "@/builder/workspaceAccount"
+import { WorkspaceFrame } from "@/builder/WorkspaceFrame"
+import AccountSettings from "./AccountSettings"
 
 export default async function AccountPage() {
-    const session = await getAuthSession()
-    if (!session) redirect("/login")
-
-    return (
-        <div className="flex flex-col space-y-8 p-10 max-w-5xl mx-auto w-full">
-            <div className="flex flex-col space-y-2">
-                <h1 className="text-3xl font-bold tracking-tight">Account Settings</h1>
-                <p className="text-muted-foreground">
-                    Manage your account settings and preferences.
-                </p>
-            </div>
-
-            <div className="grid gap-8">
-                <div className={`rounded-xl border bg-card text-card-foreground shadow-sm ${global_blur}`}>
-                    <div className="flex flex-col space-y-1.5 p-6">
-                        <h3 className="font-semibold leading-none tracking-tight">Profile</h3>
-                        <p className="text-sm text-muted-foreground">
-                            Your personal information.
-                        </p>
-                    </div>
-                    <div className="p-6 pt-0 space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Name</label>
-                                <div className="mt-1.5 p-2 border rounded-md bg-muted/50 text-sm">
-                                    {session.user.name}
-                                </div>
-                            </div>
-                            <div>
-                                <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Email</label>
-                                <div className="mt-1.5 p-2 border rounded-md bg-muted/50 text-sm">
-                                    {session.user.email}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div className={`rounded-xl border bg-card text-card-foreground shadow-sm ${global_blur}`}>
-                    <div className="flex flex-col space-y-1.5 p-6">
-                        <h3 className="font-semibold leading-none tracking-tight">Developer Settings</h3>
-                        <p className="text-sm text-muted-foreground">
-                            Enable advanced features and API access.
-                        </p>
-                    </div>
-                    <div className="p-6 pt-0">
-                        {/* @ts-ignore */}
-                        <DeveloperModeToggle initialValue={session.user.developerMode || false} />
-                    </div>
-                </div>
-            </div>
-        </div>
-    )
+  const session = await getAuthSession()
+  if (!session?.user?.id) redirect("/prototype/login")
+  const [account, progress, user] = await Promise.all([
+    workspaceAccount(session.user),
+    db.studioTourProgress.findMany({
+      where: { userId: session.user.id },
+      select: { area: true, state: true, step: true },
+    }),
+    db.user.findUniqueOrThrow({
+      where: { id: session.user.id },
+      select: {
+        name: true,
+        email: true,
+        username: true,
+        createdAt: true,
+        developerMode: true,
+        hashedPassword: true,
+        accounts: { select: { provider: true } },
+      },
+    }),
+  ])
+  return (
+    <WorkspaceFrame section="profile" account={{ ...account, name: user.name }}>
+      <AccountSettings
+        progress={progress}
+        sites={account.sites}
+        name={user.name}
+        username={user.username || ""}
+        email={user.email}
+        joined={user.createdAt.toISOString().slice(0, 10)}
+        password={!!user.hashedPassword}
+        providers={user.accounts.map((a) => a.provider)}
+        developer={user.developerMode}
+      />
+    </WorkspaceFrame>
+  )
 }

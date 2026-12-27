@@ -1,7 +1,9 @@
 import type React from "react"
 import type { Metadata } from "next"
 import { Poppins, EB_Garamond, JetBrains_Mono, Bebas_Neue } from "next/font/google"
-import { getCachedSiteIdBySubdomain } from "@/lib/actions/helpers/cached-tenant"
+import { unstable_cache } from "next/cache"
+import { db } from "@/lib/db"
+import { hasReachedViewLimit, viewLimitSelect } from "@/lib/analytics/view-limit"
 import { createAnalyticsIngestToken } from "@/lib/security/analytics-ingest-token"
 import { StudioAnalyticsBeacon } from "./components/StudioAnalyticsBeacon"
 import { StudioFestiveTheme } from "./components/StudioFestiveTheme"
@@ -9,7 +11,7 @@ import "./studio.css"
 
 const poppins = Poppins({
   weight: ["400", "500", "600", "700"],
-  subsets: ["latin", "greek"],
+  subsets: ["latin"],
   variable: "--font-studio-sans",
   display: "swap",
 })
@@ -89,50 +91,33 @@ export const metadata: Metadata = {
     googleBot: { index: true, follow: true },
   },
   icons: {
-    icon: [
-      { url: "/studio/favicon.svg", type: "image/svg+xml" },
-      { url: "/studio/favicon-32.png", sizes: "32x32", type: "image/png" },
-      { url: "/studio/favicon-48.png", sizes: "48x48", type: "image/png" },
-      { url: "/studio/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/studio/icon-512.png", sizes: "512x512", type: "image/png" },
-    ],
+    icon: [{url:"/meindesk-mark.svg",type:"image/svg+xml"}],
     apple: [{ url: "/studio/apple-touch-icon.png", sizes: "180x180" }],
     shortcut: "/studio/favicon.svg",
   },
 }
 
-const localBusinessJsonLd = {
+const portfolioJsonLd = {
   "@context": "https://schema.org",
-  "@type": "LocalBusiness",
+  "@type": "WebSite",
+  "@id": "https://meindesk.gr/#website",
   name: "MEINDESK Studio",
-  alternateName: "Αναστάσιος Μεϊντάνης",
   url: "https://meindesk.gr",
-  email: "hello@meindesk.gr",
-  telephone: ["+302622027902", "+306986871900"],
-  image: "https://meindesk.gr/studio/og-default.png",
-  logo: "https://meindesk.gr/studio/logo-light.svg",
-  address: {
-    "@type": "PostalAddress",
-    streetAddress: "25ης Μαρτίου 24",
-    addressLocality: "Αμαλιάδα",
-    postalCode: "272 00",
-    addressRegion: "Ηλεία",
-    addressCountry: "GR",
-  },
-  geo: {
-    "@type": "GeoCoordinates",
-    latitude: 37.798,
-    longitude: 21.35,
-  },
-  areaServed: ["GR", "EU"],
-  openingHoursSpecification: {
-    "@type": "OpeningHoursSpecification",
-    dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-    opens: "09:30",
-    closes: "18:30",
-  },
-  sameAs: ["https://github.com/meindesk", "https://x.com/meindesk"],
+  author: { "@type": "Person", name: "Αναστάσιος Μεϊντάνης", email: "hello@meindesk.gr" },
 }
+
+// Avoid sending events that ingestion will reject. The API still enforces the live quota.
+const getActiveAnalyticsSite = unstable_cache(
+  async (id: string) => {
+    const site = await db.site.findUnique({
+      where: id ? { id } : { subdomain: "prototype" },
+      select: { id: true, ...viewLimitSelect },
+    })
+    return site && !hasReachedViewLimit(site) ? site.id : null
+  },
+  ["studio-analytics-site"],
+  { revalidate: 60, tags: ["site-subdomain-resolution"] },
+)
 
 export default async function StudioLayout({
   children,
@@ -141,11 +126,9 @@ export default async function StudioLayout({
 }>) {
   let studioSiteId: string | null = null
   try {
-    studioSiteId =
-      process.env.STUDIO_ANALYTICS_SITE_ID ||
-      (await getCachedSiteIdBySubdomain("prototype"))
+    studioSiteId = await getActiveAnalyticsSite(process.env.STUDIO_ANALYTICS_SITE_ID || "")
   } catch {
-    studioSiteId = process.env.STUDIO_ANALYTICS_SITE_ID || null
+    // A failed analytics lookup must not prevent the studio from rendering.
   }
 
   const ingestToken = studioSiteId ? createAnalyticsIngestToken(studioSiteId) : null
@@ -156,7 +139,7 @@ export default async function StudioLayout({
     >
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(portfolioJsonLd) }}
       />
       <StudioFestiveTheme />
       {children}

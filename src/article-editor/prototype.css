@@ -1,0 +1,397 @@
+:root {
+  --ink: #191921;
+  --muted: #656572;
+  --line: #e2e2e7;
+  --orange: #ff731a;
+  --wp-admin-theme-color: #ba4900;
+  --wp-admin-theme-color-darker-10: #973a00;
+  --wp-admin-theme-color-darker-20: #792f00;
+  --wp-components-color-accent: #ba4900;
+}
+body {
+  font:
+    13px/1.5 "Inter Variable",
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+  letter-spacing: -0.012em;
+}
+.editor {
+  background: #141417;
+  box-sizing: border-box;
+  padding: 0 8px 8px;
+}
+.editor > .top {
+  background: #141417;
+  color: white;
+  border: 0;
+  gap: 6px;
+  padding: 0 8px;
+}
+.editor > .top .logo {
+  display: flex;
+  align-items: center;
+  width: auto;
+  height: 38px;
+  gap: 5px;
+  padding: 0 17px 0 0;
+  background: none;
+  color: white;
+  margin-right: 8px;
+  border-right: 1px solid #38383e;
+}
+.top .logo .wordmark {
+  display: inline-flex;
+  font:
+    30px/1 "Bebas Neue",
+    sans-serif;
+  letter-spacing: 0.015em;
+}
+.wordmark b {
+  color: #ff6900;
+  font-weight: 400;
+}
+.top .logo svg {
+  width: 16px;
+  height: 16px;
+  color: #b8b8c2;
+}
+.top .logo:hover svg {
+  color: white;
+}
+.editor > .top .components-button {
+  color: #ebebef;
+  background: transparent;
+  border-radius: 9px;
+  min-width: 34px;
+  height: 34px;
+  gap: 7px;
+  box-shadow: none;
+  font-weight: 520;
+}
+.top .components-button svg.lucide,
+.top .palette svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke-width: 1.85;
+}
+.editor > .top .components-button:disabled {
+  color: #777780;
+  opacity: 1;
+}
+.editor > .top .components-button:hover:enabled,
+.editor > .top .components-button.is-pressed {
+  background: #ffffff20;
+  color: white;
+}
+.editor > .top .components-button.add-block {
+  padding-inline: 10px 13px;
+  border: 1px solid #ffffff26;
+  background: #ffffff0f;
+}
+.editor > .top .add-block.is-pressed {
+  background: #fff0e4;
+  color: #903600;
+}
+.editor > .top .components-button.publish {
+  background: var(--orange);
+  flex-shrink: 0;
+  color: #201001;
+  font-weight: 640;
+  padding-inline: 16px;
+}
+.editor > .top .components-button.publish:hover {
+  background: #ff882e;
+  color: #201001;
+}
+.editor > .top .components-button.save {
+  color: #d5d4de;
+  font-size: 12px;
+}
+.editor > .top button:focus-visible {
+  outline: 2px solid #ffa55c;
+  outline-offset: 2px;
+}
+.top .palette {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  left: 50%;
+  width: clamp(170px, calc(100vw - 830px), 390px);
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid #ffffff1f;
+  background: #ffffff0d;
+  color: #eeeef2;
+  padding: 0 8px 0 12px;
+  font-size: 13px;
+}
+.palette span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.palette kbd {
+  margin-left: auto;
+  font: 11px system-ui;
+  color: #cccbd3;
+  background: #ffffff12;
+  padding: 2px 6px;
+  border-radius: 5px;
+}
+.palette svg {
+  color: #b4b4bf;
+}
+.top .palette:hover {
+  background: #ffffff17;
+}
+.editor > .work {
+  border-radius: 20px 20px 0 0;
+  overflow: hidden;
+  background: white;
+}
+.editor > .fixed {
+  background: white;
+  border-radius: 18px 18px 0 0;
+}
+.editor:has(> .fixed) > .work {
+  border-radius: 0;
+}
+.editor > .work > aside {
+  border-color: var(--line);
+  scrollbar-width: thin;
+  scrollbar-color: #d6d6de transparent;
+}
+.right {
+  width: 304px;
+}
+.left {
+  width: 350px;
+}
+.tabs {
+  background: #fff;
+  height: 60px;
+  padding: 12px 14px;
+  gap: 4px;
+  border-color: var(--line);
+}
+.tabs button:not(.components-button) {
+  padding-inline: 15px;
+  border-radius: 9px;
+  color: var(--muted);
+  font-weight: 550;
+}
+.tabs button:not(.components-button):hover {
+  background: #f4f4f6;
+}
+.tabs button[aria-pressed="true"]:not(.components-button) {
+  background: #222226;
+  color: white;
+  box-shadow: none;
+}
+.tabs .components-button {
+  border-radius: 9px;
+  color: var(--muted);
+}
+.tabs .components-button:hover {
+  background: #f4f4f6;
+  color: var(--ink);
+}
+.editor-styles-wrapper {
+  background: white;
+  color: #28282f;
+}
+.paper {
+  padding-top: clamp(42px, 8vh, 84px);
+}
+.paper > textarea {
+  font-weight: 660;
+  font-size: clamp(30px, 2.9vw, 42px);
+  letter-spacing: -0.04em;
+  color: #191921;
+}
+.paper .layout {
+  background: #f7f7f9;
+  border: 1px solid #e6e6ec;
+  border-radius: 12px;
+  font-family: inherit;
+}
+.paper .layout button {
+  border: 1px solid #dddde5;
+  background: white;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 550;
+}
+.editor > footer {
+  background: #fafafc;
+  color: #656572;
+  border-color: var(--line);
+  height: 36px;
+  padding: 0 22px;
+  border-radius: 0 0 20px 20px;
+}
+.reading-stats {
+  margin-left: auto;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.editor > nav {
+  color: #ccc;
+  background: #141417;
+  border: none;
+}
+.editor > nav button {
+  color: white;
+}
+.editor.quiet {
+  padding: 0;
+  background: white;
+}
+.editor.quiet .work {
+  border-radius: 0;
+}
+.right .components-panel__body,
+.right .components-tools-panel {
+  border-color: var(--line);
+}
+.right .components-button,
+.left .components-button,
+.commands .components-button,
+.outline button {
+  border-radius: 8px;
+}
+.right .components-button.is-primary,
+.left .components-button.is-primary {
+  background: #222226;
+  color: white;
+}
+.left .block-editor-block-types-list__item:hover {
+  background: #fff2e4;
+  color: #943504;
+}
+.left .block-editor-block-types-list__item {
+  border-radius: 10px;
+}
+.left .block-editor-inserter__search input {
+  border-radius: 9px;
+  background: #f4f4f6;
+  border: 1px solid var(--line);
+}
+.components-popover.block-editor-block-list__block-popover
+  .components-popover__content > .block-editor-block-contextual-toolbar,
+.block-editor-block-list__block-popover .components-toolbar {
+  --wpds-color-stroke-surface-neutral: #dedee5;
+  --wpds-border-radius-md: 12px;
+  --wpds-shadow-outer-md: 0 4px 18px #13131c15;
+  border-color: #dedee5;
+  border-radius: 12px;
+  box-shadow: 0 4px 18px #13131c15;
+}
+.block-editor-block-contextual-toolbar .components-toolbar-group + .components-toolbar-group {
+  border-color: #e4e4eb;
+}
+.block-editor-block-contextual-toolbar .components-button:before {
+  border-radius: 7px;
+}
+.components-popover.components-dropdown-menu__popover .components-popover__content,
+.components-popover .components-popover__content:has([role="menu"]) {
+  border-radius: 13px;
+  box-shadow:
+    0 8px 32px #16162221,
+    0 0 0 1px #e2e2e7;
+}
+.components-popover [role="menuitem"] {
+  border-radius: 7px;
+}
+.components-modal__frame {
+  border-radius: 16px;
+  color: var(--ink);
+}
+.commands input {
+  border-radius: 9px;
+  border: 1px solid #dcdce2;
+  background: #f6f6f8;
+}
+.commands .active {
+  background: #fff0e4;
+  color: #943504;
+}
+@media (max-width: 1050px) {
+  .top .palette {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .top .logo .wordmark span,
+  .add-block > span:not(.components-button__icon) {
+    display: none;
+  }
+  .editor > .top .logo {
+    margin: 0;
+    padding: 0 7px 0 0;
+  }
+  .editor > .top {
+    gap: 2px;
+  }
+  .editor > .top .components-button.add-block {
+    padding: 4px;
+    justify-content: center;
+  }
+  .reading-stats {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .editor {
+    padding: 0;
+  }
+  .editor > .top {
+    gap: 1px;
+    padding: 0 5px;
+  }
+  .editor > .top .components-button {
+    min-width: 30px;
+    height: 32px;
+    padding: 4px;
+  }
+  .editor > .top .components-button.publish {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+  .editor > .top .logo {
+    border: 0;
+    padding: 0;
+  }
+  .top .logo svg {
+    display: none;
+  }
+  .top .logo .wordmark {
+    font-size: 25px;
+    padding: 0 6px;
+  }
+  .editor > .work {
+    border-radius: 14px 14px 0 0;
+  }
+  .editor > footer {
+    border-radius: 0;
+  }
+  .paper > textarea {
+    font-size: 29px;
+  }
+}
+@media (max-width: 355px) {
+  .editor > .top .components-button {
+    min-width: 26px;
+  }
+  .editor > .top .components-button.publish {
+    padding-inline: 5px;
+  }
+}
+.left .block-editor-inserter__search .components-input-control__backdrop {
+  border-radius: 9px;
+  border-color: var(--line);
+}

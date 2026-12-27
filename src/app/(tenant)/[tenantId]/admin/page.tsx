@@ -42,5 +42,5 @@ export default async function AdminRedirectPage({
 
     if (!homePage) notFound()
 
-    redirect(`${baseUrl}/dashboard/${tenant.id}/projects/website/canva/${homePage.id}`)
+    redirect(`${baseUrl}/dashboard/${tenant.id}/projects/website/builder/${homePage.id}`)
 }

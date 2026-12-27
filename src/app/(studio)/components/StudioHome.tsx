@@ -8,6 +8,7 @@ import {
 } from "../data/studio-content"
 import { StudioIntro } from "./StudioIntro"
 import { StudioSiteHeader } from "./StudioSiteHeader"
+import { PrototypeSection } from "./sections/PrototypeSection"
 import { HeroSection } from "./sections/HeroSection"
 import { ClientsSection } from "./sections/ClientsSection"
 import { ServicesMarqueeSection } from "./sections/ServicesMarqueeSection"
@@ -58,6 +59,7 @@ export function StudioHome({
             <TestimonialsSection copy={copy} />
             <ProcessSection copy={copy} lang={lang} />
             <PackagesSection copy={copy} lang={lang} />
+            <PrototypeSection lang={lang} />
             <BlogSection lang={lang} articles={latestArticles} />
             <FaqSection copy={copy} lang={lang} openFaq={openFaq} onToggle={setOpenFaq} />
             <ContactSection copy={copy} />

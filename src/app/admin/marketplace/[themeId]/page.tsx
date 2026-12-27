@@ -17,15 +17,9 @@ import { ArrowLeft, Save, Loader2, Trash2, ImageIcon, UploadCloud } from "lucide
 import { toast } from "sonner"
 // @ts-ignore
 import { CldUploadButton, type CldUploadWidgetResults } from "next-cloudinary"
-import { componentRegistry } from "@/app/dashboard/[siteId]/projects/website/(editor)/canva/[pageId]/user-components"
+import { types,containers } from "@/builder/model"
+const STUDIO_COMPONENTS=types.map(name=>({name,category:containers.includes(name)?"Layout":"Content",description:name+" block"}))
 
-
-// Use the actual CraftJS registry instead of hardcoded list
-const CRAFTJS_COMPONENTS = componentRegistry.map(comp => ({
-    name: comp.name,
-    category: comp.category,
-    description: comp.description,
-}))
 
 interface ThemeBlock {
     id?: string
@@ -134,7 +128,7 @@ export default function ThemeEditorPage({ params }: { params: Promise<{ themeId:
 
             // Build blocks array from selected components
             const blocks = Array.from(selectedComponents).map(name => {
-                const component = CRAFTJS_COMPONENTS.find(c => c.name === name)
+                const component = STUDIO_COMPONENTS.find(c => c.name === name)
                 return {
                     componentName: name,
                     componentDefinition: {
@@ -176,11 +170,11 @@ export default function ThemeEditorPage({ params }: { params: Promise<{ themeId:
     }
 
     // Group components by category
-    const componentsByCategory = CRAFTJS_COMPONENTS.reduce((acc, component) => {
+    const componentsByCategory = STUDIO_COMPONENTS.reduce((acc, component) => {
         if (!acc[component.category]) acc[component.category] = []
         acc[component.category].push(component)
         return acc
-    }, {} as Record<string, typeof CRAFTJS_COMPONENTS>)
+    }, {} as Record<string, typeof STUDIO_COMPONENTS>)
 
     return (
         <div className="container mx-auto py-8 px-4 max-w-4xl">

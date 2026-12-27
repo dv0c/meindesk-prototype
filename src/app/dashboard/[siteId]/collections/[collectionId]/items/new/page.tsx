@@ -40,13 +40,13 @@ export default function CreateItemPage() {
                 setCollection(res.collection)
                 // Initialize form data with defaults
                 const initialData: any = {}
-                res.collection.fields.forEach((f: any) => {
+                ;(Array.isArray(res.collection.fields)?res.collection.fields:[]).forEach((f: any) => {
                     if (f.type === 'boolean') initialData[f.name] = false
                 })
                 setFormData(initialData)
 
                 // Fetch Related Items
-                const relationFields = res.collection.fields.filter((f: any) => f.type === 'relation' && f.relatedCollectionId)
+                const relationFields = (Array.isArray(res.collection.fields)?res.collection.fields:[]).filter((f: any) => f.type === 'relation' && f.relatedCollectionId)
                 const relationMap: Record<string, any[]> = {}
 
                 await Promise.all(relationFields.map(async (f: any) => {

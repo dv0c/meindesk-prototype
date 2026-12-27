@@ -1,0 +1,2780 @@
+"use client"
+import {InstalledTemplates} from "./InstalledTemplates"
+import {installedPages} from "./installedPages"
+import { StudioNotice } from "./StudioNotice"
+import { toast } from "sonner"
+import { BuilderSelect } from "./BuilderSelect"
+import { InsertLibrary } from "./InsertLibrary"
+import { library } from "./BlockLibrary"
+import { WorkspaceSelect } from "./WorkspaceSelect"
+import { useEditDialog } from "./EditDialog"
+import { PrototypeLogo } from "@/builder/PrototypeLogo"
+import React, { useEffect, useRef, useState } from "react"
+import {
+  ArrowLeft,
+  ChevronRight,
+  ChevronDown,
+  Database,
+  Eye,
+  FileText,
+  Frame,
+  GripVertical,
+  Layers,
+  Monitor,
+  MousePointer2,
+  Palette,
+  Plus,
+  Redo2,
+  ShoppingBag,
+  Smartphone,
+  SquarePen,
+  Tablet,
+  Undo2,
+  Film,
+  X,
+  Blocks,
+  History,
+  Settings2,
+  Maximize2,
+  Hand,
+} from "lucide-react"
+import {
+  groupWidget,
+  widgetLayers,
+  byOrder,
+  copy,
+  devices,
+  containers,
+  doc,
+  effective,
+  find,
+  layout,
+  move,
+  node,
+  parent,
+  pathOf,
+  releaseMap,
+  types,
+  walk,
+  type Block,
+  type Device,
+  type Dict,
+  type Doc,
+  type Kind,
+  type Library,
+  type Patch,
+  type Type,
+  type Workspace,
+} from "./model"
+import { articleIndex, articleStats } from "./blog"
+import { BucketButton, mediaBlock } from "./MediaBucket"
+import { WritingSurface, WritingShortcuts } from "./WritingSurface"
+import { WriterSidebar } from "./WriterSidebar"
+import { ensureBlog, storePages, makeBlock, newDoc } from "./starters"
+import WebsiteSetup from "./WebsiteSetup"
+import {BuilderTour,StudioGuide} from "./BuilderTour"
+import {usePreferences} from "./Preferences"
+import { StudioEntrance } from "./BuilderLoader"
+import { useDocumentActions } from "./useDocumentActions"
+import { Field, Inspector, Settings } from "./controls"
+import { Prose } from "./writing"
+import {
+  Play,
+  Focus,
+  Type as TypeIcon,
+  Triangle,
+  Trash2,
+  House,
+  ArrowUpRight,
+  Search,
+  Image as ImageIcon,
+  PanelTop,
+  Minus,
+  ZoomIn,
+} from "lucide-react"
+import AnimationStudio from "./AnimationStudio"
+import { MotionCanvas, MotionPanel } from "./MotionPanel"
+import SitePreview from "./SitePreview"
+import { PublishPanel, StudioDialog, VersionPanel } from "./StudioDialog"
+import { TeamAccess } from "./TeamAccess"
+import { Sheet, dropZone } from "./view"
+import { request, useWorkspace } from "./useWorkspace"
+import { WriterTools, writingBlock, shortcutKey } from "./WriterTools"
+import { demoDocument, studioPath, studios, type StudioName } from "./studios"
+import { useStudioNavigation, changeView } from "./navigation"
+import { type WorkspaceAccount } from "./WorkspaceFrame"
+import ProjectStudio from "./ProjectStudio"
+import { ArticleBlocks } from "./ArticleBlocks"
+import { ArticlePanel } from "./ArticlePanel"
+import { initialSelection } from "./showcase"
+import {
+  PanelRight,
+  EllipsisVertical,
+  LockKeyhole,
+  ListTree,
+  GitBranch,
+  MessageCircle,
+  Moon,
+  Sun,
+  Box,
+  Link2,
+  Columns2,
+} from "lucide-react"
+import "./studio.css"
+import "./studio-next.css"
+import "./studio-motion.css"
+import "./studio-dialog.css"
+import "./writer-sidebar.css"
+
+export function download(name: string, data: string) {
+  const a = document.createElement("a")
+  a.href = URL.createObjectURL(new Blob([data]))
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+const icons = [Monitor, Tablet, Smartphone]
+const writeTypes: Type[] = [
+  "Text",
+  "Heading",
+  "Image",
+  "Button",
+  "Quote",
+  "List",
+  "Table",
+  "Audio",
+  "Shortcode",
+  "Video",
+  "Divider",
+]
+const panels = ["Pages", "Layers", "Assets"]
+type StudioProps = {
+  siteId: string
+  pageId: string
+  initial: Workspace | null
+  account?: WorkspaceAccount
+  title: string
+  preferred: string
+  website?: string
+  members?: { name: string | null; image: string | null }[]
+  owner?: boolean
+}
+export default function Studio(props: StudioProps) {
+  const workspace = useWorkspace(props.siteId, props.initial)
+  const tour = useState<number|null>(null)
+  const motionMode = useState(false)
+  const browsing = useState(false)
+  const navigation = useStudioNavigation(props.siteId, workspace.beforeLeave)
+  return (
+    <>
+      {workspace.w && navigation.studio === "builder" && <StudioEntrance />}
+      <EditorView
+        key={navigation.path}
+        {...props}
+        workspace={workspace}
+        navigation={navigation}
+        tour={tour}
+        motionMode={motionMode}
+        browsing={browsing}
+      />
+    </>
+  )
+}
+
+function EditorView({
+  siteId,
+  pageId: entry,
+  title,
+  preferred,
+  website,
+  members: initialMembers = [],
+  owner = true,
+  account,
+  workspace,
+  navigation,
+  tour: [tourStep,setTourStep],
+  motionMode: [motionTab, showMotion],
+  browsing,
+}: StudioProps & {
+  tour: [number|null,(value:number)=>void]
+  motionMode: [boolean, (value: boolean) => void]
+  browsing: [boolean, (value: boolean) => void]
+  workspace: ReturnType<typeof useWorkspace>
+  navigation: ReturnType<typeof useStudioNavigation>
+}) {
+  const {
+    url,
+    w,
+    docs,
+    change,
+    undo,
+    redo,
+    travel,
+    status,
+    issue,
+    warn,
+    apply,
+    save,
+    beforeLeave,
+  } = workspace
+  const { studio, hub, id, visit, followLink, returnTo, returnLabel, query: params } = navigation
+  const write = studio === "articles"
+  const [fieldEditor, showFields] = useState(false)
+  const pageId =
+    id && Object.hasOwn(docs, id) ? id : siteId === "try" ? demoDocument(studio) : id ? entry : "home"
+  const initialPanel = params.get("panel") || undefined
+  const review = useRef(false)
+  useEffect(() => {
+    if (hub && w && owner && params.get("review") === "1" && !review.current) {
+      review.current = true
+      changeView({ review: "" }, true)
+      const edit = params.get("edit")
+      release(edit && Object.hasOwn(docs, edit) ? edit : "")
+    }
+  }, [hub, owner, params, w])
+  const [articleTour,replayArticleTour]=useState(0)
+  const tourLanguage=usePreferences().lang
+  const local = siteId === "try"
+  const back = local ? "/prototype" : "/dashboard/" + siteId
+  const [members, setMembers] = useState(initialMembers)
+  const [timeline, setTimeline] = useState(false)
+  const [replayMotion, replay] = useState(0)
+  const [contentTab, showContent] = useState(false)
+  const { confirmation, deleteDocument } = useDocumentActions(docs, w, change)
+  const { ask, inputDialog } = useEditDialog()
+  const [dim, tone] = useState(false)
+  const [solo, isolate] = useState(false),
+    [hand, hold] = useState(false)
+  const [offset, panTo] = useState({ x: 0, y: 0 })
+  const [renaming, renameLayer] = useState("")
+  const [search, searchLayers] = useState("")
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setReady(true))
+    return () => cancelAnimationFrame(frame)
+  }, [])
+  useEffect(() => {
+    const close = (e: Event) =>
+      document.querySelectorAll<HTMLDetailsElement>("details.fr-menu[open]").forEach((m) => {
+        if (e instanceof KeyboardEvent ? e.key === "Escape" : !m.contains(e.target as Node))
+          m.open = false
+      })
+    window.addEventListener("pointerdown", close)
+    window.addEventListener("keydown", close)
+    return () => {
+      window.removeEventListener("pointerdown", close)
+      window.removeEventListener("keydown", close)
+    }
+  }, [])
+  const [styles, copyStyles] = useState<Block["styles"]>()
+  const [fields, toggleFields] = useState<string[]>([])
+  const [writerFocus, focusWriter] = useState<{
+    id: string
+    slash?: boolean
+    edge?: "start" | "end"
+  }>()
+  React.useLayoutEffect(() => {
+    if (!writerFocus) return
+    const input = document.querySelector<HTMLElement>(
+      '[data-write="' + writerFocus.id + '"] :is([contenteditable=true],textarea,input)',
+    )
+    input?.focus()
+    if (input?.isContentEditable && writerFocus.edge) {
+      const range = document.createRange()
+      range.selectNodeContents(input)
+      range.collapse(writerFocus.edge === "start")
+      const s = window.getSelection()
+      s?.removeAllRanges()
+      s?.addRange(range)
+    }
+    if (writerFocus.slash) {
+      const frame = requestAnimationFrame(() =>
+        input?.dispatchEvent(new CustomEvent("writer-slash", { bubbles: true })),
+      )
+      return () => cancelAnimationFrame(frame)
+    }
+  }, [writerFocus])
+  const [writerPanel, setWriterPanel] = useState<"insert" | "list">("insert")
+  function toggleWriter(mode: "insert" | "list") {
+    const opening = !outline || writerPanel !== mode
+    setOutline(opening)
+    setWriterPanel(mode)
+    if (opening && innerWidth < 761) setSettings(false)
+  }
+  const [outline, setOutline] = useState(false),
+    [settings, setSettings] = useState(true),
+    [post, setPost] = useState(
+      () => !write || !docs[pageId]?.nodes.some((x) => x.type === "Widget" || x.type === "Section"),
+    )
+  useEffect(() => {
+    if (innerWidth < 761) setSettings(false)
+  }, [])
+  const [multi, mark] = useState<string[]>([])
+  const [selected, select] = useState(
+    () => initialSelection(docs[pageId]?.nodes || docs.home?.nodes || [], write)?.id || "",
+  )
+  const [device, resize] = useState<Device>("desktop"),
+    [width, size] = useState(0),
+    [zoom, scale] = useState(0),
+    [pan, setPan] = useState(false)
+  const [panel, shelf] = useState(initialPanel || "Layers"),
+    [actions, interact] = useState(false),
+    [modal, dialog] = useState(""),
+    [busy, wait] = useState(false)
+  const [returnPublish, restorePublish] = useState(false)
+  const [publishTarget, targetRelease] = useState("")
+  const [ids, pick] = useState<string[]>([]),
+    [live, publicDocs] = useState<Library>({}),
+    [preview, display] = useState<Library | null>(null),
+    [viewId, show] = useState("")
+  const [bucketVersion, refreshMedia] = useState(0)
+  useEffect(() => {
+    const refresh = () => refreshMedia((v) => v + 1)
+    window.addEventListener("bucket-changed", refresh)
+    return () => window.removeEventListener("bucket-changed", refresh)
+  }, [])
+  const [history, versions] = useState<
+      { id: string; kind: string; label: string; createdAt: string }[]
+    >([]),
+    [assets, files] = useState<{ id: string; name: string; url?: string; alt?: string }[]>([]),
+    [browsed, setBrowsed] = useState(false)
+  useEffect(() => {
+    if (local || (panel !== "Assets" && !(write && outline && writerPanel === "insert"))) return
+    let active = true
+    request(url + "?get=assets")
+      .then((list) => {
+        if (active) files((previous) => [...list, ...previous.filter((a) => a.url)])
+      })
+      .catch((error) => {
+        if (active) warn(error.message)
+      })
+    return () => {
+      active = false
+    }
+  }, [url, panel, local, warn, write, outline, writerPanel, bucketVersion])
+  const [fold, collapse] = useState<Dict>(() =>
+      Object.fromEntries(
+        walk(docs[pageId]?.nodes || [])
+          .filter((b) => b.children.length && !["Main", "Top Bar", "Hero"].includes(b.name))
+          .map((b) => [b.id, "1"]),
+      ),
+    ),
+    [query, filter] = useState(""),
+    [area, measure] = useState(800)
+  const [box, bounds] = useState<Pick<
+    DOMRect,
+    "left" | "top" | "right" | "bottom" | "width"
+  > | null>(null)
+  const canvas = useRef<HTMLDivElement>(null),
+    paper = useRef<HTMLDivElement>(null),
+    clip = useRef<Block | null>(null)
+  const d = docs[pageId] || docs.home
+  useEffect(() => {
+    if (!hub)
+      document.title = [d?.title, write ? "Article Editor" : "Canvas", title, "Prototype"]
+        .filter(Boolean)
+        .join(" · ")
+  }, [d?.title, hub, studio, title, write])
+  const publishedUrl =
+    d && w && website && w.live[d.id] && w.live[d.id] === w.draft[d.id] && pathOf(d, docs)
+      ? website + pathOf(d, docs)
+      : ""
+  const all = Object.values(docs).sort(byOrder)
+  const layers = d ? layout(d, docs) : [],
+    n = find(layers, selected)
+  const stats = write && d ? articleStats(d) : undefined
+  const design = !write,
+    viewWidth = width || [1200, 900, 390][devices.indexOf(device)],
+    factor = zoom || Math.min(1, Math.max(0.12, (area * (area > 500 ? 0.8156 : 0.9)) / viewWidth))
+  function fit(k: Device = device) {
+    resize(k)
+    size(0)
+    scale(0)
+    panTo({ x: 0, y: 0 })
+  }
+  function magnify(ratio: number, clientX?: number, clientY?: number) {
+    const bounds = canvas.current?.getBoundingClientRect()
+    if (!bounds) return
+    const x = (clientX ?? bounds.left + bounds.width / 2) - bounds.left - bounds.width / 2
+    const y = (clientY ?? bounds.top + bounds.height / 2) - bounds.top - 54
+    const target = Math.max(0.08, Math.min(4, factor * ratio))
+    panTo({ x: x - ((x - offset.x) * target) / factor, y: y - ((y - offset.y) * target) / factor })
+    scale(target)
+  }
+  function open(id: string, created?: Doc) {
+    const source = created || docs[id]
+    if (!source) return
+    visit(
+      studioPath(
+        siteId,
+        source.kind === "article"
+          ? "articles"
+          : source.kind === "widget"
+            ? "widgets"
+            : source.kind === "template"
+              ? "theme"
+              : "builder",
+        id,
+      ),
+    )
+  }
+  const sliderGesture = useRef<symbol | undefined>(undefined)
+  const update = (fn: (x: Doc) => void) =>
+    change((next) => fn(next[d.id]), d.id, sliderGesture.current)
+  const editor = { docs, d, update, open, url, warn }
+  const scene = d?.kind === "site" ? docs.home : d
+  function patch(id: string, delta: Patch) {
+    update((x) => {
+      const item = find(x.nodes, id)
+      const target = item || (x.overrides[id] ??= {})
+      for (const k of ["p", "bind"] as const)
+        if (delta[k]) target[k] = { ...target[k], ...delta[k] }
+      if (delta.styles) {
+        const styles = (target.styles ??= {})
+        for (const key of devices)
+          for (const [k, v] of Object.entries(delta.styles[key] || {})) {
+            const s = (styles[key] ??= {})
+            if (v) s[k] = v
+            else delete s[k]
+          }
+      }
+    })
+  }
+  async function create(kind: Kind, collection = "") {
+    const title = await ask("Name this " + kind)
+    if (!title?.trim()) return
+    const item = newDoc(kind, title, collection)
+    if (kind === "item" && docs[collection]?.data.detail) {
+      item.data.template = docs[collection].data.detail
+      item.nodes = []
+    }
+    change((next) => {
+      next[item.id] = item
+      if (kind === "product") storePages(next)
+      if (kind === "article") ensureBlog(next)
+    })
+    open(item.id, item)
+  }
+  function remove(id = selected) {
+    if (!find(d.nodes, id)) return warn("Change this layer in its shared template.")
+    update((x) => {
+      const list = parent(x.nodes, id)?.children || x.nodes
+      list.splice(
+        list.findIndex((b) => b.id === id),
+        1,
+      )
+    })
+    select("")
+  }
+  function revealLayer(id: string) {
+    requestAnimationFrame(() => {
+      const view = canvas.current?.getBoundingClientRect()
+      const el = paper.current
+        ?.querySelector<HTMLElement>('[data-layer="' + CSS.escape(id) + '"]')
+        ?.getBoundingClientRect()
+      if (!view || !el) return
+      const x =
+        el.right < view.left + 12 || el.left > view.right - 12
+          ? view.left + (view.width - Math.min(view.width - 56, el.width)) / 2 - el.left
+          : 0
+      const y =
+        el.top > view.bottom - 90 || el.bottom < view.top + 12
+          ? view.top + Math.max(42, (view.height - el.height - 36) / 2) - el.top
+          : 0
+      if (x || y) panTo((p) => ({ x: p.x + x, y: p.y + y }))
+    })
+  }
+  function insert(b: Block, at?: string, inside = false) {
+    const target = at || selected
+    update((x) => {
+      const dest = find(x.nodes, target)
+      const group =
+        dest && inside && containers.includes(dest.type)
+          ? dest.children
+          : parent(x.nodes, target)?.children || x.nodes
+      const i = group.findIndex((b) => b.id === target)
+      group.splice(i < 0 ? group.length : i + 1, 0, b)
+    })
+    select(b.id)
+    if (design) revealLayer(b.id)
+    dialog("")
+    shelf("Layers")
+  }
+  function shift(id: string, by: number) {
+    update((x) => {
+      const par = parent(x.nodes, id),
+        list = par?.children || x.nodes
+      const i = list.findIndex((b) => b.id === id)
+      if (i + by >= 0 && i + by < list.length)
+        move(x.nodes, id, par?.id || "", i + by + (by > 0 ? 1 : 0))
+    })
+  }
+  async function widget(n: Block | undefined = find(layers, selected)) {
+    if (!n || !find(d.nodes, n.id)) return warn("Choose layers in this document.")
+    const name = await ask("Widget name", n.name)
+    if (!name) return
+    try {
+      change((next) => {
+        const main = groupWidget(next[d.id], [...new Set([n.id, ...(design ? multi : [])])], name)
+        next[main.id] = main
+      })
+      select("")
+      mark([])
+      shelf("Widgets")
+    } catch (e) {
+      warn((e as Error).message)
+    }
+  }
+  function detach() {
+    if (!n || !docs[n.p.widget]) return
+    const blocks = copy(widgetLayers(docs[n.p.widget], n))
+    update((x) => {
+      const layer = find(x.nodes, n.id)
+      if (layer) Object.assign(layer, node("Stack", {}, {}, blocks, n.name))
+    })
+    select("")
+  }
+  function drag(e: React.DragEvent, id: string) {
+    e.dataTransfer.setData("text/plain", id)
+  }
+  function drop(e: React.DragEvent, id: string) {
+    e.preventDefault()
+    e.stopPropagation()
+    const key = e.dataTransfer.getData("text/plain"),
+      target = find(d.nodes, id)
+    if (
+      !design &&
+      (!target || !d.nodes.includes(target) || !canMove(d.nodes.find((x) => x.id === key)))
+    )
+      return
+    if (!target && id) return warn("Edit this layout in its template.")
+    const zone = target ? dropZone(e, target) : "after"
+    const inside = design && zone === "inside"
+    const after = zone === "after" || zone === "right"
+    const par = inside ? target : parent(d.nodes, id)
+    const list = par?.children || d.nodes
+    const index = inside || !target ? list.length : list.indexOf(target) + (after ? 1 : 0)
+    if (key.startsWith("new:")) {
+      const b = blocks.find((block) => block.key === key.slice(4))?.make()
+      if (b) {
+        update((x) => (par ? find(x.nodes, par.id)!.children : x.nodes).splice(index, 0, b))
+        select(b.id)
+        showContent(b.type === "Buy")
+      }
+      return
+    }
+    update((x) => move(x.nodes, key, par?.id || "", index))
+  }
+  async function edit(id: string, record: Doc = d, typed?: string) {
+    const item = find(layers, id)
+    if (!item) return
+    const key = item.type === "Image" ? "src" : "text",
+      bound = item.bind[key]
+    if (bound) {
+      const [field, relation] = bound.split(".")
+      const source = relation ? docs[record.data[field]] : record
+      const k = relation || field
+      if (!source || k === "url" || k === "formattedPrice")
+        return warn("Open the linked record to change this value.")
+      const v =
+        typed ??
+        (await ask(
+          bound,
+          k === "title" ? source.title : k === "slug" ? source.slug : source.data[k],
+        ))
+      if (v !== null)
+        change((next) => {
+          const x = next[source.id]
+          if (k === "title") x.title = v
+          else if (k === "slug") x.slug = v
+          else x.data[k] = v
+        }, source.id)
+    } else if (key in item.p) {
+      const v = typed ?? (await ask(item.name, item.p[key]))
+      if (v !== null) patch(id, { p: { [key]: v } })
+    }
+  }
+  function measureLayer(el: HTMLElement) {
+    const frame = canvas.current?.getBoundingClientRect()
+    if (!frame) return
+    const rect = el.getBoundingClientRect()
+    const left = rect.left - frame.left
+    const top = rect.top - frame.top
+    bounds({ left, top, right: left + rect.width, bottom: top + rect.height, width: rect.width })
+  }
+  function pointer(e: React.PointerEvent, kind: "move" | "resize" | "pan") {
+    e.preventDefault()
+    const startX = e.clientX,
+      startY = e.clientY
+    const start = offset
+    const el = paper.current?.querySelector<HTMLElement>('[data-layer="' + selected + '"]')
+    const orig = el && { w: el.offsetWidth, h: el.offsetHeight, x: el.offsetLeft, y: el.offsetTop }
+    const snap = (v: number) => Math.round(v / 4) * 4 + "px"
+    function track(ev: PointerEvent) {
+      const dx = ev.clientX - startX,
+        dy = ev.clientY - startY
+      if (kind === "pan") {
+        panTo({ x: start.x + dx, y: start.y + dy })
+        return
+      }
+      if (!orig || !el) return
+      Object.assign(
+        el.style,
+        kind === "move"
+          ? {
+              position: "absolute",
+              left: snap(orig.x + dx / factor),
+              top: snap(orig.y + dy / factor),
+            }
+          : {
+              width: snap(Math.max(20, orig.w + dx / factor)),
+              height: snap(Math.max(20, orig.h + dy / factor)),
+            },
+      )
+      measureLayer(el)
+    }
+    function done() {
+      window.removeEventListener("pointermove", track)
+      window.removeEventListener("pointerup", done)
+      window.removeEventListener("pointercancel", done)
+      if (kind === "pan" || !el) return
+      const { width, height, left, top, position } = el.style
+      for (const k of ["position", "width", "height", "left", "top"]) el.style.removeProperty(k)
+      if (width || left)
+        patch(selected, {
+          styles: { [device]: kind === "move" ? { position, left, top } : { width, height } },
+        })
+    }
+    window.addEventListener("pointermove", track)
+    window.addEventListener("pointerup", done)
+    window.addEventListener("pointercancel", done)
+  }
+  useEffect(() => {
+    const el = canvas.current
+    if (!el) return
+    const observer = new ResizeObserver(() => measure(el.clientWidth))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [design, !!preview, !!d, hub])
+  useEffect(() => {
+    const el = paper.current?.querySelector<HTMLElement>('[data-layer="' + selected + '"]')
+    if (!el || !n || preview || !design || motionTab) {
+      bounds(null)
+      return
+    }
+    const measure = () => measureLayer(el)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    if (canvas.current) observer.observe(canvas.current)
+    window.addEventListener("scroll", measure, true)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener("scroll", measure, true)
+    }
+  }, [docs, selected, preview, design, factor, viewWidth, offset, area, solo, motionTab])
+  useEffect(() => {
+    const el = canvas.current
+    if (!el) return
+    const wheel = (e: WheelEvent) => {
+      if (motionTab) return
+      e.preventDefault()
+      if (e.ctrlKey || e.metaKey) magnify(Math.exp(-e.deltaY * 0.008), e.clientX, e.clientY)
+      else
+        panTo((p) => ({
+          x: p.x - (e.shiftKey ? e.deltaY : e.deltaX),
+          y: p.y - (e.shiftKey ? 0 : e.deltaY),
+        }))
+    }
+    function space(e: KeyboardEvent) {
+      if (
+        e.code === "Space" &&
+        !(e.target as HTMLElement).closest("input,textarea,select,button,[contenteditable]")
+      ) {
+        e.preventDefault()
+        hold(e.type === "keydown")
+      }
+    }
+    const release = () => hold(false)
+    el.addEventListener("wheel", wheel, { passive: false })
+    window.addEventListener("keydown", space)
+    window.addEventListener("keyup", space)
+    window.addEventListener("blur", release)
+    return () => {
+      el.removeEventListener("wheel", wheel)
+      window.removeEventListener("keydown", space)
+      window.removeEventListener("keyup", space)
+      window.removeEventListener("blur", release)
+    }
+  })
+  useEffect(() => {
+    function keys(e: KeyboardEvent) {
+      if (document.querySelector("dialog[open]") || (e.target as Element)?.closest?.(".bt-card")) return
+      if (e.key === "Escape") {
+        if (preview) {
+          closePreview()
+          return
+        }
+        dialog("")
+        select("")
+        return
+      }
+      if (!d || preview || modal) return
+      const mod = e.metaKey || e.ctrlKey,
+        k = shortcutKey(e)
+      const target = e.target as HTMLElement
+      if (
+        !(mod && (k === "s" || (k === "z" && target.closest(".fx-panel")))) &&
+        target.closest("input,textarea,select,[contenteditable]") &&
+        !(target.closest(".ms-rich") && mod && k === "z")
+      )
+        return
+      if (mod && k === "s") {
+        e.preventDefault()
+        void saveDraft().catch(() => {})
+        return
+      }
+      if (mod && k === "z") {
+        e.preventDefault()
+        travel(!e.shiftKey)
+        return
+      }
+      if (!design || hub) return
+      if (mod && k === "v" && clip.current) {
+        e.preventDefault()
+        insert(copy([clip.current])[0])
+        return
+      }
+      if (!n) return
+      if (mod && k === "c") clip.current = n
+      if (mod && k === "d") {
+        e.preventDefault()
+        insert(copy([n])[0])
+      }
+      if (k === "delete" || k === "backspace") {
+        e.preventDefault()
+        remove()
+      }
+      if (k.startsWith("arrow")) {
+        e.preventDefault()
+        const delta = ["arrowdown", "arrowright"].includes(k) ? 1 : -1
+        if (e.shiftKey || effective(n, device).position === "absolute") {
+          const axis = ["arrowleft", "arrowright"].includes(k),
+            el = paper.current?.querySelector<HTMLElement>('[data-layer="' + n.id + '"]')
+          if (el)
+            patch(n.id, {
+              styles: {
+                [device]: {
+                  [e.shiftKey ? (axis ? "width" : "height") : axis ? "left" : "top"]:
+                    (e.shiftKey
+                      ? axis
+                        ? el.offsetWidth
+                        : el.offsetHeight
+                      : axis
+                        ? el.offsetLeft
+                        : el.offsetTop) +
+                    delta * 4 +
+                    "px",
+                },
+              },
+            })
+        } else shift(n.id, delta)
+      }
+    }
+    window.addEventListener("keydown", keys)
+    return () => window.removeEventListener("keydown", keys)
+  })
+  async function saveDraft() {
+    await save()
+    toast.success(local ? "Draft saved in this browser" : "Draft saved", { id: "studio-save" })
+  }
+  async function run(fn: () => Promise<unknown>) {
+    wait(true)
+    try {
+      await fn()
+    } catch (e) {
+      warn((e as Error).message)
+    } finally {
+      wait(false)
+    }
+  }
+  function resetExample() {
+    if (!confirm("Επαναφορά της τοπικής δοκιμής;")) return
+    localStorage.removeItem("prototype:try:1")
+    location.reload()
+  }
+  function historyDialog() {
+    if (local) {
+      dialog("Local draft")
+      return
+    }
+    void run(async () => {
+      versions(await request(url + "?get=history"))
+      dialog("History")
+    })
+  }
+  function release(target = d.id) {
+    if (local) {
+      dialog("Local draft")
+      return
+    }
+    void run(async () => {
+      await save()
+      const published = await request(url + "?get=live")
+      publicDocs(published)
+      targetRelease(target)
+      const blog =
+        docs[target]?.kind === "article" && !articleIndex(published)
+          ? articleIndex(docs)
+          : undefined
+      pick(target ? [target, ...(blog && !published[blog.id] ? [blog.id] : [])] : [])
+      dialog("Publish")
+    })
+  }
+  const candidate =
+    w && modal === "Publish" ? (ids.length ? releaseMap(docs, w.draft, w.live, ids) : w.live) : {}
+  const releaseIds =
+    modal === "Publish"
+      ? [...new Set([publishTarget, ...Object.keys(docs), ...Object.keys(live)])].filter(Boolean)
+      : []
+  const required = (id: string) => !ids.includes(id) && candidate[id] !== w?.live[id]
+  const result: Library = {}
+  if (w)
+    for (const [id, rev] of Object.entries(candidate))
+      result[id] = (ids.includes(id) || required(id)) && rev === w.draft[id] ? docs[id] : live[id]
+  function closePreview() {
+    display(null)
+    if (returnPublish) dialog("Publish")
+  }
+  function previewSite(map: Library, id = d.id) {
+    restorePublish(modal === "Publish")
+    show(map[id] && map[id].kind !== "site" ? id : "home")
+    display(map)
+    dialog("")
+  }
+  const [retrying, setRetrying] = useState(false)
+  const genericError = /^(internal server error|request failed|failed to fetch)$/i.test(issue)
+  const banner = issue && (
+    <StudioNotice
+      title={workspace.failedSave ? "Changes not saved" : "Action failed"}
+      message={!genericError ? issue : workspace.failedSave
+        ? "Keep this tab open. Retry saving or download a copy of your draft."
+        : "The request failed. Please try again."}
+      dismiss={() => warn("")}
+      busy={busy}
+      retrying={retrying}
+      retry={workspace.failedSave ? async () => {
+        setRetrying(true)
+        try { await run(saveDraft) } finally { setRetrying(false) }
+      } : undefined}
+      download={() => download("draft.json", JSON.stringify(docs))}
+    />
+  )
+  if (!w || !d)
+    return (
+      <div className="setup-existing ms-start" data-ready={ready}>
+        {owner ? (
+          <WebsiteSetup
+            close={() => visit(back)}
+            existing={{
+              title,
+              preferred,
+              website,
+              start: (starter, style) => apply({ op: "start", starter, ...style }),
+            }}
+          />
+        ) : (
+          <section>
+            <p>The owner needs to set up this website first.</p>
+            <a href={back}>Back to overview</a>
+          </section>
+        )}
+        {banner}
+      </div>
+    )
+  function switchEditor(next: string) {
+    document.querySelectorAll<HTMLDetailsElement>(".fr-menu").forEach((m) => {
+      m.open = false
+    })
+    visit(studioPath(siteId, next === "Write" ? "articles" : "builder", d.id))
+  }
+  if (preview)
+    return (
+      <SitePreview
+        docs={preview}
+        start={viewId}
+        siteId={siteId}
+        width={viewWidth}
+        release={returnPublish}
+        close={closePreview}
+        exportPage={() => {
+          const body = document.querySelector(".md-site")?.outerHTML || ""
+          const css = Array.from(document.styleSheets)
+            .flatMap((s) => {
+              try {
+                return Array.from(s.cssRules)
+                  .filter(
+                    (r) => r.cssText.includes(".md-") || /^@keyframes (md-|pt-)/.test(r.cssText),
+                  )
+                  .map((r) => r.cssText)
+              } catch {
+                return []
+              }
+            })
+            .join("\n")
+          download(
+            "page.html",
+            '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>' +
+              css +
+              "</style>" +
+              body,
+          )
+        }}
+      />
+    )
+  function tree(list: Block[], depth = 0): React.ReactNode {
+    return list
+      .filter(
+        (b) =>
+          !search ||
+          walk([b]).some((item) => item.name.toLowerCase().includes(search.toLowerCase())),
+      )
+      .map((b) => (
+        <React.Fragment key={b.id}>
+          <div
+            className={"ms-row " + (selected === b.id || multi.includes(b.id) ? "active" : "")}
+            style={{ paddingLeft: "min(" + (22 + depth * 16) + "px, 45%)" }}
+            draggable
+            onDragStart={(e) => drag(e, b.id)}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => drop(e, b.id)}
+            onClick={(e) => {
+              if (e.shiftKey && selected)
+                mark(multi.includes(b.id) ? multi.filter((x) => x !== b.id) : [...multi, b.id])
+              else {
+                mark([])
+                select(b.id)
+                revealLayer(b.id)
+              }
+            }}
+            onDoubleClick={() => renameLayer(b.id)}
+          >
+            <button
+              aria-label={b.children.length ? (fold[b.id] ? "Expand " : "Collapse ") + b.name : undefined}
+              aria-hidden={!b.children.length}
+              tabIndex={b.children.length ? 0 : -1}
+              onClick={(e) => {
+                e.stopPropagation()
+                collapse({ ...fold, [b.id]: fold[b.id] ? "" : "1" })
+              }}
+            >
+              {b.children.length ? fold[b.id] ? <ChevronRight /> : <ChevronDown /> : null}
+            </button>
+            {b.name === "Logo" ? (
+              <Box />
+            ) : b.name === "Navigation" ? (
+              <Columns2 />
+            ) : b.type === "Image" ? (
+              <ImageIcon />
+            ) : ["Text", "Heading"].includes(b.type) ? (
+              <TypeIcon />
+            ) : b.type === "Widget" ? (
+              <Blocks />
+            ) : containers.includes(b.type) ? (
+              <PanelTop />
+            ) : (
+              <FileText />
+            )}
+            {renaming === b.id ? (
+              <input
+                className="fr-rename"
+                aria-label="Layer name"
+                autoFocus
+                defaultValue={b.name}
+                onFocus={(e) => e.target.select()}
+                onClick={(e) => e.stopPropagation()}
+                onKeyDown={(e) => {
+                  e.stopPropagation()
+                  if (e.nativeEvent.isComposing) return
+                  if (e.key === "Escape") e.currentTarget.value = b.name
+                  if (e.key === "Escape" || e.key === "Enter") e.currentTarget.blur()
+                }}
+                onBlur={(e) => {
+                  const name = e.currentTarget.value.trim()
+                  renameLayer("")
+                  if (name && name !== b.name)
+                    update((x) => {
+                      const layer = find(x.nodes, b.id)
+                      if (layer) layer.name = name
+                    })
+                }}
+              />
+            ) : (
+              <span title={b.name}>{b.name}</span>
+            )}
+            {b.p.href ? (
+              <Link2 />
+            ) : selected === b.id && containers.includes(b.type) ? (
+              <Frame />
+            ) : (
+              Object.keys(b.bind).length > 0 && <Database />
+            )}
+          </div>
+          {design && (!fold[b.id] || search) && (
+            <div className={selected === b.id ? "fr-family" : ""}>
+              {tree(b.children, depth + 1)}
+            </div>
+          )}
+        </React.Fragment>
+      ))
+  }
+  const docIcon = (id: string) => {
+    const Icon = id === "home" ? House : ({
+      product: ShoppingBag, article: SquarePen, template: Layers,
+      widget: Blocks, collection: Database, item: Database,
+    } as Partial<Record<Kind, typeof House>>)[docs[id]?.kind] || FileText
+    return <Icon />
+  }
+  const row = (x: Doc) => (
+    <button className={"ms-row " + (x === d ? "active" : "")} key={x.id} onClick={() => open(x.id)}>
+      {docIcon(x.id)}
+      <span title={x.title}>{x.title}</span>
+      {w.live[x.id] !== w.draft[x.id] && <i title={w.live[x.id] ? "Unpublished changes" : "Draft"} />}
+    </button>
+  )
+  const add = (kind: Kind, label: string, collection?: string) => (
+    <button className="ms-row" onClick={() => create(kind, collection)}>
+      <Plus /> {label}
+    </button>
+  )
+  const blocks = library(all, d, design, writeTypes)
+  const filtered = blocks.filter((b) =>
+    (b.group + " " + b.label).toLowerCase().includes(query.trim().toLowerCase()),
+  )
+  function insertEntry({ key, make }: (typeof blocks)[number]) {
+    const block = make()
+    // Click inserts full store blocks after the current section. A drop uses its exact target.
+    const storefront = key.startsWith("ui:") || key === "Cart" || key === "products" || key.startsWith("product:")
+    let section = storefront ? find(d.nodes, selected) : undefined
+    while (section && section.type !== "Section") section = parent(d.nodes, section.id)
+    insert(block, section?.id || selected, design && !section)
+    showContent(block.type === "Buy")
+    interact(false)
+    filter("")
+  }
+  const insertMenu = filtered.length ? (
+    filtered.map(({ key, group, label, icon: Icon }, i) => (
+      <React.Fragment key={key}>
+        {filtered[i - 1]?.group !== group && <strong>{group}</strong>}
+        <button
+          draggable={design}
+          onDragStart={(e) => drag(e, "new:" + key)}
+          onClick={() => insertEntry(filtered[i])}
+        >
+          <Icon />
+          {label}
+        </button>
+      </React.Fragment>
+    ))
+  ) : (
+    <p>No matching blocks</p>
+  )
+  function canMove(b?: Block) {
+    return (
+      !!b &&
+      !b.p.locked &&
+      (writeTypes.includes(b.type) || ["Gallery", "Archives"].includes(b.type))
+    )
+  }
+  function insertWriting(blocks: Block[]) {
+    const index = d.nodes.findIndex((b) => b.id === selected)
+    const b = d.nodes[index]
+    const replace = b?.type === "Text" && !b.p.text && !b.bind.text && canMove(b)
+    update((x) =>
+      x.nodes.splice(
+        index < 0 ? x.nodes.length : index + (replace ? 0 : 1),
+        replace ? 1 : 0,
+        ...blocks,
+      ),
+    )
+    setPost(false)
+    select(blocks[0].id)
+    focusWriter({ id: blocks[0].id })
+    if (innerWidth < 761) setOutline(false)
+    requestAnimationFrame(() =>
+      document
+        .querySelector('[data-write="' + blocks[0].id + '"]')
+        ?.scrollIntoView({ block: "nearest" }),
+    )
+  }
+  function appendParagraph(slash = false) {
+    const last = d.nodes.at(-1)
+    const reuse = last?.type === "Text" && !last.p.text && !last.bind.text && !last.p.locked
+    const next = reuse ? last : writingBlock("Text")
+    if (!reuse) insert(next, last?.id)
+    select(next.id)
+    focusWriter({ id: next.id, slash })
+  }
+  const linkOptions = design
+    ? []
+    : all.map((x) => ({ title: x.title, path: pathOf(x, docs) })).filter((x) => x.path)
+  function writeBlock(b: Block, index: number) {
+    const locked = !canMove(b)
+    function addBlock(block: Block, how = "after") {
+      update((x) => {
+        const replace =
+          how === "replace" && b.type === "Text" && !b.p.text && !b.bind.text && !locked
+        x.nodes.splice(index + (how === "before" || replace ? 0 : 1), replace ? 1 : 0, block)
+      })
+      select(block.id)
+      focusWriter({ id: block.id })
+    }
+    async function action(s: string) {
+      const mutate = (f: (item: Block) => void) => update((x) => f(x.nodes[index]))
+      switch (s) {
+        case "Copy block":
+          clip.current = structuredClone(b)
+          void navigator.clipboard?.writeText(b.p.text || b.p.src || b.name).catch(() => {})
+          return
+        case "Copy styles":
+          copyStyles(structuredClone(b.styles))
+          return
+        case "Insert before":
+        case "Insert after":
+          return addBlock(writingBlock("Text"), s.endsWith("before") ? "before" : "after")
+        case "Unlock":
+          return patch(b.id, { p: { locked: "" } })
+      }
+      if (locked) return
+      switch (s) {
+        case "Lock":
+          return patch(b.id, { p: { locked: "yes" } })
+        case "Paste styles":
+          if (styles)
+            mutate((item) => {
+              const keys = [
+                "fontFamily",
+                "fontSize",
+                "fontWeight",
+                "lineHeight",
+                "letterSpacing",
+                "textAlign",
+                "textTransform",
+                "textDecoration",
+                "color",
+                "background",
+                "border",
+                "borderRadius",
+                "boxShadow",
+                "opacity",
+              ]
+              for (const device of devices) {
+                const from = styles[device],
+                  to = item.styles[device]
+                if (!from && !to) continue
+                const merged = { ...to }
+                for (const k of keys) {
+                  if (from?.[k]) merged[k] = from[k]
+                  else delete merged[k]
+                }
+                item.styles[device] = merged
+              }
+            })
+          return
+        case "Duplicate":
+          return addBlock(copy([b])[0])
+        case "Up":
+        case "Down":
+          return shift(b.id, s === "Up" ? -1 : 1)
+        case "Move to": {
+          const to = Number(await ask("Block number (1–" + d.nodes.length + ")", String(index + 1)))
+          if (Number.isInteger(to) && to >= 1 && to <= d.nodes.length) shift(b.id, to - index - 1)
+          return
+        }
+        case "Group":
+          return update((x) =>
+            x.nodes.splice(index, 1, node("Stack", {}, {}, [x.nodes[index]], "Group")),
+          )
+        case "Create Reusable block":
+          return widget(b)
+        case "Paragraph":
+        case "List":
+        case "Heading":
+        case "Quote":
+          return mutate((item) => {
+            item.name = s
+            item.type = s === "Paragraph" ? "Text" : s
+            if (s === "Heading") item.p.level ||= "2"
+          })
+        case "Edit as HTML": {
+          const p = document.createElement("p")
+          p.textContent = b.p.text
+          const html = await ask("Paragraph HTML · bold, italic and links", p.outerHTML)
+          if (html === null) return
+          function convert(n: Node): string {
+            if (n.nodeType === 3) return n.textContent || ""
+            const inner = Array.from(n.childNodes).map(convert).join("")
+            switch (n.nodeName) {
+              case "STRONG":
+              case "B":
+                return "**" + inner + "**"
+              case "I":
+              case "EM":
+                return "_" + inner + "_"
+              case "BR":
+                return "\n"
+              case "A":
+                return "[" + inner + "](" + ((n as Element).getAttribute("href") || "") + ")"
+              default:
+                return inner
+            }
+          }
+          return patch(b.id, {
+            p: { text: convert(new DOMParser().parseFromString(html, "text/html").body) },
+          })
+        }
+        default:
+          if (s.startsWith("Remove ")) remove(b.id)
+      }
+    }
+    const simple = writeTypes.includes(b.type)
+    const content = (item: Block) => {
+      const k = ["Image", "Video", "Audio"].includes(item.type) ? "src" : "text"
+      const bind = item.bind[k]
+      const v = bind ? (bind === "title" ? d.title : d.data[bind]) : item.p[k]
+      const set = (v: string) => {
+        if (bind)
+          update((x) => {
+            if (bind === "title") x.title = v
+            else x.data[bind] = v
+          })
+        else patch(item.id, { p: { [k]: v } })
+      }
+      return (
+        <div key={item.id}>
+          {k === "src" ? (
+            <div className="wp-media-item">
+              {item.type === "Image" && v && <img alt={item.p.alt || ""} src={v} />}
+              {item.type === "Audio" && v && <audio controls src={v} />}
+              {item.type === "Video" && v && <video controls src={v} />}
+              <div>
+                <Field label={item.type + " URL"} v={v} set={set} placeholder="https://" />
+                <BucketButton
+                  url={url}
+                  kind={item.type === "Video" ? "video" : item.type === "Audio" ? "audio" : "image"}
+                  choose={([a]) => {
+                    if (bind) set(a.src)
+                    else patch(item.id, { p: { src: a.src, alt: a.alt, caption: a.caption } })
+                  }}
+                />
+                <Field
+                  label="Caption"
+                  v={item.p.caption}
+                  set={(caption) => patch(item.id, { p: { caption } })}
+                />
+                {b.type === "Gallery" && (
+                  <>
+                    <Field
+                      label="Alternative text"
+                      v={item.p.alt}
+                      set={(alt) => patch(item.id, { p: { alt } })}
+                    />
+                    <button
+                      disabled={locked || b.children.length < 2}
+                      onClick={() =>
+                        update((x) => {
+                          x.nodes[index].children = x.nodes[index].children.filter(
+                            (c) => c.id !== item.id,
+                          )
+                        })
+                      }
+                    >
+                      <Trash2 />
+                      Remove image
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          ) : (
+            <Prose
+              item={item}
+              v={v}
+              set={set}
+              links={linkOptions}
+              split={
+                simple && !locked
+                  ? (left, right) => {
+                      const next = node(
+                        "Text",
+                        { text: right },
+                        b.type === "Text" ? b.styles.desktop : {},
+                      )
+                      update((x) => {
+                        if (bind === "title") x.title = left
+                        else if (bind) x.data[bind] = left
+                        else x.nodes[index].p.text = left
+                        x.nodes.splice(index + 1, 0, next)
+                      })
+                      select(next.id)
+                      focusWriter({ id: next.id })
+                    }
+                  : undefined
+              }
+            />
+          )}
+          {item.type === "Button" && (
+            <Field label="Link" v={item.p.href} set={(v) => patch(item.id, { p: { href: v } })} />
+          )}
+        </div>
+      )
+    }
+    return (
+      <div
+        key={b.id}
+        onFocus={(e) => {
+          if (!(e.target as HTMLElement).closest(".wp-bar")) select(b.id)
+        }}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return
+          const key = shortcutKey(e),
+            mod = e.metaKey || e.ctrlKey
+          if (
+            e.key === "Backspace" &&
+            index > 0 &&
+            !locked &&
+            b.type === "Text" &&
+            !b.p.text &&
+            !b.bind.text &&
+            (e.target as HTMLElement).isContentEditable
+          ) {
+            const prev = d.nodes[index - 1]
+            if (!canMove(prev)) return
+            e.preventDefault()
+            e.stopPropagation()
+            update((x) => x.nodes.splice(index, 1))
+            select(prev.id)
+            focusWriter({ id: prev.id })
+            return
+          }
+          const cmd =
+            mod && e.shiftKey && key === "d"
+              ? "Duplicate"
+              : mod && e.altKey && key === "t"
+                ? "Insert before"
+                : mod && e.altKey && key === "y"
+                  ? "Insert after"
+                  : e.shiftKey && e.altKey && key === "z"
+                    ? "Remove block"
+                    : ""
+          if (cmd) {
+            e.preventDefault()
+            e.stopPropagation()
+            action(cmd)
+            return
+          }
+          if (!locked && e.altKey && ["ArrowUp", "ArrowDown"].includes(e.key)) {
+            e.preventDefault()
+            e.stopPropagation()
+            shift(b.id, e.key === "ArrowDown" ? 1 : -1)
+          }
+        }}
+        className={"ms-written " + (b.id === selected ? "focused" : "")}
+        style={{
+          textAlign: b.styles.desktop?.textAlign as React.CSSProperties["textAlign"],
+          color: b.styles.desktop?.color,
+          background: b.styles.desktop?.background,
+          fontSize: b.styles.desktop?.fontSize?.replace(/^(\d+(?:\.\d+)?)$/, "$1px"),
+          lineHeight: b.styles.desktop?.lineHeight,
+        }}
+        data-write={b.id}
+        data-kind={b.type}
+        onClick={(e) => {
+          if (!(e.target as HTMLElement).closest(".wp-bar,.wp-between,.ms-marks,button")) {
+            select(b.id)
+            setPost(false)
+          }
+        }}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => drop(e, b.id)}
+      >
+        <button
+          className="wp-between"
+          title="Insert a block here"
+          aria-label={"Insert block after " + b.name}
+          onClick={(e) => {
+            e.stopPropagation()
+            const next = writingBlock("Text")
+            addBlock(next)
+            focusWriter({ id: next.id, slash: true })
+          }}
+        >
+          <Plus />
+        </button>
+        {(!locked || b.p.locked) && (
+          <WriterTools
+            b={b}
+            locked={locked}
+            canMove={!locked}
+            canPaste={!!styles}
+            action={action}
+            drag={(e) => drag(e, b.id)}
+            insert={(item) => addBlock(item, "replace")}
+            align={(textAlign) => patch(b.id, { styles: { desktop: { textAlign } } })}
+            widgets={all.filter((x) => x.kind === "widget")}
+          />
+        )}
+        {b.type === "Gallery" ? (
+          <div className="wp-gallery">
+            {b.children.map(content)}
+            <button
+              disabled={locked}
+              onClick={() => update((x) => x.nodes[index].children.push(writingBlock("Image")))}
+            >
+              Add image
+            </button>
+          </div>
+        ) : b.type === "Archives" ? (
+          <ul>
+            {all
+              .filter((x) => x.kind === "article")
+              .map((x) => (
+                <li key={x.id}>{x.title}</li>
+              ))}
+          </ul>
+        ) : simple ? (
+          b.type === "Divider" ? (
+            <hr />
+          ) : (
+            content(b)
+          )
+        ) : (
+          <div className="ms-protected">
+            <button
+              className="wp-lock"
+              onClick={() => {
+                select(b.id)
+                setPost(false)
+                setSettings(true)
+              }}
+            >
+              <LockKeyhole />
+              {b.name}
+              <span>Κλειδωμένη διάταξη</span>
+            </button>
+            {!fields.includes(b.id) && b.type !== "HTML" && (
+              <Sheet
+                siteId={siteId}
+                docs={docs}
+                page={{ ...d, kind: "widget", data: { ...d.data, template: "" }, nodes: [b] }}
+                preview
+                inline={(id, key, v) => patch(id, { p: { [key]: v } })}
+              />
+            )}
+            {b.type === "HTML" && (
+              <>
+                <div dangerouslySetInnerHTML={{ __html: b.p.html }} />
+                <button
+                  onClick={() => {
+                    const body = new DOMParser().parseFromString(b.p.html, "text/html").body
+                    const blocks: Block[] = []
+                    function convert(el: Element) {
+                      if (
+                        ["DIV", "ARTICLE", "SECTION", "FIGURE"].includes(el.tagName) &&
+                        el.children.length
+                      ) {
+                        Array.from(el.children).forEach(convert)
+                        return
+                      }
+                      const text = el.textContent?.trim() || ""
+                      if (text) {
+                        const heading = /^H[1-6]$/.test(el.tagName)
+                        blocks.push(
+                          node(
+                            heading ? "Heading" : el.tagName === "BLOCKQUOTE" ? "Quote" : "Text",
+                            { text, level: heading ? el.tagName.slice(1) : "2" },
+                            b.styles.desktop,
+                          ),
+                        )
+                      }
+                      for (const image of el.tagName === "IMG"
+                        ? [el]
+                        : Array.from(el.querySelectorAll("img")))
+                        blocks.push(
+                          node("Image", {
+                            src: image.getAttribute("src") || "",
+                            alt: image.getAttribute("alt") || "",
+                          }),
+                        )
+                    }
+                    Array.from(body.children).forEach(convert)
+                    if (!blocks.length) return warn("This article has no convertible blocks.")
+                    if (
+                      confirm(
+                        "Convert to editable text and images? Inline formatting will be removed. The original is archived.",
+                      )
+                    )
+                      update((x) => x.nodes.splice(index, 1, ...blocks))
+                  }}
+                >
+                  Convert to editable blocks
+                </button>
+              </>
+            )}
+            {!fields.includes(b.id)
+              ? null
+              : b.type === "Widget"
+                ? walk(docs[b.p.widget]?.nodes || [])
+                    .filter((a) => a.p.expose)
+                    .map((a) => (
+                      <Field
+                        key={a.id}
+                        label={a.p.expose}
+                        v={b.p[a.id] ?? a.p.text ?? a.p.src}
+                        set={(v) => patch(b.id, { p: { [a.id]: v } })}
+                      />
+                    ))
+                : walk([b])
+                    .filter((a) => a.p.text !== undefined || a.p.src !== undefined)
+                    .map(content)}
+          </div>
+        )}
+      </div>
+    )
+  }
+  return (
+    <div
+      className={
+        "ms " +
+        (hub ? "ms-hub" : design ? "fr" : "wp") +
+        (outline ? " wp-outline" : "") +
+        (settings ? "" : " wp-wide")
+      }
+      data-ready={ready}
+      data-loading={navigation.pending}
+      onClick={followLink}
+    >
+      {inputDialog}
+      {confirmation}
+      {banner}
+      {hub ? (
+        <ProjectStudio
+          account={account!}
+          title={title}
+          beforeLeave={beforeLeave}
+          initialPanel={initialPanel}
+          busy={busy}
+          importContent={() => run(() => apply({ op: "import" }))}
+          studio={studio}
+          siteId={siteId}
+          w={w}
+          docs={docs}
+          change={change}
+          warn={warn}
+          open={open}
+          release={release}
+          status={status}
+          save={saveDraft}
+          owner={owner}
+        />
+      ) : write && !fieldEditor ? (
+        <>
+        <StudioGuide area="article" local={local} owner={owner} paused={!!modal || busy} replay={articleTour}/>
+        <ArticleBlocks
+          owner={owner}
+          siteId={siteId}
+          doc={d}
+          docs={docs}
+          update={update}
+          warn={warn}
+          url={url}
+          status={status}
+          live={!!w.live[d.id]}
+          canUndo={!!undo.length}
+          canRedo={!!redo.length}
+          travel={travel}
+          save={() => void saveDraft().catch(() => {})}
+          preview={() => previewSite(docs)}
+          publish={owner && !busy && !local ? () => release() : undefined}
+          exit={() => visit(returnTo)}
+          sync={owner ? (id) => void widget(find(d.nodes, id)) : undefined}
+          layout={(id) => {
+            select(id)
+            toggleFields([id])
+            setPost(false)
+            setSettings(true)
+            showFields(true)
+          }}
+          actions={{
+            [tourLanguage==="el"?"Ξενάγηση άρθρου":"Article tour"]:()=>replayArticleTour(n=>n+1),
+            Design: () => switchEditor("Design"),
+            ...Object.fromEntries(
+              all
+                .filter((x) => x.kind === "widget")
+                .map((x) => [
+                  "Insert synced pattern · " + x.title,
+                  () =>
+                    update((post) => {
+                      post.nodes.push(node("Widget", { widget: x.id }, {}, [], x.title))
+                    }),
+                ]),
+            ),
+            "Layout fields and reusable widgets": () => showFields(true),
+            "Version history": historyDialog,
+            ...(publishedUrl
+              ? { "View published": () => window.open(publishedUrl, "_blank", "noopener") }
+              : {}),
+            ...(local
+              ? { "Reset example": resetExample }
+              : {
+                  "Project team": () => dialog("Team"),
+                  "CMS Studio": () => visit(studioPath(siteId, "cms")),
+                }),
+          }}
+        >
+          <div className="post-meta article-summary">
+            <strong>{d.title || "No title"}</strong>
+            <span>
+              {w.live[d.id] ? "Published" : "Draft"} · {stats?.words} words · {stats?.minutes} min
+              read
+            </span>
+            <code>{pathOf(d, docs)}</code>
+            {local && <small>Saved in this browser only</small>}
+          </div>
+          <Settings {...editor} owner={owner} writer articleStatus={w.live[d.id] ? "Published" : "Draft"} />
+          {owner && (
+            <button className="ins-delete" onClick={() => deleteDocument(d, () => open("home"))}>
+              Delete article
+            </button>
+          )}
+        </ArticleBlocks></>
+      ) : (
+        <>
+          {timeline && design && (
+            <AnimationStudio
+              {...{siteId,docs,selected,travel}}
+              page={scene}
+              initial={device}
+              undo={!!undo.length}
+              redo={!!redo.length}
+              close={() => setTimeline(false)}
+              patchTimelines={(key,changes,gesture,splits)=> change(next=>{
+                for(const [id,splitText] of splits || []){
+                  const doc=next[scene.id]
+                  const target=find(doc.nodes,id) || (doc.overrides[id] ??= {})
+                  target.p={...target.p,splitText}
+                }
+                const doc=next[scene.id]
+                for(const [id,raw] of changes){
+                  const target=find(doc.nodes,id) || (doc.overrides[id] ??= {})
+                  target.p={...target.p,[key]:raw}
+                }
+              },scene.id,gesture)}
+              patch={(id,fields,gesture) => change(next=>{
+                const doc=next[scene.id]
+                const target=find(doc.nodes,id) || (doc.overrides[id] ??= {})
+                target.p={...target.p,...fields}
+              },scene.id,gesture)}
+              settings={(values, gesture) => change(next => Object.assign(next[scene.id].data,values),scene.id,gesture)}
+            />
+          )}
+          {studio==="builder" && <BuilderTour step={tourStep} setStep={setTourStep}
+            local={local} owner={owner}
+            device={device}
+            phone={() => fit(device==="phone" ? "desktop" : "phone")}
+            preview={() => previewSite(docs)}
+            panel={shelf} paused={!!modal || timeline || motionTab || !ready || busy}/> }
+          <header
+            className="ms-top"
+            onClick={(e) => {
+              const menu = (e.target as HTMLElement).closest<HTMLDetailsElement>("details.fr-menu")
+              if (menu && (e.target as HTMLElement).closest("nav")) menu.open = false
+            }}
+          >
+            <div>
+              {!design ? (
+                <>
+                  <a
+                    className="wp-mark"
+                    title={"Back to " + returnLabel}
+                    aria-label={"Back to " + returnLabel}
+                    href={returnTo}
+                  >
+                    <PrototypeLogo compact />
+                  </a>
+                  <button
+                    className="ms-blue"
+                    title="Block inserter"
+                    aria-expanded={outline && writerPanel === "insert"}
+                    onClick={() => toggleWriter("insert")}
+                  >
+                    <Plus />
+                  </button>
+                </>
+              ) : (
+                <>
+                  {!local && (
+                    <a
+                      className="editor-exit"
+                      href={returnTo}
+                      title={"Back to " + returnLabel}
+                      aria-label={"Back to " + returnLabel}
+                    >
+                      <ArrowLeft />
+                    </a>
+                  )}
+                  <details className="fr-menu">
+                    <summary>
+                      <PrototypeLogo compact />
+                      Canvas <ChevronDown />
+                    </summary>
+                    <nav>
+                      <a href={back}>← {local ? "Prototype" : "Project overview"}</a>
+                      {studio==="builder" && <button onClick={()=>setTourStep(0)}>{tourLanguage==="el"?"Ξενάγηση":"Website tour"}</button>}
+                      <button onClick={() => switchEditor("Write")}>Write</button>
+                      <button onClick={() => dialog("Insert")}>Insert library</button>
+                      <button onClick={() => fit()}>Fit canvas</button>
+                      <button
+                        onClick={() => {
+                          isolate(!solo)
+                          fit()
+                        }}
+                      >
+                        {solo ? "All breakpoints" : "Focus mode"}
+                      </button>
+                      <button
+                        onClick={() => {
+                          select("")
+                          interact(false)
+                        }}
+                      >
+                        Page settings
+                      </button>
+                      <button onClick={() => shelf("Widgets")}>Reusable blocks</button>
+                      {local ? (
+                        <a href="/prototype/try/articles/milos">Article Editor ↗</a>
+                      ) : (
+                        <>
+                          {Object.entries(studios)
+                            .slice(1)
+                            .filter(([k]) => owner || k !== "store")
+                            .map(([k, label]) => (
+                              <a key={k} href={studioPath(siteId, k as StudioName)}>
+                                {label} ↗
+                              </a>
+                            ))}
+                        </>
+                      )}
+                      {publishedUrl && (
+                        <a href={publishedUrl} target="_blank" rel="noopener">
+                          View published ↗
+                        </a>
+                      )}
+                      <button onClick={historyDialog}>Version history</button>
+                      <button onClick={() => void saveDraft().catch(() => {})}>Save</button>
+                      {local && <button onClick={resetExample}>Reset example</button>}
+                    </nav>
+                  </details>
+                  <button
+                    title="Insert blocks"
+                    onClick={() => {
+                      shelf("Assets")
+                      filter("")
+                    }}
+                  >
+                    <Plus />
+                  </button>
+                  <button title="Add frame" onClick={() => insert(makeBlock("Stack"))}>
+                    <Frame />
+                  </button>
+                  <button
+                    title="Add text"
+                    onClick={() => insert(makeBlock("Text"), selected, true)}
+                  >
+                    <TypeIcon />
+                  </button>
+                  {!local && (
+                    <a
+                      className="fr-cms"
+                      href={studioPath(siteId, "cms")}
+                      title="CMS Studio"
+                      aria-label="CMS Studio"
+                    >
+                      <Database />
+                    </a>
+                  )}
+                  {!local && owner && (
+                    <a
+                      className="fr-cms"
+                      href={studioPath(siteId, "store")}
+                      title="Store Manager"
+                      aria-label="Store Manager"
+                    >
+                      <ShoppingBag />
+                    </a>
+                  )}
+                  <button
+                    title="Insert library"
+                    aria-label="Insert library"
+                    onClick={() => {
+                      filter("")
+                      dialog("Insert")
+                    }}
+                  >
+                    <Triangle />
+                  </button>
+                </>
+              )}
+              {design && (
+                <button aria-label="Open Animation Studio" title="Animation Studio" onClick={() => setTimeline(true)}>
+                  <Film />
+                </button>
+              )}
+              <button aria-label="Undo" disabled={!undo.length} onClick={() => travel(true)}>
+                <Undo2 />
+              </button>
+              <button aria-label="Redo" disabled={!redo.length} onClick={() => travel(false)}>
+                <Redo2 />
+              </button>
+              {!design && (
+                <button
+                  title="List view"
+                  aria-expanded={outline && writerPanel === "list"}
+                  onClick={() => toggleWriter("list")}
+                >
+                  <ListTree />
+                </button>
+              )}
+              {!design && (
+                <BucketButton
+                  url={url}
+                  multiple
+                  choose={(list) => insertWriting(list.map(mediaBlock))}
+                  onGallery={(block) => insertWriting([block])}
+                >
+                  <span>Media Bucket</span>
+                </BucketButton>
+              )}
+            </div>
+            {design ? (
+              <div className="fr-name">
+                {local ? (
+                  <b>{title}</b>
+                ) : (
+                  <a href={back} title="Project overview">
+                    {title}
+                  </a>
+                )}
+                <button title="Version history" onClick={historyDialog}>
+                  <GitBranch />
+                  <span
+                    key={status}
+                    className="studio-save"
+                    data-saving={status.startsWith("Saving")}
+                  >
+                    {status || "main"}
+                  </span>
+                </button>
+              </div>
+            ) : local ? (
+              <b className="wp-post-name">{d.title} · Άρθρο</b>
+            ) : (
+              <a className="wp-post-name" href={returnTo} title={"Back to " + returnLabel}>
+                <ArrowLeft />
+                <strong>{returnLabel === "Overview" ? title : returnLabel}</strong>
+                <ChevronRight />
+                <span>{d.title}</span>
+              </a>
+            )}
+            <div>
+              {design ? (
+                <>
+                  <button
+                    title={local ? "Local draft" : "Project team"}
+                    className="fr-user"
+                    onClick={() => dialog("Team")}
+                  >
+                    {members.length ? (
+                      members.slice(0, 3).map((person, i) =>
+                        person.image ? (
+                          <img
+                            key={i}
+                            alt={person.name || "Member"}
+                            referrerPolicy="no-referrer"
+                            src={person.image}
+                          />
+                        ) : (
+                          <span key={i} title={person.name || "Member"}>
+                            {(person.name || "?").slice(0, 1).toUpperCase()}
+                          </span>
+                        ),
+                      )
+                    ) : (
+                      <span>{title.slice(0, 1).toUpperCase()}</span>
+                    )}
+                    {members.length > 3 && <small>+{members.length - 3}</small>}
+                  </button>
+                </>
+              ) : (
+                <button onClick={() => showFields(false)}>Block editor</button>
+              )}
+              {!design && (
+                <button className="wp-save" onClick={() => void saveDraft().catch(() => {})}>
+                  {status || "Αποθήκευση προσχεδίου"}
+                </button>
+              )}
+              <button
+                className="studio-preview"
+                aria-label="Preview"
+                title="Preview"
+                onClick={() => previewSite(docs)}
+              >
+                {design ? <Play /> : <Monitor />}
+              </button>
+              {!design ? (
+                <button
+                  className="wp-settings"
+                  aria-pressed={settings}
+                  title="Settings"
+                  onClick={() => {
+                    if (!settings && innerWidth < 761) setOutline(false)
+                    setSettings(!settings)
+                  }}
+                >
+                  <PanelRight />
+                </button>
+              ) : (
+                <button className="fr-invite" onClick={() => dialog("Team")}>
+                  {local ? "Draft" : "Team"}
+                </button>
+              )}
+              <button
+                className="ms-blue"
+                aria-label="Publish"
+                title={owner ? "Publish" : "Only the owner can publish"}
+                disabled={busy || !owner}
+                onClick={() => release()}
+              >
+                {design ? "Publish" : "Δημοσίευση"}
+              </button>
+              {!design && (
+                <details className="fr-menu wp-menu">
+                  <summary aria-label="More actions">
+                    <EllipsisVertical />
+                  </summary>
+                  <nav>
+                    <button onClick={() => switchEditor("Design")}>Design</button>
+                    {publishedUrl && (
+                      <a href={publishedUrl} target="_blank" rel="noopener">
+                        View published ↗
+                      </a>
+                    )}
+                    <button onClick={historyDialog}>Version history</button>
+                    <button onClick={() => dialog("Keyboard shortcuts")}>Keyboard shortcuts</button>
+                    {!local && <button onClick={() => dialog("Team")}>Project team</button>}
+                    <button
+                      onClick={() => {
+                        toggleFields(
+                          fields.length ? [] : d.nodes.filter((b) => !canMove(b)).map((b) => b.id),
+                        )
+                      }}
+                    >
+                      {fields.length ? "Μέσα στο σχέδιο" : "Με πεδία"}
+                    </button>
+                    <a href={studioPath(siteId, "builder")}>Page Builder ↗</a>
+                    {!local && (
+                      <>
+                        <a href={studioPath(siteId, "cms")}>CMS Studio ↗</a>
+                      </>
+                    )}
+                  </nav>
+                </details>
+              )}
+            </div>
+          </header>
+          <main className="ms-work" data-breakpoint={device}>
+            {!design ? (
+              outline ? (
+                <WriterSidebar
+                  key={writerPanel}
+                  mode={writerPanel}
+                  close={() => setOutline(false)}
+                  {...{ docs, d, selected, assets, url, drag, drop, canMove, shift }}
+                  insert={insertWriting}
+                  select={(id) => {
+                    select(id)
+                    setPost(false)
+                    if (innerWidth < 761) setOutline(false)
+                  }}
+                />
+              ) : (
+                <aside className="ms-left" aria-hidden />
+              )
+            ) : (
+              <aside className="ms-left">
+                <div className="ms-tabs">
+                  {panels.map((s) => (
+                    <button
+                      className={s === panel ? "active" : ""}
+                      key={s}
+                      onClick={() => {
+                        shelf(s)
+                        if (s === "Assets") filter("")
+                      }}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+                <div className="ms-scroll" data-panel={panel} key={panel}>
+                  {panel === "Layers" ? (
+                    <WorkspaceSelect label="Current page" value={d.id} change={open} icon={docIcon}
+                      options={Object.fromEntries(all.filter(x => x.kind !== "site").map(x => [x.id, x.title]))}
+                    />
+                  ) : panel !== "Pages" && (
+                    <div className="ms-label">
+                      {panel}
+                      <button aria-label="Insert" onClick={() => { filter(""); dialog("Insert") }}>
+                        <Plus />
+                      </button>
+                    </div>
+                  )}
+                  {panel === "Layers" ? (
+                    <>
+                      <label className="fr-search">
+                        <Search />
+                        <input
+                          placeholder="Search…"
+                          value={search}
+                          onChange={(e) => searchLayers(e.target.value)}
+                        />
+                      </label>
+                      {devices.map((k, i) => {
+                        const Icon = icons[i]
+                        return (
+                          <React.Fragment key={k}>
+                            <button className="ms-row fr-device" onClick={() => fit(k)}>
+                              {device === k ? <ChevronDown /> : <ChevronRight />}
+                              <Icon />
+                              {["Desktop", "Tablet", "Phone"][i]}
+                              <small>{["Primary", "1199 – 810", "809 – 0"][i]}</small>
+                            </button>
+                            {device === k && (
+                              <>
+                                {d.kind !== "widget" &&
+                                  !!docs.header?.nodes.length &&
+                                  row(docs.header)}
+                                {design && d.data.template && (
+                                  <button className="ms-row" onClick={() => open(d.data.template)}>
+                                    <Layers />
+                                    Shared template ↗
+                                  </button>
+                                )}
+                                {design && multi.length > 0 && (
+                                  <button onClick={() => widget()}>Group as widget</button>
+                                )}
+                                {tree(design ? layers : d.nodes)}
+                                {d.kind !== "widget" &&
+                                  !!docs.footer?.nodes.length &&
+                                  row(docs.footer)}
+                              </>
+                            )}
+                          </React.Fragment>
+                        )
+                      })}
+                    </>
+                  ) : panel === "Pages" ? (
+                    <div className="fr-pages">
+                      {(["page", "article", "product", "template"] as const).map(kind => {
+                        const store = kind === "product"
+                        if (store && (!owner || local)) return null
+                        const items = all.filter(x => x.kind === kind)
+                        const label = {page:"Pages", article:"Articles", product:"Store", template:"Templates"}[kind]
+                        return (
+                          <section key={kind}>
+                            <header>
+                              <strong>{label}</strong>
+                              <small>{items.length}</small>
+                              {store ? (
+                                <a href={studioPath(siteId, "store")} aria-label="Manage products"><ArrowUpRight /></a>
+                              ) : (
+                                <button aria-label={"New " + kind} onClick={() => create(kind)}><Plus /></button>
+                              )}
+                            </header>
+                            {items.map(row)}
+                          </section>
+                        )
+                      })}
+                      {!local&&<InstalledTemplates add={name=>{
+                        const bundle=installedPages(name,docs)
+                        change(next=>{Object.assign(next,bundle.docs)})
+                        open(bundle.home.id,bundle.home)
+                      }}/>}
+                      <a className="fr-catalog-link" href="/dashboard/marketplace" target="_blank" rel="noopener"><Blocks/> Marketplace <ArrowUpRight/></a>
+                      <a className="fr-catalog-link" href="/dashboard?new=1&templates=1" target="_blank" rel="noopener">
+                        <Blocks /> Template Store <ArrowUpRight />
+                      </a>
+                    </div>
+                  ) : panel === "Assets" ? (
+                    <>
+                      <label className="fr-search">
+                        <Search />
+                        <input
+                          type="search"
+                          aria-label="Search blocks and images"
+                          placeholder="Search assets…"
+                          value={query}
+                          onChange={(e) => filter(e.target.value)}
+                        />
+                      </label>
+                      {!local && (
+                        <div className="fr-media-tools">
+                          <BucketButton
+                            url={url}
+                            choose={([a]) => {
+                              insert(mediaBlock(a))
+                              shelf("Layers")
+                            }}
+                          />
+                          <button
+                            disabled={busy}
+                            onClick={() =>
+                              run(async () => {
+                                const media = await request(
+                                  "/api/team/" + siteId + "/media-gallery",
+                                )
+                                const images = media.media.filter((m: { type: string }) =>
+                                  m.type.startsWith("image/"),
+                                )
+                                files((previous) => [...previous.filter((a) => !a.url), ...images])
+                                setBrowsed(true)
+                              })
+                            }
+                          >
+                            <ImageIcon />
+                            Site media
+                          </button>
+                        </div>
+                      )}
+                      {browsed && !assets.some((a) => a.url) && (
+                        <p className="fr-media-note">No images in the site library.</p>
+                      )}
+                      {assets.length > 0 && (
+                        <div className="fr-media">
+                          {assets
+                            .filter((a) =>
+                              a.name.toLowerCase().includes(query.trim().toLowerCase()),
+                            )
+                            .map((a) => {
+                              const src = a.url || "/api/studio/" + siteId + "/images/" + a.id
+                              return (
+                                <button
+                                  key={a.id}
+                                  title={a.name}
+                                  onClick={() => {
+                                    insert(node("Image", { src, alt: a.alt || a.name }))
+                                    shelf("Layers")
+                                  }}
+                                >
+                                  <img loading="lazy" src={src} alt="" />
+                                  <span>{a.name}</span>
+                                </button>
+                              )
+                            })}
+                        </div>
+                      )}
+                      <div className="ms-grid fr-asset-grid">{insertMenu}</div>
+                    </>
+                  ) : panel === "Widgets" ? (
+                    <>
+                      {add("widget", "New widget")}
+                      {all.filter((x) => x.kind === "widget").map(row)}
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        className="ms-row"
+                        disabled={busy}
+                        onClick={() => run(() => apply({ op: "import" }))}
+                      >
+                        Import new CMS entries
+                      </button>
+                      {add("article", "New article")}
+                      {all.filter((x) => x.kind === "article").map(row)}
+                      {add("collection", "New collection")}
+                      {all
+                        .filter((x) => x.kind === "collection")
+                        .map((c) => (
+                          <React.Fragment key={c.id}>
+                            {row(c)}
+                            {add("item", "Add record", c.id)}
+                            {all.filter((x) => x.data.collection === c.id).map(row)}
+                          </React.Fragment>
+                        ))}
+                      {add("product", "New product")}
+                      {all.filter((x) => x.kind === "product").map(row)}
+                    </>
+                  )}
+                </div>
+              </aside>
+            )}
+            <div className="ms-center">
+              {design ? (
+                <>
+                  <div className="ms-tools">
+                    <button
+                      title="Select"
+                      className={!pan ? "active" : ""}
+                      onClick={() => setPan(false)}
+                    >
+                      <MousePointer2 />
+                    </button>
+                    <button
+                      title="Pan · Space"
+                      className={pan ? "active" : ""}
+                      onClick={() => setPan(!pan)}
+                    >
+                      <Hand />
+                    </button>
+                    <button
+                      title="Focus mode"
+                      aria-pressed={solo}
+                      className={solo ? "active" : ""}
+                      onClick={() => {
+                        isolate(!solo)
+                        fit()
+                      }}
+                    >
+                      <Focus />
+                    </button>
+                    <button
+                      title="Switch canvas background"
+                      aria-pressed={dim}
+                      onClick={() => tone(!dim)}
+                    >
+                      {dim ? <Sun /> : <Moon />}
+                    </button>
+                    <BuilderSelect
+                      aria-label="Canvas zoom"
+                      value={zoom ? String(factor) : "fit"}
+                      onChange={(e) => {
+                        if (e.target.value === "fit") fit()
+                        else magnify(Number(e.target.value) / factor)
+                      }}
+                    >
+                      <option value="fit">Fit · {Math.round(factor * 100)}%</option>
+                      {[
+                        ...new Set([
+                          0.1,
+                          0.25,
+                          0.5,
+                          0.75,
+                          1,
+                          1.5,
+                          2,
+                          3,
+                          4,
+                          ...(zoom ? [factor] : []),
+                        ]),
+                      ]
+                        .sort((a, b) => a - b)
+                        .map((f) => (
+                          <option key={f} value={String(f)}>
+                            {Math.round(f * 100)}%
+                          </option>
+                        ))}
+                    </BuilderSelect>
+                  </div>
+                  <div
+                    className="ms-canvas"
+                    ref={canvas}
+                    style={{
+                      cursor: !motionTab && (pan || hand) ? "grab" : "default",
+                      background: dim ? "#e8e8ea" : undefined,
+                    }}
+                    onPointerDownCapture={(e) => {
+                      if (
+                        !motionTab &&
+                        (pan || hand || e.button === 1 || e.target === e.currentTarget)
+                      ) {
+                        e.stopPropagation()
+                        pointer(e, "pan")
+                      }
+                    }}
+                    onClick={(e) => {
+                      if (e.target === e.currentTarget) select("")
+                    }}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => drop(e, "")}
+                  >
+                    {motionTab ? (
+                      <MotionCanvas
+                        {...{ docs, siteId, open, area, selected, select, browsing }}
+                        page={d.kind === "site" ? docs.home : d}
+                        width={viewWidth}
+                        replay={replayMotion}
+                      />
+                    ) : (
+                      devices.map((k, i) => {
+                        const active = k === device
+                        if (solo && !active) return null
+                        const dims = [1200, 900, 390]
+                        dims[devices.indexOf(device)] = viewWidth
+                        const start = (idx: number) =>
+                          dims.slice(0, idx).reduce((a, b) => a + b * factor + 92, 0)
+                        const x =
+                          offset.x -
+                          (viewWidth * factor) / 2 +
+                          start(i) -
+                          start(devices.indexOf(device))
+                        const title = ["Desktop", "Tablet", "Phone"][i]
+                        return (
+                          <div
+                            key={k}
+                            className={"fr-board " + (active ? "fr-current" : "")}
+                            style={{
+                              width: dims[i] * factor,
+                              transform: "translate3d(" + x + "px," + offset.y + "px,0)",
+                            }}
+                            onClick={() => {
+                              if (!active) fit(k)
+                            }}
+                          >
+                            <div className="ms-ruler">
+                              <button
+                                title="Preview page"
+                                onClick={() => {
+                                  resize(k)
+                                  previewSite(docs)
+                                }}
+                              >
+                                <Play />
+                              </button>
+                              <button onClick={() => fit(k)}>{title}</button>
+                              <input
+                                aria-label={title + " viewport width"}
+                                type="number"
+                                min={[1200, 810, 280][i]}
+                                max={[3840, 1199, 809][i]}
+                                key={dims[i]}
+                                defaultValue={dims[i]}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") e.currentTarget.blur()
+                                }}
+                                onBlur={(e) => {
+                                  if (active) {
+                                    const val = Math.max(
+                                      Number(e.target.min),
+                                      Math.min(Number(e.target.max), Number(e.target.value)),
+                                    )
+                                    e.target.value = String(val)
+                                    size(val)
+                                  }
+                                }}
+                              />
+                              <button title="Insert" onClick={() => dialog("Insert")}>
+                                <Plus />
+                              </button>
+                            </div>
+                            <div
+                              ref={active ? paper : undefined}
+                              className={"ms-sheet" + (!active ? " fr-secondary" : "")}
+                              style={{
+                                width: dims[i],
+                                transform: "scale(" + factor + ")",
+                                transformOrigin: "top left",
+                              }}
+                            >
+                              <Sheet
+                                siteId={siteId}
+                                docs={docs}
+                                page={d.kind === "site" ? docs.home : d}
+                                design={active && d.kind !== "site"}
+                                preview={!active || d.kind === "site"}
+                                selected={active ? selected : ""}
+                                open={open}
+                                edit={edit}
+                                labelLink={(id, pageId, text) =>
+                                  patch(id, { p: { ["nav_" + pageId]: text } })
+                                }
+                                drag={drag}
+                                drop={drop}
+                                select={(id) => {
+                                  if (["header", "footer"].includes(id)) open(id)
+                                  else select(id)
+                                }}
+                              />
+                              {!layers.length && d.kind !== "site" && (
+                                <button className="ms-empty" onClick={() => dialog("Insert")}>
+                                  <Plus />
+                                  Add your first block
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        )
+                      })
+                    )}
+                  </div>
+                  {!motionTab && box && n && box.bottom > 0 && box.right > 0 && box.left < area && (
+                    <>
+                      <button
+                        className={
+                          "ms-move" + (box.width >= viewWidth * factor - 2 ? " fr-wide-move" : "")
+                        }
+                        title={"Move " + n.name}
+                        aria-label={"Move " + n.name}
+                        style={{
+                          left: Math.max(0, Math.min(box.left, area - 160)),
+                          top: Math.max(0, box.top - 22),
+                        }}
+                        onPointerDown={(e) => pointer(e, "move")}
+                      >
+                        <GripVertical />
+                        <span>{n.name}</span>
+                      </button>
+                      <button
+                        className="ms-resize"
+                        title="Resize"
+                        style={{ left: box.right - 5, top: box.bottom - 5 }}
+                        onPointerDown={(e) => pointer(e, "resize")}
+                      />
+                    </>
+                  )}
+                </>
+              ) : (
+                <WritingSurface
+                  {...{ d, selected, select, update, canMove }}
+                  focus={focusWriter}
+                  undo={travel}
+                  help={() => dialog("Keyboard shortcuts")}
+                >
+                  <article>
+                    <textarea
+                      rows={1}
+                      className="ms-title"
+                      aria-label="Title"
+                      onFocus={() => setPost(true)}
+                      placeholder="Προσθήκη τίτλου"
+                      onKeyDown={(e) => {
+                        if (e.key !== "Enter" || e.nativeEvent.isComposing) return
+                        e.preventDefault()
+                        let first = d.nodes[0]
+                        if (
+                          !first ||
+                          !["Heading", "Text"].includes(first.type) ||
+                          !canMove(first)
+                        ) {
+                          first = writingBlock("Text")
+                          update((x) => x.nodes.unshift(first))
+                        }
+                        select(first.id)
+                        focusWriter({ id: first.id })
+                      }}
+                      value={d.title}
+                      onChange={(e) => update((x) => (x.title = e.target.value))}
+                    />
+                    {ready && d.nodes.map(writeBlock)}
+                    <div
+                      className={
+                        "wp-append" +
+                        (d.nodes.at(-1)?.type === "Text" &&
+                        !d.nodes.at(-1)?.p.text &&
+                        !d.nodes.at(-1)?.bind.text
+                          ? " wp-has-empty"
+                          : "")
+                      }
+                    >
+                      <button onClick={() => appendParagraph()}>
+                        Πληκτρολόγησε / για εισαγωγή block
+                      </button>
+                      <button aria-label="Add block" onClick={() => appendParagraph(true)}>
+                        <Plus />
+                      </button>
+                    </div>
+                  </article>
+                </WritingSurface>
+              )}
+            </div>
+            <aside className="ms-right">
+              {!design ? (
+                <div className="ms-tabs">
+                  <button className={post ? "active" : ""} onClick={() => setPost(true)}>
+                    Άρθρο
+                  </button>
+                  <button className={!post ? "active" : ""} onClick={() => setPost(false)}>
+                    Block
+                  </button>
+                  <button aria-label="Close settings" onClick={() => setSettings(false)}>
+                    <X />
+                  </button>
+                </div>
+              ) : (
+                <div className="ms-tabs">
+                  <button
+                    className={!motionTab && contentTab ? "active" : ""}
+                    onClick={() => {
+                      showMotion(false)
+                      showContent(true)
+                      interact(false)
+                    }}
+                  >
+                    Content
+                  </button>
+                  <button
+                    className={!motionTab && !contentTab && !actions ? "active" : ""}
+                    onClick={() => {
+                      showMotion(false)
+                      showContent(false)
+                      interact(false)
+                    }}
+                  >
+                    Style
+                  </button>
+                  <button
+                    className={motionTab ? "active" : ""}
+                    onClick={() => {
+                      showContent(false)
+                      interact(false)
+                      browsing[1](false)
+                      showMotion(true)
+                    }}
+                  >
+                    Motion
+                  </button>
+                  <button
+                    className={"fr-sub " + (actions ? "active" : "")}
+                    title="Interactions"
+                    aria-label="Interactions"
+                    onClick={() => {
+                      showContent(false)
+                      showMotion(false)
+                      interact(!actions)
+                    }}
+                  >
+                    <Settings2 />
+                  </button>
+                </div>
+              )}
+              <div
+                className="ms-scroll"
+                onPointerDownCapture={(e) => {
+                  if ((e.target as Element).matches(".fx-slider input")) {
+                    sliderGesture.current = Symbol()
+                    ;(e.target as Element).setPointerCapture(e.pointerId)
+                  }
+                }}
+                onLostPointerCapture={() => {
+                  sliderGesture.current = undefined
+                }}
+                key={
+                  (motionTab ? "motion" : contentTab ? "content" : actions ? "action" : "style") +
+                  selected
+                }
+              >
+                {!design && !post ? (
+                  n ? (
+                    <ArticlePanel
+                      block={n}
+                      docs={docs}
+                      patch={patch}
+                      locked={!canMove(n)}
+                      design={() => switchEditor("Design")}
+                    />
+                  ) : (
+                    <section className="ms-section">Επίλεξε block</section>
+                  )
+                ) : motionTab && design ? (
+                  <MotionPanel
+                    launch={() => setTimeline(true)}
+                    {...{ docs, selected, select }}
+                    page={d}
+                    patch={(values) => n && patch(n.id, { p: values })}
+                    update={(target, values) =>
+                      change(
+                        (next) => Object.assign(next[target].data, values),
+                        target,
+                        sliderGesture.current,
+                      )
+                    }
+                    replay={() => replay((i) => i + 1)}
+                  />
+                ) : n && design ? (
+                  <Inspector
+                    {...editor}
+                    {...{ n, device, actions, contentTab, detach }}
+                    widget={() => void widget()}
+                    remove={() => remove()}
+                    duplicate={() => insert(copy([n])[0])}
+                    editable={!!find(d.nodes, n.id)}
+                    selectionCount={new Set([n.id, ...multi]).size}
+                    patch={(delta) => patch(n.id, delta)}
+                  />
+                ) : (
+                  <>
+                    {!design && (
+                      <section className="wp-document-status">
+                        <span
+                          className="ws-status"
+                          data-status={w.live[d.id] ? "Published" : "Draft"}
+                        >
+                          {w.live[d.id] ? "Δημοσιευμένο" : "Προσχέδιο"}
+                        </span>
+                        <small>
+                          {stats?.words} λέξεις · {stats?.minutes}{" "}
+                          {stats?.minutes === 1 ? "λεπτό" : "λεπτά"} ανάγνωσης
+                        </small>
+                        <code>{pathOf(d, docs)}</code>
+                      </section>
+                    )}
+                    <Settings {...editor} owner={owner} writer={!design} />
+                    {owner && d.kind !== "site" && (
+                      <div className="ins-actions ins-document">
+                        <button
+                          className="ins-delete"
+                          onClick={() => deleteDocument(d, () => open("home"))}
+                        >
+                          <Trash2 />
+                          Delete {d.kind}
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            </aside>
+          </main>
+          {!design && (
+            <>
+              <footer className="wp-crumb">
+                Άρθρο <ChevronRight />
+                {n?.type === "Text" ? "Paragraph" : n?.name || d.title}
+              </footer>
+              <footer className="wp-demo">
+                <b>{local ? "Δοκιμή" : "Προβολή"}</b>
+                <button aria-pressed={!fields.length} onClick={() => toggleFields([])}>
+                  Μέσα στο σχέδιο
+                </button>
+                <button
+                  aria-pressed={!!fields.length}
+                  onClick={() => toggleFields(d.nodes.filter((b) => !canMove(b)).map((b) => b.id))}
+                >
+                  Με πεδία
+                </button>
+                {local && <button onClick={() => appendParagraph(true)}>Δοκιμή /</button>}
+                <button onClick={local ? resetExample : historyDialog}>
+                  {local ? "Επαναφορά" : "Ιστορικό"}
+                </button>
+                <span>
+                  {local ? (
+                    "Οι αλλαγές αποθηκεύονται τοπικά."
+                  ) : (
+                    <a href={studioPath(siteId, "cms")}>{title} · CMS ↗</a>
+                  )}
+                </span>
+              </footer>
+            </>
+          )}
+        </>
+      )}
+      {modal && (
+        <StudioDialog
+          name={modal}
+          title={title}
+          busy={busy}
+          dark={!hub && design}
+          close={() => dialog("")}
+        >
+          {modal === "Team" || modal === "Local draft" ? (
+            <div className={local ? "fr-notice" : ""}>
+              {local ? (
+                <>
+                  <p>
+                    Οι αλλαγές της δοκιμής αποθηκεύονται σε αυτόν τον browser. Για δημοσίευση ή
+                    συνεργασία, δημιούργησε project με το πρότυπο Studio.
+                  </p>
+                  <a href="/dashboard?new=1">Δημιουργία project ↗</a>
+                </>
+              ) : (
+                <TeamAccess siteId={siteId} onChange={setMembers} />
+              )}
+            </div>
+          ) : modal === "Insert" ? (
+            <InsertLibrary items={blocks} add={insertEntry} drag={design ? drag : undefined}>
+                {design && !local && (
+                  <button
+                    disabled={busy}
+                    onClick={async () => {
+                      const prompt = await ask("Describe a section to generate")
+                      if (prompt?.trim())
+                        void run(async () => {
+                          const result = await request("/api/generate/component", { prompt })
+                          if (!result?.tree) throw Error("No section returned")
+                          insert(result.tree)
+                        })
+                    }}
+                  >
+                    Generate section
+                  </button>
+                )}
+            </InsertLibrary>
+          ) : modal === "Keyboard shortcuts" ? (
+            <WritingShortcuts />
+          ) : modal === "History" ? (
+            <VersionPanel
+              items={history}
+              {...{ owner, busy, issue }}
+              checkpoint={(label) =>
+                run(async () => {
+                  await save(label)
+                  versions(await request(url + "?get=history"))
+                })
+              }
+              restore={(op, version) => run(() => apply({ op, version }))}
+            />
+          ) : modal === "Publish" ? (
+            <PublishPanel
+              {...{
+                w,
+                docs,
+                live,
+                result,
+                ids,
+                pick,
+                required,
+                releaseIds,
+                publishTarget,
+                website,
+                busy,
+                issue,
+                preview: previewSite,
+              }}
+              update={(id, key, value) =>
+                change((next) => {
+                  if (value) next[id].data[key] = value
+                  else delete next[id].data[key]
+                }, id)
+              }
+              unpublish={() =>
+                run(async () => {
+                  if (await apply({ op: "unpublishArticle", id: publishTarget })) {
+                    dialog("")
+                    toast.success("Article unpublished")
+                  }
+                })
+              }
+              publish={() =>
+                run(async () => {
+                  if (await apply({ op: "publish", ids })) {
+                    dialog("")
+                    toast.success("Changes published")
+                  }
+                })
+              }
+            />
+          ) : null}
+        </StudioDialog>
+      )}
+    </div>
+  )
+}

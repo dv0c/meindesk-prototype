@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 540" role="img" aria-label="Fishing boats in a Cycladic harbour">
+<path fill="#badde3" d="M0 0h640v540H0z"/>
+<circle cx="162" cy="123" r="73" fill="#fff3cd"/>
+<path fill="#7293a3" d="M0 277L122 192l80 37 168-139 167 72 103-45v279H0"/>
+<path fill="#186683" d="M0 285h640v255H0z"/>
+<path fill="#1e8999" d="M0 299l329 6-188 26 329 21-184 23 354 2v163H0"/>
+<path fill="#f3d09f" d="M274 286l87-87 111-15 168-88v265z"/>
+<g fill="#fff7de"><path d="M335 142h103v144H335zM447 201h118v94H447zM532 95h108v227H532zM275 230h91v55h-91z"/></g>
+<path fill="#c7bbb1" d="M435 142l28 22v124l-28-3zM531 95l-24 23v83h24zM331 192l-32 19v19h32z"/>
+<path fill="#325277" d="M360 229h31v55h-31zm39-58h17v24h-17zm165-50h28v29h-28zm-99 115h17v26h-17z"/>
+<path fill="#cf4b2c" d="M556 233a26 26 0 0152 0v75l-52-5z"/>
+<path fill="#153d55" d="M52 377l220 16-33 32-148-6zM350 453l237-19-40 44-163 8z"/>
+<path fill="#f9aa58" d="M59 383l205 16-12 10-176-9zM358 462l219-18-15 14-191 13z"/>
+<path fill="#fff5d5" d="M111 375l32-32 69 5 17 36zM407 442l46-39h64l26 29z"/>
+<path fill="none" stroke="#293b4c" stroke-width="5" d="M155 370V185m338 244V332"/>
+<path fill="#f4d0aa" d="M150 196l-59 132 59 5z"/>
+<path stroke="#bce1d5" stroke-width="4" d="M25 466h170m-128 24h220m-157-43h83m231 61h85M17 329h48m185 23h89"/>
+</svg>

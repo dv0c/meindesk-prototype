@@ -1,97 +1,116 @@
 "use client"
+import {Ui} from "@/builder/Preferences"
 
-import { useState, useEffect } from "react"
+
+import { useState } from "react"
 import { useRouter } from "next/navigation"
-import axios from "axios"
+import { Check, Copy } from "lucide-react"
 import { toast } from "sonner"
-
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import type { Site } from "@prisma/client"
-import { cn } from "@/lib/utils"
 
-interface GeneralSettingsProps {
-    site: Site
-}
-
-export function GeneralSettings({ site }: GeneralSettingsProps) {
-    const router = useRouter()
-    const [name, setName] = useState(site.title)
-    const [isNameLoading, setNameLoading] = useState(false)
-    const [nameError, setNameError] = useState("")
-
-    const handleNameSubmit = async () => {
-        setNameError("")
-        setNameLoading(true)
-
-        try {
-            await axios.put(`/api/team/${site.id}`, {
-                title: name,
-                description: site.description,
-                link: site.url,
-                siteId: site.id,
+export function GeneralSettings({
+  site,
+  owner,
+}: {
+  owner: boolean
+  site: Pick<Site, "id" | "title" | "description">
+}) {
+  const router = useRouter()
+  const [name, rename] = useState(site.title)
+  const [description, describe] = useState(site.description || "")
+  const [saved, remember] = useState({ name: site.title, description: site.description || "" })
+  const [message, notify] = useState("")
+  const [busy, wait] = useState(false)
+  const [copied, mark] = useState(false)
+  return (
+    <>
+      <form
+        className="ws-settings-card"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          if (!owner || busy || !name.trim()) return
+          notify("")
+          wait(true)
+          try {
+            const result = await fetch("/api/team/" + site.id, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ title: name.trim(), description }),
             })
-            toast.success("Project name updated")
+            if (!result.ok) throw Error()
+            remember({ name: name.trim(), description })
+            rename(name.trim())
+            toast.success("Website settings saved")
             router.refresh()
-        } catch (err: any) {
-            const message = err.response?.data?.message || err.message || "Failed to update project name"
-            setNameError(message)
-            toast.error(message)
-        } finally {
-            setNameLoading(false)
-        }
-    }
-
-    const SettingCard = ({ title, description, children, footer, className }: any) => (
-        <div className={cn("rounded-lg border border-border bg-background overflow-hidden", className)}>
-            <div className="p-6">
-                <h3 className="text-lg font-medium leading-none tracking-tight mb-2">{title}</h3>
-                <p className="text-sm text-muted-foreground mb-6 max-w-2xl">
-                    {description}
-                </p>
-                {children}
-            </div>
-            {footer && (
-                <div className="flex items-center justify-between p-4 px-6 bg-muted/20 border-t border-border">
-                    {footer}
-                </div>
-            )}
+          } catch {
+            notify("Could not save your settings. Try again.")
+          } finally {
+            wait(false)
+          }
+        }}
+      >
+        <div className="ws-person">
+          <span>{saved.name.slice(0,1).toUpperCase()}</span>
+          <div><h3><Ui text="Website details" /></h3><small><Ui text={owner ? "Owner" : "Member"}/> · {saved.name}</small></div>
         </div>
-    )
-
-    return (
-        <div className="flex flex-col gap-6">
-            <SettingCard
-                title="Project Name"
-                description="This is the name of your project on Vercel. It will be visible on your dashboard."
-                footer={
-                    <Button onClick={handleNameSubmit} disabled={isNameLoading || name === site.title} size="sm">
-                        {isNameLoading ? "Saving..." : "Save"}
-                    </Button>
-                }
-            >
-                <div className="max-w-md">
-                    <Input
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        className="max-w-md"
-                    />
-                    {nameError && <p className="text-sm text-destructive mt-2">{nameError}</p>}
-                </div>
-            </SettingCard>
-            <div className="rounded-lg border border-red-200 bg-red-50 dark:bg-red-950/10 dark:border-red-900 overflow-hidden">
-                <div className="p-6">
-                    <h3 className="text-lg font-medium leading-none tracking-tight mb-2 text-red-600 dark:text-red-400">Project ID</h3>
-                    <p className="text-sm text-muted-foreground mb-6 max-w-2xl">
-                        Used when interacting with the API.
-                    </p>
-                    <div className="flex items-center gap-2">
-                        <code className="relative rounded bg-muted px-[0.3rem] py-[0.2rem] font-mono text-sm font-semibold">
-                            {site.id}
-                        </code>
-                    </div>
-                </div>
-            </div>
+        <label>
+          <Ui text="Project name" />
+          <input
+            required
+            disabled={!owner || busy}
+            value={name}
+            onChange={(e) => rename(e.target.value)}
+            maxLength={70}
+          />
+        </label>
+        <label>
+          <Ui text="Description" />
+          <textarea
+            disabled={!owner || busy}
+            value={description}
+            onChange={(e) => describe(e.target.value)}
+            maxLength={500}
+            rows={3}
+          />
+        </label>
+        {message && <p role="alert">{message}</p>}
+        {owner ? (
+          <Button
+            className="ws-save"
+            disabled={
+              !name.trim() || busy || (name === saved.name && description === saved.description)
+            }
+          >
+            <Ui text={busy ? "Saving…" : "Save changes"}/>
+          </Button>
+        ) : (
+          <p><Ui text="The website owner can edit this information." /></p>
+        )}
+      </form>
+      <div className="ws-settings-card">
+        <h3><Ui text="Project ID" /></h3>
+        <div className="ws-id">
+          <code>{site.id}</code>
+          <Button
+            size="sm"
+            variant="outline"
+            aria-label="Copy project ID"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(site.id)
+                toast.success("Project ID copied")
+                mark(true)
+                setTimeout(() => mark(false), 1800)
+              } catch {
+                toast.error("Select and copy the project ID.")
+              }
+            }}
+          >
+            {copied ? <Check /> : <Copy />}
+          </Button>
         </div>
-    )
+      </div>
+    </>
+  )
 }

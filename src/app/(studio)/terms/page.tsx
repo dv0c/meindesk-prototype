@@ -7,7 +7,7 @@ export const revalidate = false
 export const metadata: Metadata = {
   title: "Όροι — MEINDESK Studio",
   description:
-    "Όροι χρήσης και συνεργασίας. Το MEINDESK Studio είναι brand· έργα και παραστατικά μέσω DataBase.",
+    "Όροι περιήγησης, δοκιμής του Prototype και εκδήλωσης ενδιαφέροντος για μελλοντική συνεργασία.",
 }
 
 export default function TermsPage() {

@@ -1,7 +1,7 @@
 
 import { NextResponse } from "next/server"
 import { model } from "@/lib/ai"
-import { nanoid } from "nanoid"
+import {node,type Block,type Dict,type Type} from "@/builder/model"
 import { requireAuth, createErrorResponse } from "@/lib/security/route-auth"
 import { rateLimit, getClientIdentifier } from "@/lib/security/rate-limit"
 
@@ -126,12 +126,17 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: "Failed to generate valid JSON" }, { status: 500 })
         }
 
-        // We will return the raw component tree so the client can use actions.addNodeTree
-        // This is often easier than managing IDs on the server for insertion.
-
-        return NextResponse.json({
-            tree: componentTree
-        })
+        function convert(item: AIComponent): Block {
+            const props: Dict = {}, styles: Dict = {}
+            for(const [key,value] of Object.entries(item.props||{})){
+                if (["text","src","href","alt"].includes(key)) props[key]=String(value)
+                else if(key==="tag") props.level=String(value).replace("h","")
+                else styles[key]=Array.isArray(value)?value.join(" "):typeof value==="number"&&["gap","fontSize","height","width","padding","borderRadius"].includes(key)?value+"px":String(value)
+            }
+            const type:Type = ["Text","Button","Heading","Image"].includes(item.type)?item.type as Type:"Stack"
+            return node(type,props,styles,(item.children||[]).map(convert))
+        }
+        return NextResponse.json({ tree: convert(componentTree) })
 
     } catch (error) {
         return createErrorResponse(error);

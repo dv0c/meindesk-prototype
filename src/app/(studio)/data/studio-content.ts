@@ -1,12 +1,10 @@
 import {
-  STUDIO_LEGAL_ENTITY,
   STUDIO_LEGAL_PAGES,
-  type StudioLegalEntity,
   type StudioLegalPages,
 } from "./studio-legal"
 
 export type StudioLang = "el" | "en"
-export type { StudioLegalEntity, StudioLegalPages }
+export type { StudioLegalPages }
 
 export type DemoCategory =
   | "all"
@@ -25,7 +23,6 @@ export interface StudioContact {
   brand: string
   subBrand: string
   email: string
-  phoneLandline: string
   phoneMobile: string
   addressLine: string
   city: string
@@ -287,7 +284,6 @@ export interface StudioCopy {
     bannerCta: string
     dismissLabel: string
   }
-  legalEntity: StudioLegalEntity
   legalPages: StudioLegalPages
   wizard: {
     exitLabel: string
@@ -484,14 +480,13 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
       brand: "MEINDESK",
       subBrand: "Studio",
       email: "hello@meindesk.gr",
-      phoneLandline: "+30 2622 027902",
       phoneMobile: "+30 698 687 1900",
-      addressLine: "25ης Μαρτίου 24",
+      addressLine: "Ηλεία",
       city: "Αμαλιάδα",
       postalCode: "272 00",
-      mapsUrl: "https://maps.google.com/?cid=13815235962565598799",
+      mapsUrl: "https://maps.google.com/?q=Amaliada+Greece",
       mapsEmbedUrl:
-        "https://www.google.com/maps?q=25ης+Μαρτίου+24,+Αμαλιάδα+27200&output=embed",
+        "https://www.google.com/maps?q=Αμαλιάδα+27200&output=embed",
       responseTime: "Απάντηση εντός 1 εργάσιμης ημέρας",
       workingHours: "Δευ – Παρ · 09:30 – 18:30 EET",
       locationLabel: "Αμαλιάδα, Ηλεία — Συνεργασίες σε όλη την Ελλάδα",
@@ -502,20 +497,20 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
       work: "Έργα",
       process: "Διαδικασία",
       pricing: "Πακέτα",
-      cta: "Ξεκινήστε τώρα",
+      cta: "Ας μιλήσουμε",
     },
     hero: {
       eyebrow: "MEINDESK STUDIO — ΣΧΕΔΙΑΣΜΟΣ & ΑΝΑΠΤΥΞΗ",
-      badge: "5+ live έργα πελατών",
-      titleStart: "Τίποτα σαν ένα στούντιο ",
-      titleMid: " να σχεδιάζει προϊόντα ",
-      titleEnd: "φτιαγμένα για να πουλάνε",
+      badge: "Επιλεγμένα έργα",
+      titleStart: "Σχεδιάζουμε ιστοσελίδες ",
+      titleMid: " και e‑shops ",
+      titleEnd: "για την επιχείρησή σας",
       description:
-        "Ανεξάρτητο στούντιο στην Αμαλιάδα. Επαγγελματικές ιστοσελίδες, e-shops και web εφαρμογές με μετρήσιμο αποτέλεσμα — από το πρώτο brief μέχρι το launch.",
-      primaryCta: "Ξεκινήστε Έργο",
+        "Δείτε επιλεγμένα έργα, δοκιμάστε έτοιμα παραδείγματα και πείτε μας τι χρειάζεται η επιχείρησή σας.",
+      primaryCta: "Συζητήστε την ιδέα σας",
       secondaryCta: "Δείτε έτοιμα sites",
       counters: [
-        { value: "5+", label: "Live έργα πελατών" },
+        { value: "4", label: "Live έργα πελατών" },
         { value: "12", label: "Έτοιμα demos ανά κλάδο" },
         { value: "24h", label: "Χρόνος πρώτης απάντησης" },
       ],
@@ -547,7 +542,7 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
       eyebrow: "01 / Υπηρεσίες",
       heading: "Τι σχεδιάζουμε και αναπτύσσουμε",
       intro:
-        "Από landing page και εταιρικό site μέχρι e-shop, PDA παραγγελιοληψία για εστίαση και ψηφιακή προώθηση — με καθαρό κώδικα και σταθερή τιμή.",
+        "Από landing page και εταιρικό site μέχρι e-shop, PDA παραγγελιοληψία για εστίαση και ψηφιακή προώθηση — με καθαρό κώδικα και ενδεικτική τιμή.",
       deliverablesLabel: "Βασικά παραδοτέα",
       timelineLabel: "Ενδεικτικός χρόνος",
       investmentLabel: "Ενδεικτικό κόστος",
@@ -652,7 +647,7 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
       eyebrow: "02 / Έτοιμα Sites",
       heading: "Δείγματα ανά κλάδο — έτοιμα να προσαρμοστούν",
       intro:
-        "Δώδεκα ζωντανά demos στο demo.meindesk.gr. Διαλέξτε κλάδο, δείτε live και ξεκινήστε παραγγελία με ένα κλικ.",
+        "Εξερευνήστε τα demos ανά κλάδο και πείτε μας ποιο ταιριάζει στην ιδέα σας.",
       filters: [
         { id: "all", label: "Όλα" },
         { id: "hospitality", label: "Κατάλυμα" },
@@ -709,7 +704,7 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
           url: "https://greece-tours.efindly.gr",
           domain: "greece-tours.efindly.gr",
           initials: "GT",
-          favicon: "https://www.google.com/s2/favicons?domain=greece-tours.efindly.gr&sz=64",
+          favicon: "https://greece-tours.efindly.gr/favicon.ico",
           summary:
             "Πλατφόρμα μεταφορών και περιηγήσεων με online κρατήσεις, πακέτα και διαδρομές από/προς Αθήνα.",
           deliverable: "Custom Next.js tour platform · κρατήσεις · SEO",
@@ -759,20 +754,6 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
           image: "/studio/work/lifesquare.jpg",
           imageFull: "/studio/work/lifesquare-full.jpg",
         },
-        {
-          id: "data-base",
-          name: "DataBase Αμαλιάδα",
-          sector: "IT Services & Web",
-          url: "https://data-base.gr",
-          domain: "data-base.gr",
-          initials: "DB",
-          favicon: "https://www.google.com/s2/favicons?domain=data-base.gr&sz=64",
-          summary:
-            "Εταιρική ιστοσελίδα για επισκευές Η/Υ, κινητών και κατασκευή ιστοσελίδων στην Αμαλιάδα.",
-          deliverable: "Local business site · υπηρεσίες · επικοινωνία",
-          image: "/studio/work/data-base.jpg",
-          imageFull: "/studio/work/data-base-full.jpg",
-        },
       ],
     },
     testimonialsSection: {
@@ -817,15 +798,6 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
           project: "lifesquare.gr",
           draft: true,
         },
-        {
-          id: "t-db",
-          quote:
-            "Τοπική επιχείρηση, καθαρή παρουσία online. Οι πελάτες στην Αμαλιάδα βρίσκουν εύκολα υπηρεσίες και επικοινωνούν άμεσα.",
-          name: "DataBase Αμαλιάδα",
-          role: "IT & Web Services",
-          project: "data-base.gr",
-          draft: true,
-        },
       ],
     },
     processSection: {
@@ -840,7 +812,7 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
           phase: "Ανάλυση & Προσφορά",
           duration: "Ημέρες 1 – 3",
           description:
-            "Ορίζουμε στόχους, κοινό και δομή. Λαμβάνετε γραπτή πρόταση με παραδοτέα, χρονοδιάγραμμα και σταθερή τιμή.",
+            "Ορίζουμε στόχους, κοινό και δομή. Λαμβάνετε γραπτή πρόταση με παραδοτέα, χρονοδιάγραμμα και ενδεικτική τιμή.",
           artifact: "Προδιαγραφές, sitemap & προσφορά",
         },
         {
@@ -871,14 +843,14 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
     },
     packagesSection: {
       eyebrow: "06 / Πακέτα",
-      heading: "Τιμές που χτυπούν στο μάτι",
+      heading: "Ενδεικτικό κόστος ανά έργο",
       intro:
-        "Τρία ξεκάθαρα πακέτα από €150 έως €900 (χωρίς ΦΠΑ). Καθαρή τιμολόγηση, πλήρης ιδιοκτησία κώδικα και 30 ημέρες υποστήριξη.",
-      recommendedTag: "Πιο Δημοφιλές",
+        "Συγκρίνετε τρία ενδεικτικά σενάρια για το site σας. Δείτε τι περιλαμβάνει το καθένα και συζητήστε μαζί μας τι ταιριάζει στο δικό σας έργο.",
+      recommendedTag: "Πρόταση",
       timelineLabel: "Χρόνος παράδοσης",
-      ctaLabel: "Επιλογή πακέτου",
+      ctaLabel: "Με ενδιαφέρει",
       customNote:
-        "Ψηφιακή προώθηση από €150 έως €1.000, ή μεγαλύτερο custom έργο; Ξεκινήστε brief στο /start. Παραστατικά μέσω DataBase (ΛΥΚΟΥΣΗΣ ΓΕΩΡΓΙΟΣ).",
+        "Χρειάζεστε κάτι διαφορετικό; Περιγράψτε μας την ιδέα σας για μια πρώτη συζήτηση χωρίς δέσμευση.",
       vatExLabel: "Χωρίς ΦΠΑ",
       vatIncLabel: "Με ΦΠΑ",
       vatNoteEx: "Οι τιμές δεν περιλαμβάνουν ΦΠΑ 24%.",
@@ -891,7 +863,7 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
           label: "Για γρήγορη online παρουσία",
           price: "€150",
           amountExVat: 150,
-          billingNote: "Σταθερή τιμή · 50% έναρξη / 50% παράδοση",
+          billingNote: "Ενδεικτικό κόστος · Χωρίς δέσμευση",
           description:
             "Μία δυνατή σελίδα με καθαρό μήνυμα, φόρμα επικοινωνίας και mobile-first εμφάνιση.",
           features: [
@@ -910,7 +882,7 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
           label: "Για επαγγελματίες & επιχειρήσεις",
           price: "€450",
           amountExVat: 450,
-          billingNote: "Σταθερή τιμή · 50% έναρξη / 50% παράδοση",
+          billingNote: "Ενδεικτικό κόστος · Χωρίς δέσμευση",
           description:
             "Εταιρικό site έως ~5 σελίδες που χτίζει εμπιστοσύνη και φέρνει αιτήματα.",
           features: [
@@ -930,7 +902,7 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
           label: "Για πολυσέλιδα ή μικρό e-shop",
           price: "€900",
           amountExVat: 900,
-          billingNote: "Σταθερή τιμή · Πληρωμή ανά ορόσημο",
+          billingNote: "Ενδεικτικό κόστος · Χωρίς δέσμευση",
           description:
             "Μεγαλύτερο site ή entry e-shop με κατάλογο και καθαρό checkout.",
           features: [
@@ -983,7 +955,7 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
         {
           question: "Οι τιμές περιλαμβάνουν ΦΠΑ;",
           answer:
-            "Όχι. Οι τιμές στον ιστότοπο είναι χωρίς ΦΠΑ 24%. Στο παραστατικό προστίθεται ο ισχύων ΦΠΑ. Μπορείτε να δείτε και τις τιμές με ΦΠΑ από τον διακόπτη στα πακέτα.",
+            "Τα ποσά είναι ενδεικτικά. Ο διακόπτης δείχνει πώς αλλάζει ο υπολογισμός με ΦΠΑ 24%. Η επιλογή πακέτου δεν δημιουργεί χρέωση.",
         },
         {
           question: "Τι περιλαμβάνουν τα τρία πακέτα;",
@@ -996,14 +968,14 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
             "Landing συνήθως σε 3–7 ημέρες, Business σε 1–3 εβδομάδες, Commerce/Full σε 2–5 εβδομάδες — ανάλογα με το πόσο γρήγορα δίνετε υλικό (κείμενα, φωτογραφίες, logo).",
         },
         {
-          question: "Τι βλέπω πριν πληρώσω;",
+          question: "Πώς συζητάμε την ιδέα μου;",
           answer:
-            "Ξεκινάτε με σύντομο brief ή φόρμα επικοινωνίας. Παίρνετε γραπτή πρόταση με scope, χρόνο και σταθερή τιμή πριν την έναρξη — χωρίς κρυφές χρεώσεις στο συμφωνημένο εύρος.",
+            "Στείλτε μια σύντομη περιγραφή του έργου σας. Θα επικοινωνήσουμε μαζί σας για να συζητήσουμε τις ανάγκες σας, τον χρόνο και το ενδεικτικό κόστος.",
         },
         {
-          question: "Σε ποιον ανήκει ο κώδικας και ποιος τιμολογεί;",
+          question: "Η αποστολή αιτήματος με δεσμεύει;",
           answer:
-            "Ο κώδικας και το domain είναι δικά σας μετά την εξόφληση. Το MEINDESK Studio είναι brand παρουσίασης· παραστατικά εκδίδει προς το παρόν η DataBase (ΛΥΚΟΥΣΗΣ ΓΕΩΡΓΙΟΣ, ΑΦΜ 150274194).",
+            "Όχι. Η φόρμα ανοίγει μια συζήτηση χωρίς παραγγελία ή πληρωμή. Μια μελλοντική συνεργασία απαιτεί ξεχωριστή συμφωνία αφού ολοκληρωθεί η έναρξη δραστηριότητας.",
         },
       ],
     },
@@ -1012,8 +984,8 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
       heading: "Πείτε μας τι θέλετε να φτιάξουμε",
       intro:
         "Ξεκινήστε ένα σύντομο brief ή καλέστε απευθείας. Απαντάμε προσωπικά εντός μίας εργάσιμης ημέρας.",
-      startCta: "Ξεκινήστε Έργο",
-      ctaBandTitle: "Ξεκινήστε Έργο",
+      startCta: "Συζητήστε το έργο σας",
+      ctaBandTitle: "Συζητήστε το έργο σας",
       callLabel: "Κλήση",
       emailLabel: "Email",
       mapsLabel: "Οδηγίες",
@@ -1028,7 +1000,7 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
     contactPage: {
       eyebrow: "Επικοινωνία",
       heading: "Πες μας τι χρειάζεσαι",
-      intro: "Όνομα, τηλέφωνο, email — και ένα σύντομο μήνυμα. Απαντάμε εντός μίας εργάσιμης ημέρας.",
+      intro: "Πείτε μας τι έχετε στο μυαλό σας. Η επικοινωνία είναι χωρίς δέσμευση και δεν αποτελεί παραγγελία.",
       nameLabel: "Όνομα *",
       phoneLabel: "Τηλέφωνο *",
       emailLabel: "Email *",
@@ -1055,10 +1027,9 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
     festive: {
       bannerMessage:
         "Καλά Χριστούγεννα από το MEINDESK Studio — δέντρα αναμμένα, το στούντιο ανοιχτό. Ξεκινήστε το site σας αυτές τις γιορτές.",
-      bannerCta: "Δώρο: ξεκινήστε έργο",
+      bannerCta: "Συζητήστε την ιδέα σας",
       dismissLabel: "Κλείσιμο",
     },
-    legalEntity: STUDIO_LEGAL_ENTITY,
     legalPages: STUDIO_LEGAL_PAGES.el,
     wizard: {
       exitLabel: "Έξοδος",
@@ -1066,7 +1037,7 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
       nextLabel: "Επόμενο",
       backLabel: "Πίσω",
       skipLabel: "Παράλειψη",
-      submitLabel: "Αποστολή",
+      submitLabel: "Αποστολή ενδιαφέροντος",
       submittingLabel: "Αποστολή...",
       successTitle: "Το αίτημά σας καταχωρήθηκε",
       successBody:
@@ -1255,14 +1226,13 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
       brand: "MEINDESK",
       subBrand: "Studio",
       email: "hello@meindesk.gr",
-      phoneLandline: "+30 2622 027902",
       phoneMobile: "+30 698 687 1900",
-      addressLine: "25is Martiou 24",
+      addressLine: "Elis",
       city: "Amaliada",
       postalCode: "272 00",
-      mapsUrl: "https://maps.google.com/?cid=13815235962565598799",
+      mapsUrl: "https://maps.google.com/?q=Amaliada+Greece",
       mapsEmbedUrl:
-        "https://www.google.com/maps?q=25ης+Μαρτίου+24,+Αμαλιάδα+27200&output=embed",
+        "https://www.google.com/maps?q=Αμαλιάδα+27200&output=embed",
       responseTime: "Replies within one business day",
       workingHours: "Mon – Fri · 09:30 – 18:30 EET",
       locationLabel: "Amaliada, Greece — Working nationwide",
@@ -1273,20 +1243,20 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
       work: "Work",
       process: "Process",
       pricing: "Packages",
-      cta: "Start now",
+      cta: "Get in touch",
     },
     hero: {
       eyebrow: "MEINDESK STUDIO — DESIGN & ENGINEERING",
-      badge: "5+ live client projects",
-      titleStart: "Nothing like a studio ",
-      titleMid: " that shapes products ",
-      titleEnd: "built to sell",
+      badge: "Selected projects",
+      titleStart: "We design websites ",
+      titleMid: " and online stores ",
+      titleEnd: "for your business",
       description:
-        "Independent studio in Amaliada. Commercial websites, storefronts, and web apps with measurable results — from first brief to launch.",
-      primaryCta: "Start a Project",
+        "Explore selected work, try the demos and tell us what your business needs.",
+      primaryCta: "Discuss your project",
       secondaryCta: "Browse ready sites",
       counters: [
-        { value: "5+", label: "Live client projects" },
+        { value: "4", label: "Live client projects" },
         { value: "12", label: "Industry demos" },
         { value: "24h", label: "First response time" },
       ],
@@ -1423,7 +1393,7 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
       eyebrow: "02 / Ready Sites",
       heading: "Industry demos — ready to customize",
       intro:
-        "Twelve live demos on demo.meindesk.gr. Pick a vertical, preview live, and start an order in one click.",
+        "Explore the demos by industry and tell us which one fits your idea.",
       filters: [
         { id: "all", label: "All" },
         { id: "hospitality", label: "Hospitality" },
@@ -1521,7 +1491,7 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
           url: "https://greece-tours.efindly.gr",
           domain: "greece-tours.efindly.gr",
           initials: "GT",
-          favicon: "https://www.google.com/s2/favicons?domain=greece-tours.efindly.gr&sz=64",
+          favicon: "https://greece-tours.efindly.gr/favicon.ico",
           summary:
             "Tour and transfer platform with online bookings, packages, and Athens routes.",
           deliverable: "Custom Next.js tour platform · bookings · SEO",
@@ -1571,20 +1541,6 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
           image: "/studio/work/lifesquare.jpg",
           imageFull: "/studio/work/lifesquare-full.jpg",
         },
-        {
-          id: "data-base",
-          name: "DataBase Amaliada",
-          sector: "IT Services & Web",
-          url: "https://data-base.gr",
-          domain: "data-base.gr",
-          initials: "DB",
-          favicon: "https://www.google.com/s2/favicons?domain=data-base.gr&sz=64",
-          summary:
-            "Local business site for PC/phone repair and web services in Amaliada.",
-          deliverable: "Local business site · services · contact",
-          image: "/studio/work/data-base.jpg",
-          imageFull: "/studio/work/data-base-full.jpg",
-        },
       ],
     },
     testimonialsSection: {
@@ -1628,15 +1584,6 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
           project: "lifesquare.gr",
           draft: true,
         },
-        {
-          id: "t-db",
-          quote:
-            "Local business, clear online presence. Customers in Amaliada find services and reach us easily.",
-          name: "DataBase Amaliada",
-          role: "IT & Web Services",
-          project: "data-base.gr",
-          draft: true,
-        },
       ],
     },
     processSection: {
@@ -1650,8 +1597,8 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
           phase: "Discovery & Quote",
           duration: "Days 1 – 3",
           description:
-            "We align on goals, audience, and structure. You receive a written proposal with deliverables, dates, and fixed pricing.",
-          artifact: "Scope, sitemap & fixed quote",
+            "We align on goals, audience, and structure. You receive a written proposal with deliverables, dates, and estimated costs.",
+          artifact: "Scope, sitemap & cost estimate",
         },
         {
           number: "02",
@@ -1681,14 +1628,14 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
     },
     packagesSection: {
       eyebrow: "06 / Packages",
-      heading: "Prices that are easy to start",
+      heading: "Plan your website budget",
       intro:
-        "Three clear packages from €150 to €900 (ex-VAT). Transparent pricing, full code ownership, and 30-day support.",
-      recommendedTag: "Most Requested",
+        "Compare three example website packages and tell us which features matter to you.",
+      recommendedTag: "Suggested",
       timelineLabel: "Delivery",
-      ctaLabel: "Select this package",
+      ctaLabel: "Discuss this package",
       customNote:
-        "Digital ads from €150 to €1,000, or larger custom work? Start a brief at /start. Invoices via DataBase (LYKOUSIS GEORGIOS).",
+        "Have something different in mind? Send us your idea for an initial conversation with no commitment.",
       vatExLabel: "Ex-VAT",
       vatIncLabel: "Inc. VAT",
       vatNoteEx: "Prices do not include 24% VAT.",
@@ -1701,7 +1648,7 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
           label: "For a fast online presence",
           price: "€150",
           amountExVat: 150,
-          billingNote: "Fixed · 50% start / 50% launch",
+          billingNote: "Estimated cost · No commitment",
           description:
             "One strong page with a clear message, contact form, and mobile-first layout.",
           features: [
@@ -1720,7 +1667,7 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
           label: "For professionals & businesses",
           price: "€450",
           amountExVat: 450,
-          billingNote: "Fixed · 50% start / 50% launch",
+          billingNote: "Estimated cost · No commitment",
           description:
             "A business site of up to ~5 pages that builds trust and wins inquiries.",
           features: [
@@ -1740,7 +1687,7 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
           label: "For multi-page or small e-shop",
           price: "€900",
           amountExVat: 900,
-          billingNote: "Fixed · Milestone billing",
+          billingNote: "Estimated cost · No commitment",
           description:
             "A larger site or entry storefront with catalog and clean checkout.",
           features: [
@@ -1793,7 +1740,7 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
         {
           question: "Do prices include VAT?",
           answer:
-            "No. Site prices are shown ex-VAT (24%). VAT is added on the invoice. Use the packages toggle to preview prices including VAT.",
+            "Prices are estimates. The toggle illustrates the effect of 24% VAT. Choosing a package does not create a charge.",
         },
         {
           question: "What do the three packages include?",
@@ -1806,14 +1753,14 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
             "Landing usually in 3–7 days, Business in 1–3 weeks, Commerce/Full in 2–5 weeks — depending on how quickly you provide copy, photos, and logo.",
         },
         {
-          question: "What do I see before I pay?",
+          question: "How can we discuss my idea?",
           answer:
-            "Start with a short brief or contact form. You get a written proposal with scope, timeline, and a fixed price before kickoff — no hidden fees inside the agreed scope.",
+            "Send a short description of your project. We’ll get in touch to discuss your needs, timing and estimated cost.",
         },
         {
-          question: "Who owns the code, and who invoices?",
+          question: "Does an inquiry commit me to anything?",
           answer:
-            "You own the code and domain after full payment. MEINDESK Studio is a presentation brand; invoices are currently issued by DataBase (LYKOUSIS GEORGIOS, VAT 150274194).",
+            "No. Sending a message starts a conversation without an order or payment. Any future engagement requires a separate agreement after business registration.",
         },
       ],
     },
@@ -1822,8 +1769,8 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
       heading: "Tell us what you want to build",
       intro:
         "Start a short brief or call us directly. We reply personally within one business day.",
-      startCta: "Start a Project",
-      ctaBandTitle: "Start a Project",
+      startCta: "Discuss your project",
+      ctaBandTitle: "Discuss your project",
       callLabel: "Call",
       emailLabel: "Email",
       mapsLabel: "Directions",
@@ -1838,7 +1785,7 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
     contactPage: {
       eyebrow: "Contact",
       heading: "Tell us what you need",
-      intro: "Name, phone, email — plus a short message. We reply within one business day.",
+      intro: "Tell us what you have in mind. Your message is a non-binding inquiry and does not place an order.",
       nameLabel: "Name *",
       phoneLabel: "Phone *",
       emailLabel: "Email *",
@@ -1865,10 +1812,9 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
     festive: {
       bannerMessage:
         "Happy holidays from MEINDESK Studio — lights on, studio open. Start your site this season.",
-      bannerCta: "Gift: start a project",
+      bannerCta: "Discuss your idea",
       dismissLabel: "Dismiss",
     },
-    legalEntity: STUDIO_LEGAL_ENTITY,
     legalPages: STUDIO_LEGAL_PAGES.en,
     wizard: {
       exitLabel: "Exit",
@@ -1876,7 +1822,7 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
       nextLabel: "Next",
       backLabel: "Back",
       skipLabel: "Skip",
-      submitLabel: "Submit",
+      submitLabel: "Send inquiry",
       submittingLabel: "Sending...",
       successTitle: "Inquiry received",
       successBody:

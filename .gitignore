@@ -15,6 +15,7 @@
 
 # next.js
 /.next/
+/.next-proto/
 /out/
 
 # production
@@ -45,3 +46,4 @@ next-env.d.ts
 
 .vercel
 .env*.local
+/public/article-editor/

@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 
-export function getTenant() {
-  const tenant = headers().get("x-tenant") || "prototype";
+export async function getTenant() {
+  const tenant = (await headers()).get("x-tenant") || "prototype";
   return tenant;
 }

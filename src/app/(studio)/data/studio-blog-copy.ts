@@ -45,8 +45,8 @@ export const STUDIO_BLOG_COPY = {
     ctaEyebrow: "Brief",
     ctaHeading: "Θέλετε ιστοσελίδα με αποτέλεσμα;",
     ctaSupport:
-      "Από brief μέχρι launch — σταθερή τιμή στο scope και τεχνικό SEO.",
-    ctaButton: "Ξεκινήστε τώρα",
+      "Από brief μέχρι launch — ενδεικτική τιμή στο scope και τεχνικό SEO.",
+    ctaButton: "Ας μιλήσουμε",
     ctaButtonLong: "Ξεκινήστε brief",
     enFallbackNote: null as string | null,
   },
@@ -94,7 +94,7 @@ export const STUDIO_BLOG_COPY = {
     ctaEyebrow: "Brief",
     ctaHeading: "Want a website that performs?",
     ctaSupport:
-      "From brief to launch — fixed scope pricing and technical SEO.",
+      "From brief to launch — budget estimates and technical SEO.",
     ctaButton: "Start now",
     ctaButtonLong: "Start a brief",
     enFallbackNote:

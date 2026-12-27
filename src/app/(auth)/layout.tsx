@@ -1,3 +1,4 @@
+export {metadata} from "../prototype/layout"
 import React, { FC } from 'react'
 
 interface layoutProps {

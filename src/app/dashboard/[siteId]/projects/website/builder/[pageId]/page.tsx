@@ -1,23 +1,6 @@
-import { BuilderShell } from "@/builder-v2/components/BuilderShell";
-import { getAuthSession } from "@/lib/auth";
-import { canAccessBuilderV2 } from "@/lib/security/builder-v2-access";
-import { notFound } from "next/navigation";
-
-export const metadata = {
-  title: "Builder v2 | PROTOTYPE",
-};
-
-export default async function BuilderV2Page({
-  params,
-}: {
-  params: Promise<{ siteId: string; pageId: string }>;
-}) {
-  const session = await getAuthSession();
-  if (!canAccessBuilderV2(session)) {
-    notFound();
-  }
-
-  const { siteId, pageId } = await params;
-
-  return <BuilderShell siteId={siteId} pageId={pageId} />;
+import {redirect} from "next/navigation"
+import {studioPath} from "@/builder/studios"
+export default async function Legacy({params,searchParams}:{params:Promise<{siteId:string,pageId:string}>,searchParams:Promise<{mode?:string,panel?:string}>}){
+ const {siteId,pageId}=await params,{mode,panel}=await searchParams
+ redirect(studioPath(siteId,mode==="write"?"articles":"builder",pageId)+(panel?"?panel="+encodeURIComponent(panel):""))
 }

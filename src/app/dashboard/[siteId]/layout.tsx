@@ -22,6 +22,10 @@ const Layout: FC<LayoutProps> = ({ children }) => {
     const params = useParams()
     const siteId = params.siteId as string
 
+    if (pathname === "/dashboard/" + siteId) return <>{children}</>
+
+    if (pathname.startsWith("/dashboard/" + siteId + "/projects/settings")) return <SiteProvider>{children}</SiteProvider>
+
     const embedMode = searchParams.get("embed") === "1"
     const hideHeader =
         embedMode ||
@@ -30,7 +34,6 @@ const Layout: FC<LayoutProps> = ({ children }) => {
         pathname.includes("projects/website/builder/") ||
         pathname.includes("projects/website/rss/builder") ||
         pathname.includes("projects/website/snippets/") ||
-        pathname.includes("projects/website/craftjs-editor") ||
         pathname.includes("projects/website/rss/feed/") ||
         (pathname.includes("/articles/") && pathname.includes("/editor"))
 

@@ -7,7 +7,7 @@ export const revalidate = false
 export const metadata: Metadata = {
   title: "Απόρρητο — MEINDESK Studio",
   description:
-    "Πολιτική απορρήτου MEINDESK Studio. Υπεύθυνος επεξεργασίας προς το παρόν: DataBase (ΛΥΚΟΥΣΗΣ ΓΕΩΡΓΙΟΣ).",
+    "Πώς χρησιμοποιούνται τα στοιχεία επικοινωνίας και τα δεδομένα επισκέψεων στο meindesk.gr.",
 }
 
 export default function PrivacyPage() {

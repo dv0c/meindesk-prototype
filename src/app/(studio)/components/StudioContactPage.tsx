@@ -156,9 +156,6 @@ export function StudioContactPage() {
                         {copy.contactSection.mobileLabel}
                       </span>
                       <span className="mt-1 block text-[15px] font-medium">{contact.phoneMobile}</span>
-                      <span className="mt-0.5 block text-[13px] text-[#7D7A72]">
-                        {contact.phoneLandline}
-                      </span>
                     </span>
                   </a>
                 </li>

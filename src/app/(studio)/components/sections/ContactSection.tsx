@@ -42,20 +42,6 @@ export function ContactSection({ copy }: { copy: StudioCopy }) {
             <dl className="space-y-8">
               <div>
                 <dt className="studio-mono text-[11px] uppercase tracking-[0.16em] text-[#7D7A72]">
-                  {copy.contactSection.landlineLabel}
-                </dt>
-                <dd className="mt-2">
-                  <a
-                    href={`tel:${copy.contact.phoneLandline.replace(/\s/g, "")}`}
-                    className="studio-display text-[clamp(1.75rem,3vw,2.5rem)] leading-none tracking-tight text-[#121211] transition-colors hover:text-[#EA580C]"
-                  >
-                    {copy.contact.phoneLandline}
-                  </a>
-                </dd>
-              </div>
-
-              <div>
-                <dt className="studio-mono text-[11px] uppercase tracking-[0.16em] text-[#7D7A72]">
                   {copy.contactSection.mobileLabel}
                 </dt>
                 <dd className="mt-2">

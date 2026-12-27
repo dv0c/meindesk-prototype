@@ -154,13 +154,6 @@ function FluxFooter({ copy, lang }: { copy: StudioCopy; lang: StudioLang }) {
                   </li>
                   <li>
                     <FluxLink
-                      href={`tel:${copy.contact.phoneLandline.replace(/\s/g, "")}`}
-                    >
-                      {copy.contact.phoneLandline}
-                    </FluxLink>
-                  </li>
-                  <li>
-                    <FluxLink
                       href={`tel:${copy.contact.phoneMobile.replace(/\s/g, "")}`}
                     >
                       {copy.contact.phoneMobile}
@@ -334,14 +327,6 @@ function DefaultFooter({ copy, lang }: { copy: StudioCopy; lang: StudioLang }) {
                   className="transition-colors hover:text-[#EA580C]"
                 >
                   {copy.contact.email}
-                </a>
-              </li>
-              <li>
-                <a
-                  href={`tel:${copy.contact.phoneLandline.replace(/\s/g, "")}`}
-                  className="transition-colors hover:text-[#EA580C]"
-                >
-                  {copy.contact.phoneLandline}
                 </a>
               </li>
               <li>

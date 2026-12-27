@@ -366,7 +366,7 @@ html[data-studio-intro] [data-header-island],
   color: #fff;
 }
 
-/* Intro items stay hidden until handoff — logo slot is driven by GSAP width */
+/* Intro items stay hidden until handoff — the logo slot stays reserved */
 html[data-studio-intro] [data-intro-item] {
   opacity: 0;
   pointer-events: none;
@@ -376,14 +376,27 @@ html[data-studio-intro] [data-site-logo] {
   pointer-events: none;
 }
 
-/* Mobile: hide lang/CTA/menu until intro fully ends — desktop keeps them */
-@media (max-width: 1023px) {
-  html[data-studio-intro] [data-header-lang],
-  html[data-studio-intro] [data-header-actions] {
-    opacity: 0 !important;
-    visibility: hidden !important;
-    pointer-events: none !important;
-  }
+/* Anchor the right edge and every control while the left edge slides out. */
+html[data-studio-intro] [data-header-island] {
+  overflow: visible;
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  transition: none;
+  pointer-events: none;
+}
+html[data-studio-intro] [data-header-island]::before {
+  content: "";
+  position: absolute;
+  inset: -1px -1px -1px calc(var(--logo-inset, 0px) - 1px);
+  z-index: -1;
+  background: rgba(12, 11, 10, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: inherit;
+  backdrop-filter: blur(40px);
 }
 
 /* While the island embraces the logo, keep labels on one line (clip, don't wrap) */
@@ -1410,5 +1423,23 @@ html[data-studio-intro="run"] .studio-festive-banner {
 
   .studio-festive-snow span {
     display: none;
+  }
+}
+
+/* Keep seasonal artwork clear of the home actions and editor preview. */
+.studio-root:has([data-home-hero]) .studio-festive-tree--right {
+  display: none;
+}
+
+@media (max-width: 767px), (max-height: 680px) {
+  .studio-root:has([data-home-hero]) .studio-festive-trees {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-studio-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

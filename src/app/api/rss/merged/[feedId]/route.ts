@@ -48,7 +48,11 @@ export async function GET(
             return NextResponse.json({ error: "Feed not found" }, { status: 404 });
         }
 
-        const sources = feed.sources as FeedSource[];
+        const sources = (Array.isArray(feed.sources) ? feed.sources : []).flatMap((source): FeedSource[] => {
+            if (!source || typeof source !== 'object' || Array.isArray(source)) return []
+            const { type, value } = source
+            return (type === 'url' || type === 'template') && typeof value === 'string' ? [{ type, value }] : []
+        });
         const filters = (feed.filters as FilterRules) || {};
 
         // Fetch all sources in parallel

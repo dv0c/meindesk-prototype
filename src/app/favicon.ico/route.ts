@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
         }
 
         if (!siteId) {
-            return new NextResponse(null, { status: 404 });
+            return NextResponse.redirect(new URL("/images/default-icon.ico",req.url),307);
         }
 
         // 2. Fetch Site Details (includes smart fallback logic we added)
@@ -74,5 +74,5 @@ export async function GET(req: NextRequest) {
     }
 
     // 5. Fallback if everything fails (return 404 or a default 1x1 buffer)
-    return new NextResponse(null, { status: 404 });
+    return NextResponse.redirect(new URL("/images/default-icon.ico",req.url),307);
 }

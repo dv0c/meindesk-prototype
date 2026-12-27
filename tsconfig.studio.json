@@ -1,0 +1,26 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "incremental": false, "noEmit": true },
+  "include": [
+    "scripts/create-prototype-demo.ts",
+    "src/app/(auth)/login/**/*",
+    "src/app/(auth)/signup/**/*",
+    "src/builder/**/*",
+    "src/app/prototype/**/*",
+    "src/app/dashboard/page.tsx",
+    "src/app/dashboard/account/**/*",
+    "src/app/dashboard/loading.tsx",
+    "src/app/dashboard/*/template.tsx",
+    "src/app/dashboard/*/page.tsx",
+    "src/app/dashboard/*/projects/settings/**/*",
+    "src/app/api/site/*/domains/route.ts",
+    "src/app/api/studio/**/*",
+    "src/app/api/v1/*/render/**/*",
+    "src/app/api/cron/studio/route.ts",
+    "src/app/api/team/*/studio/**/*",
+    "src/app/dashboard/*/projects/website/builder/**/*",
+    "tests/studio*.ts",
+    "src/**/*.d.ts",
+    "src/types/next-auth-d.ts"
+  ]
+}

@@ -13,7 +13,6 @@ const WORK = [
   { id: "sophia-platanisioti", url: "https://sophiaplatanisioti.gr" },
   { id: "efindly", url: "https://efindly.gr" },
   { id: "lifesquare", url: "https://lifesquare.gr" },
-  { id: "data-base", url: "https://data-base.gr" },
 ]
 
 const DEMOS = [

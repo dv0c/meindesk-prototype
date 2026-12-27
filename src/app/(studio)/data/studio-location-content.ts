@@ -50,7 +50,7 @@ const GROUP_BLURBS: Record<StudioLocationGroup, string> = {
   attica:
     "Στην Αττική ο ανταγωνισμός είναι υψηλός. Χτίζουμε sites με ισχυρό μήνυμα, Core Web Vitals και δομή που αντέχει σε SEO και paid campaigns.",
   central:
-    "Στη Στερεά Ελλάδα δουλεύουμε με τοπικές επιχειρήσεις που θέλουν επαγγελματική παρουσία χωρίς περιττή πολυπλοκότητα — ξεκάθαρο scope και σταθερή τιμή.",
+    "Στη Στερεά Ελλάδα δουλεύουμε με τοπικές επιχειρήσεις που θέλουν επαγγελματική παρουσία χωρίς περιττή πολυπλοκότητα — ξεκάθαρο scope και ενδεικτική τιμή.",
   macedonia:
     "Στη Μακεδονία εξυπηρετούμε πόλεις με δυναμική αγορά υπηρεσιών. Online συνεργασία, γρήγορη παράδοση και τεχνικό SEO για τοπικές αναζητήσεις.",
   thrace:
@@ -95,7 +95,7 @@ export function buildLocationPageCopy(location: StudioLocation): LocationPageCop
 
   return {
     metaTitle: `Κατασκευή Ιστοσελίδας ${name} | Web Design ${prefecture} | MEINDESK`,
-    metaDescription: `Κατασκευή ιστοσελίδας ${name} (${prefecture}). Web design, e-shop, SEO και hosting από το MEINDESK Studio — σταθερή τιμή, γρήγορη παράδοση, εξυπηρέτηση σε όλη την ${prefecture} και online σε όλη την Ελλάδα.`,
+    metaDescription: `Κατασκευή ιστοσελίδας ${name} (${prefecture}). Web design, e-shop, SEO και hosting από το MEINDESK Studio — ενδεικτική τιμή, γρήγορη παράδοση, εξυπηρέτηση σε όλη την ${prefecture} και online σε όλη την Ελλάδα.`,
     keywords: uniqueKeywords(location),
     eyebrow: `ΚΑΤΑΣΚΕΥΗ ΙΣΤΟΣΕΛΙΔΑΣ · ${name.toUpperCase()} · ${prefecture.toUpperCase()}`,
     heading: `Κατασκευή ιστοσελίδας ${name}`,
@@ -103,14 +103,14 @@ export function buildLocationPageCopy(location: StudioLocation): LocationPageCop
     introParagraphs: [
       `Αν ψάχνετε κατασκευή ιστοσελίδας ${inArea}, το MEINDESK Studio σχεδιάζει και αναπτύσσει sites που φορτώνουν γρήγορα, φαίνονται επαγγελματικά και οδηγούν σε κλήσεις, φόρμες ή πωλήσεις. Η έδρα μας είναι στην Αμαλιάδα Ηλείας· εξυπηρετούμε ${area} και όλη την ${prefecture} με online συνεργασία.`,
       `${groupBlurb}`,
-      `Δουλεύουμε με καθαρό scope: γραπτή πρόταση, σταθερή τιμή στο συμφωνημένο εύρος και τεχνικό SEO (titles, sitemap, schema, Core Web Vitals) ώστε η παρουσία σας ${inArea} να είναι έτοιμη για Google και Google Business Profile. Website development για ${nameEn}, ${prefectureEn} — χωρίς έτοιμα θέματα που μοιάζουν σε όλους.`,
+      `Δουλεύουμε με καθαρό scope: γραπτή πρόταση, ενδεικτική τιμή στο συμφωνημένο εύρος και τεχνικό SEO (titles, sitemap, schema, Core Web Vitals) ώστε η παρουσία σας ${inArea} να είναι έτοιμη για Google και Google Business Profile. Website development για ${nameEn}, ${prefectureEn} — χωρίς έτοιμα θέματα που μοιάζουν σε όλους.`,
     ],
     primaryCta: "Ξεκινήστε brief",
     secondaryCta: "Δείτε πακέτα",
     stats: [
-      { value: "5+", label: "Live έργα πελατών" },
+      { value: "4", label: "Live έργα πελατών" },
       { value: "24h", label: "Πρώτη απάντηση" },
-      { value: "100%", label: "Σταθερή τιμή στο scope" },
+      { value: "3", label: "Ενδεικτικά πακέτα" },
     ],
     whyTitle: `Γιατί ιστοσελίδα ${inArea};`,
     whyBody: `Οι πελάτες ${inArea} και στην ${prefecture} ψάχνουν online πριν καλέσουν. Μια καθαρή, γρήγορη ιστοσελίδα χτίζει εμπιστοσύνη, δείχνει τις υπηρεσίες σας και οδηγεί σε κλήσεις ή κρατήσεις — χωρίς να εξαρτάστε μόνο από social media.`,
@@ -195,7 +195,7 @@ export function buildLocationPageCopy(location: StudioLocation): LocationPageCop
       },
       {
         title: "2. Πρόταση",
-        body: "Scope, ενδεικτικά screens, χρόνος και σταθερή τιμή — πριν δεσμευτείτε.",
+        body: "Scope, ενδεικτικά screens, χρόνος και ενδεικτική τιμή — πριν δεσμευτείτε.",
       },
       {
         title: "3. Design & ανάπτυξη",
@@ -260,7 +260,7 @@ export function buildLocationPageCopy(location: StudioLocation): LocationPageCop
       },
       {
         q: `Πόσο κοστίζει μια ιστοσελίδα ${inArea};`,
-        a: "Εξαρτάται από scope. Ξεκινάμε από πακέτα τύπου Start Landing και δίνουμε σταθερή τιμή στη γραπτή πρόταση πριν την έναρξη.",
+        a: "Εξαρτάται από scope. Ξεκινάμε από πακέτα τύπου Start Landing και δίνουμε ενδεικτική τιμή στη γραπτή πρόταση πριν την έναρξη.",
       },
       {
         q: `Πόσος χρόνος χρειάζεται για website ${inArea};`,
@@ -328,41 +328,10 @@ export function buildLocationHubCopy() {
 export function buildLocationJsonLd(location: StudioLocation, copy: LocationPageCopy) {
   const url = `https://meindesk.gr/kataskevi-istoselidas/${location.slug}`
   const provider = {
-    "@type": "ProfessionalService" as const,
-    "@id": "https://meindesk.gr/#organization",
-    name: "MEINDESK Studio",
+    "@type": "Person",
+    name: "Αναστάσιος Μεϊντάνης",
     url: "https://meindesk.gr",
-    telephone: ["+302622027902", "+306986871900"],
     email: "hello@meindesk.gr",
-    image: "https://meindesk.gr/studio/og-default.png",
-    logo: "https://meindesk.gr/studio/logo-light.svg",
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: "25ης Μαρτίου 24",
-      addressLocality: "Αμαλιάδα",
-      postalCode: "272 00",
-      addressRegion: "Ηλεία",
-      addressCountry: "GR",
-    },
-    geo: {
-      "@type": "GeoCoordinates",
-      latitude: 37.798,
-      longitude: 21.35,
-    },
-    areaServed: [
-      {
-        "@type": "City",
-        name: location.name,
-      },
-      {
-        "@type": "AdministrativeArea",
-        name: location.prefecture,
-      },
-      {
-        "@type": "Country",
-        name: "Greece",
-      },
-    ],
   }
 
   return {
@@ -411,14 +380,6 @@ export function buildLocationJsonLd(location: StudioLocation, copy: LocationPage
           },
         },
         url,
-        offers: {
-          "@type": "AggregateOffer",
-          priceCurrency: "EUR",
-          lowPrice: "150",
-          offerCount: "3",
-          availability: "https://schema.org/InStock",
-          url: "https://meindesk.gr/packages",
-        },
       },
       {
         "@type": "HowTo",

@@ -1,3 +1,4 @@
+import {releaseResponse} from "@/builder/api"
 import { db } from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -6,6 +7,9 @@ import { NextRequest, NextResponse } from "next/server";
 // ------------------------------------------------------
 export async function GET(req: NextRequest, { params }: { params: Promise<{ tenantId: string }> }) {
   const { tenantId } = await params;
+    const release = await releaseResponse(req, tenantId, "pages")
+    if (release) return release
+
 
   try {
     const pages = await db.page.findMany({

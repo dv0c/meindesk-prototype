@@ -1,0 +1,222 @@
+.article-blocks {
+  overflow-wrap: anywhere;
+  & :is(h1, h2, h3, h4, h5, h6) {
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  & h1 {
+    font-size: 2em;
+  }
+  & h2 {
+    font-size: 1.6em;
+  }
+  & h3 {
+    font-size: 1.35em;
+  }
+  & h4 {
+    font-size: 1.2em;
+  }
+  & h6 {
+    font-size: 0.875em;
+  }
+  & ol {
+    list-style: decimal;
+    padding-inline-start: 1.5em;
+  }
+  & blockquote {
+    border-inline-start: 3px solid;
+    padding-inline-start: 1em;
+    font-style: italic;
+  }
+  & pre {
+    overflow: auto;
+    white-space: pre-wrap;
+    background: #f4f4f4;
+    color: #222;
+    padding: 1em;
+  }
+  & figcaption {
+    text-align: center;
+    font-size: 0.82em;
+  }
+  & .wp-block-separator {
+    border-top: 1px solid;
+  }
+  & .has-text-align-center {
+    text-align: center;
+  }
+  & .has-text-align-right {
+    text-align: right;
+  }
+  & .has-text-align-left {
+    text-align: left;
+  }
+  & .has-huge-font-size {
+    font-size: 42px;
+  }
+  & :is(.wp-block-buttons, .wp-block-columns, .is-layout-flex, .wp-block-gallery) {
+    display: flex;
+    gap: 1em;
+  }
+  & :is(.wp-block-buttons, .wp-block-gallery) {
+    flex-wrap: wrap;
+  }
+  & .is-vertical {
+    flex-direction: column;
+  }
+  & .wp-block-column {
+    flex: 1;
+    min-width: 0;
+  }
+  & .wp-block-gallery figure {
+    flex: 1 1 28%;
+  }
+  & .wp-block-media-text {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1em;
+    align-items: center;
+  }
+  & .wp-block-media-text.has-media-on-the-right figure {
+    order: 1;
+  }
+  & .wp-block-cover {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 320px;
+    color: white;
+    isolation: isolate;
+  }
+  &
+    .wp-block-cover
+    :is(
+      .wp-block-cover__image-background,
+      .wp-block-cover__video-background,
+      .wp-block-cover__background
+    ) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: -2;
+  }
+  & .wp-block-cover .wp-block-cover__background {
+    background: black;
+    opacity: 0.5;
+    z-index: -1;
+  }
+  & .wp-block-button__link {
+    display: inline-block;
+    background: #222;
+    color: white;
+    text-decoration: none;
+    padding: 0.6em 1.25em;
+    border-radius: 2em;
+  }
+  & :is(img, video, audio) {
+    max-width: 100%;
+  }
+  & .aligncenter {
+    margin-inline: auto;
+    text-align: center;
+  }
+  & .alignright {
+    text-align: right;
+  }
+  @media (max-width: 781px) {
+    & .wp-block-columns:not(.is-not-stacked-on-mobile) {
+      flex-direction: column;
+    }
+    & .wp-block-media-text.is-stacked-on-mobile {
+      grid-template-columns: 1fr;
+    }
+  }
+}
+
+.article-blocks .has-small-font-size {
+  font-size: 14px !important;
+}
+
+.article-blocks .has-medium-font-size {
+  font-size: 18px !important;
+}
+
+.article-blocks .has-large-font-size {
+  font-size: 23px !important;
+}
+
+.article-blocks .has-x-large-font-size {
+  font-size: 28px !important;
+}
+
+.article-blocks .has-xx-large-font-size {
+  font-size: 35px !important;
+}
+.article-blocks .has-base-color {
+  color: #fcfcfc !important;
+}
+.article-blocks .has-base-background-color {
+  background-color: #fcfcfc !important;
+}
+.article-blocks .has-base-border-color {
+  border-color: #fcfcfc !important;
+}
+.article-blocks .has-contrast-color {
+  color: #000000bf !important;
+}
+.article-blocks .has-contrast-background-color {
+  background-color: #000000bf !important;
+}
+.article-blocks .has-contrast-border-color {
+  border-color: #000000bf !important;
+}
+.article-blocks .has-accent-1-color {
+  color: #3355ff !important;
+}
+.article-blocks .has-accent-1-background-color {
+  background-color: #3355ff !important;
+}
+.article-blocks .has-accent-1-border-color {
+  border-color: #3355ff !important;
+}
+.article-blocks .has-accent-3-color {
+  color: #000000 !important;
+}
+.article-blocks .has-accent-3-background-color {
+  background-color: #000000 !important;
+}
+.article-blocks .has-accent-3-border-color {
+  border-color: #000000 !important;
+}
+.article-blocks .has-accent-5-color {
+  color: #0a0a0a08 !important;
+}
+.article-blocks .has-accent-5-background-color {
+  background-color: #0a0a0a08 !important;
+}
+.article-blocks .has-accent-5-border-color {
+  border-color: #0a0a0a08 !important;
+}
+.article-blocks .has-accent-6-color {
+  color: #0a0a0a33 !important;
+}
+.article-blocks .has-accent-6-background-color {
+  background-color: #0a0a0a33 !important;
+}
+.article-blocks .has-accent-6-border-color {
+  border-color: #0a0a0a33 !important;
+}
+
+.article-blocks .is-style-display {
+  font-size: 2rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.article-blocks .has-sunrise-gradient-background {
+  background: linear-gradient(135deg, #ffd580, #dc4987);
+}
+.article-blocks .has-ocean-gradient-background {
+  background: linear-gradient(135deg, #8fe6dc, #3858e9);
+}

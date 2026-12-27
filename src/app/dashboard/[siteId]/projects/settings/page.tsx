@@ -1,12 +1,18 @@
+
+import {Ui} from "@/builder/Preferences"
 import { GeneralSettings } from "@/components/Settings/GeneralSettings"
 import { DeleteWebsite } from "@/components/Settings/DeleteSite"
 import { getActiveTeam } from "@/lib/actions/helpers/team"
 import { getAuthSession } from "@/lib/auth"
 
-export default async function SettingsGeneralPage({ params }: { params: Promise<{ siteId: string }> }) {
+export default async function SettingsGeneralPage({
+  params,
+}: {
+  params: Promise<{ siteId: string }>
+}) {
   const { siteId } = await params
   const team = await getActiveTeam(siteId)
-  if (!team) return <div>Site not found</div>
+  if (!team) return <div><Ui text="Site not found" /></div>
 
   const session = await getAuthSession()
   const isOwner = team.userId === session?.user?.id
@@ -14,17 +20,20 @@ export default async function SettingsGeneralPage({ params }: { params: Promise<
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-lg font-medium">General</h3>
+        <h3 className="text-lg font-medium"><Ui text="General" /></h3>
         <p className="text-sm text-muted-foreground">
-          Update your project name and other general settings.
+          <Ui text="The project name and fallback description also appear in search results." />
         </p>
       </div>
 
-      <GeneralSettings site={team} />
+      <GeneralSettings
+        site={{ id: team.id, title: team.title, description: team.description }}
+        owner={isOwner}
+      />
 
       {isOwner && (
         <div className="mt-10">
-          <DeleteWebsite siteId={team.id} />
+          <DeleteWebsite siteId={team.id} title={team.title} />
         </div>
       )}
     </div>

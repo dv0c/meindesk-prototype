@@ -23,7 +23,7 @@ export type PageWithChildren = {
 
 async function fetchChildren(parentId: string, tenantId: string): Promise<PageWithChildren[]> {
   const children = await db.page.findMany({
-    where: { parentId, siteId: tenantId },
+    where: { parentId, siteId: tenantId, status: "PUBLISHED" },
     orderBy: { order: "asc" },
   })
 

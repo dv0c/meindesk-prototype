@@ -1,0 +1,172 @@
+@import "../builder/article-content.css";
+.article-host {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+  background: white;
+  color: #1e1e1e;
+}
+.article-host > iframe {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border: 0;
+}
+.article-host > .article-post {
+  position: absolute;
+  right: 8px;
+  bottom: 44px;
+  width: min(303px, calc(100% - 17px));
+  background: #fff;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: #1e1e1e;
+  font:
+    13px/1.45 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+.article-post > .post-meta {
+  padding: 18px;
+  border-bottom: 1px solid #ddd;
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.article-post .writer-settings {
+  padding: 16px;
+}
+.article-post .ms-field :is(input, textarea, select) {
+  border-radius: 9px;
+  background: #fff;
+  border: 1px solid #dcdce4;
+  color: #1e1e1e;
+}
+.article-post .ms-field {
+  font: 13px/1.45 system-ui;
+}
+.ms.wp:has(> .article-host) {
+  display: flex;
+  flex-direction: column;
+}
+.article-post {
+  color-scheme: light;
+  --background: white;
+  --foreground: #1e1e1e;
+  --muted: #f0f0f0;
+  --muted-foreground: #555;
+  --input: #dcdce4;
+  --border: #ddd;
+  --primary: #222226;
+  --primary-foreground: white;
+}
+.article-post .post-meta :is(input, textarea, button:not([role="checkbox"]), .rounded-lg) {
+  border-radius: 9px;
+  box-shadow: none;
+}
+.article-post .post-meta .space-y-6 > .space-y-3:first-child {
+  border: 0;
+  border-bottom: 1px solid #ddd;
+  background: none;
+  padding: 0 0 16px;
+}
+.article-post .article-summary {
+  padding: 16px;
+  gap: 4px;
+  border: 0;
+}
+.article-post .article-summary :is(span, code, small) {
+  color: #646970;
+  font: 12px/1.5 system-ui;
+}
+.article-post .writer-settings {
+  padding-top: 0;
+}
+.article-post .post-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.article-post .post-fields .bucket-launch {
+  order: -1;
+  justify-content: center;
+  min-height: 40px;
+  width: 100%;
+  color: #222226;
+  background: #fff;
+  border: 1px dashed #222226;
+  border-radius: 9px;
+  font: 500 13px system-ui;
+}
+.article-post .post-fields .bucket-launch svg {
+  display: block;
+}
+.article-post .post-fields details.cover-url {
+  border: 0;
+  padding: 0;
+}
+.article-post .post-fields .cover-url summary {
+  font-weight: 400;
+  color: #555;
+}
+.article-post .post-fields .post-status {
+  display: grid;
+  grid-template-columns: 38% auto;
+  padding: 6px 0;
+}
+.article-post .post-fields .post-status span {
+  color: #555;
+}
+.article-post .post-fields .ms-field :is(input, textarea):not(:focus, :hover) {
+  border-color: #e3e3ea;
+}
+.article-post .post-fields .ms-field :is(input, textarea) {
+  font: 13px/1.45 system-ui;
+  color: #222;
+}
+.article-post .post-fields .ms-field {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  color: #494954;
+}
+.article-post .post-fields .ms-field textarea {
+  min-height: 56px;
+  width: 100%;
+}
+
+.article-post .article-summary strong {
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
+.article-post .post-fields .bucket-launch {
+  background: #f7f7fa;
+  border-color: #c3c3cf;
+}
+.article-post .post-fields .bucket-launch:hover {
+  background: #fff3e9;
+  border-color: #e1681a;
+}
+.article-post .post-fields .post-cover img {
+  border-radius: 11px;
+}
+.article-post .post-fields .ms-field :is(input, textarea) {
+  width: 100%;
+  padding: 8px 10px;
+  background: #fafafc;
+  border-radius: 9px;
+}
+.article-post .post-fields .ms-field :is(input, textarea):focus {
+  outline: 2px solid #bc4e00;
+  outline-offset: 1px;
+}
+@media (max-width: 600px) {
+  .article-host > .article-post {
+    right: 0;
+    bottom: 36px;
+    width: min(303px, calc(100% - 1px));
+  }
+}

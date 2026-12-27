@@ -1,3 +1,4 @@
+import {releaseResponse} from "@/builder/api"
 import { NextRequest, NextResponse } from "next/server";
 import { getPageWithChildrenJson } from "@/lib/server/get-page-with-children";
 
@@ -9,6 +10,9 @@ export async function GET(
   { params }: { params: Promise<{ tenantId: string; id: string }> }
 ) {
   const { tenantId, id } = await params;
+    const release = await releaseResponse(req, tenantId, "pages", id)
+    if (release) return release
+
 
   try {
     const data = await getPageWithChildrenJson(tenantId, id);

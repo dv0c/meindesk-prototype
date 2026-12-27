@@ -23,7 +23,7 @@ async function main() {
     projection: { slug: 1, createdAt: 1, title: 1 },
   })) as any
 
-  const posts: Array<{ slug: string; title: string; createdAt: Date }> =
+  const posts: Array<{ slug: string; title: string; createdAt: Date | { $date: string } }> =
     result?.cursor?.firstBatch ?? []
 
   if (posts.length === 0) {
@@ -34,7 +34,7 @@ async function main() {
   console.log(`Found ${posts.length} posts in the dashboard Post collection.`)
 
   const postBySlug = new Map(
-    posts.map((p) => [p.slug, { createdAt: new Date(p.createdAt.$date ?? p.createdAt), title: p.title }]),
+    posts.map((p) => [p.slug, { createdAt: new Date(p.createdAt instanceof Date ? p.createdAt : p.createdAt.$date), title: p.title }]),
   )
 
   // Get all articles for the site

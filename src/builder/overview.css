@@ -1,0 +1,358 @@
+.ws-main:has(.ov-grid) {
+  background:
+    radial-gradient(#deddf5 1px, transparent 1.4px) top right/8px 8px no-repeat,
+    var(--paper);
+  position: relative;
+  isolation: isolate;
+}
+.ws-main:has(.ov-grid):before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 490px;
+  background: radial-gradient(#dcdcfb 1.3px, transparent 1.6px) 0 0/8px 8px;
+  mask-image: radial-gradient(ellipse at 75% 0, black, transparent 72%);
+  z-index: -1;
+}
+.ov-intro,
+.ov-info,
+.ov-buttons,
+.ov-grid span,
+.ov-reco > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ov-intro {
+  flex-wrap: wrap;
+}
+.ov-intro > div:nth-child(2) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ov-intro > div > span,
+.ov-info > span,
+.ov-grid small {
+  color: var(--subtle);
+  font-size: 13px;
+  font-weight: 450;
+}
+.ov-logo {
+  padding: 14px;
+  background: #ffede3;
+  color: #ce5100;
+  border-radius: 16px;
+}
+.pt .ov-logo svg {
+  width: 26px;
+  height: 26px;
+}
+.ov-buttons {
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+.ov-info {
+  background: #f6f6f8;
+  padding: 14px 18px;
+  border-radius: 14px;
+  margin: 22px 0 16px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ov-info strong {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.ov-info a {
+  margin-left: auto;
+}
+.ov-info :is(a, button) {
+  color: #6443cd;
+}
+.pt .ov-info svg,
+.pt .ov-grid svg,
+.pt .ov-links svg {
+  width: 16px;
+  height: 16px;
+}
+.ov-grid,
+.ov-links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.pt .ov-grid > :is(a, div):not(.md-site *),
+.pt .ov-links > a:not(.md-site *) {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding: 17px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: white;
+  font-weight: 500;
+  transition:
+    background 0.18s,
+    border-color 0.18s;
+}
+.ov-grid span {
+  gap: 7px;
+  margin-bottom: 9px;
+}
+.ov-grid span svg:first-child,
+.ov-links svg:first-child {
+  color: #7050da;
+}
+.ov-grid span svg + svg,
+.ov-links svg + svg {
+  margin-left: auto;
+}
+.ov-grid b {
+  font-size: 26px;
+  font-weight: 530;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+.ov-grid progress,
+.ov-chart {
+  position: absolute;
+  bottom: 19px;
+  right: 16px;
+  width: 33%;
+  height: 7px;
+  accent-color: #7254da;
+}
+.ov-chart {
+  height: 36px;
+  display: flex;
+  gap: 4px;
+  align-items: end;
+}
+.ov-chart i {
+  flex: 1;
+  background: #7854dc;
+  border-radius: 3px;
+}
+.ov-links {
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  margin-top: 16px;
+}
+.pt .ov-links > a:not(.md-site *) {
+  display: flex;
+  gap: 8px;
+  font-size: 13px;
+}
+.pt :is(.ov-grid, .ov-links) > a:hover:not(.md-site *) {
+  background: #f6f5fc;
+  border-color: #cbc4ec;
+}
+.ov-reco {
+  margin-top: 32px;
+  container-type: inline-size;
+}
+.ov-reco > div:first-child {
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.ov-reco b {
+  border-radius: 20px;
+  font-size: 12px;
+  background: #6544d9;
+  color: white;
+  padding: 2px 7px;
+  margin-right: auto;
+}
+.pt .ov-reco > div:first-child button {
+  background: white;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  padding: 6px;
+}
+.ov-reco > div:last-child {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 32px) / 3);
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.ov-reco article {
+  --t: #d6e5ff;
+  position: relative;
+  overflow: hidden;
+  padding: 22px 22px 96px;
+  background: linear-gradient(115deg, white 18%, var(--t));
+  border-radius: 24px;
+  scroll-snap-align: start;
+}
+.ov-reco article:nth-child(2n) {
+  --t: #e0dcff;
+}
+.ov-reco article:nth-child(3n) {
+  --t: #ffe2cc;
+}
+.ov-reco h3 {
+  font-size: 16px;
+  line-height: 1.45;
+  font-weight: 550;
+  letter-spacing: -0.02em;
+  margin-bottom: 16px;
+}
+.pt .ov-reco article :is(a, button) {
+  font-size: 12px;
+  background: white;
+  border: 1px solid #dedde4;
+  padding: 8px 13px;
+  border-radius: 11px;
+}
+.pt .ov-reco article:first-child :is(a, button) {
+  background: #19191e;
+  color: white;
+}
+.ov-reco article div {
+  position: absolute;
+  bottom: 17px;
+  right: 30px;
+  background: #fff;
+  color: #7753de;
+  border-radius: 20px;
+  box-shadow:
+    0 8px 18px #3a397219,
+    0 0 0 7px #ffffff66;
+  padding: 16px;
+  rotate: -9deg;
+}
+.pt .ov-reco article div svg:first-child {
+  width: 32px;
+  height: 32px;
+}
+.pt .ov-reco article div svg + svg {
+  position: absolute;
+  right: -11px;
+  bottom: -6px;
+  color: white;
+  fill: #18181c;
+  width: 30px;
+  height: 30px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ov-reco > div:last-child {
+    scroll-behavior: smooth;
+  }
+  .ov-reco article div {
+    transition: transform 0.24s;
+  }
+  .ov-reco article:hover div {
+    transform: translateY(-5px) rotate(9deg);
+  }
+}
+@container (max-width:830px) {
+  .ov-reco > div:last-child {
+    grid-auto-columns: calc(50% - 8px);
+  }
+}
+@container (max-width:530px) {
+  .ov-reco > div:last-child {
+    grid-auto-columns: 92%;
+  }
+  .pt .ov-reco h2:not(.md-site *) {
+    font-size: 16px;
+  }
+}
+@media (max-width: 1180px) {
+  .ov-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .ov-info a,
+  .ov-buttons {
+    margin-left: 0;
+  }
+  .ov-grid,
+  .ov-links {
+    gap: 8px;
+  }
+  .pt .ov-grid > :is(a, div):not(.md-site *) {
+    padding: 11px;
+    font-size: 12px;
+  }
+  .ov-grid span svg:first-child {
+    display: none;
+  }
+  .ov-grid progress,
+  .ov-chart {
+    position: static;
+    width: 100%;
+    height: 14px;
+  }
+  .ov-grid progress {
+    height: 6px;
+  }
+  .ov-grid small {
+    font-size: 11px;
+  }
+  .ov-intro .ws-status {
+    display: inline-flex !important;
+  }
+}
+.ov-grid progress {
+  appearance: none;
+  display: block;
+  height: 7px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 20px;
+  background: #e8e5fb;
+}
+.ov-grid progress::-webkit-progress-bar {
+  background: #e8e5fb;
+}
+.ov-grid progress::-webkit-progress-value {
+  background: #7654dc;
+  border-radius: 20px;
+}
+.ov-grid progress::-moz-progress-bar {
+  background: #7654dc;
+  border-radius: 20px;
+}
+.ov-chart i[data-empty="true"] {
+  background: #dcd9eb;
+}
+.ov-reco article:first-child div {
+  width: 53%;
+  height: 100px;
+  border-radius: 8px;
+  bottom: -22px;
+  right: 13px;
+  border-top: 11px solid white;
+  background: url(/assets/prototype/summit.svg) center/cover;
+  rotate: -6deg;
+}
+.ov-reco article:first-child div svg:first-child {
+  color: white;
+  position: absolute;
+  top: 17px;
+  left: 15px;
+  width: 24px;
+  height: 24px;
+}
+.ov-reco article:first-child div svg + svg {
+  bottom: 35px;
+  right: 22px;
+}
+.ov-reco article:nth-child(2) div {
+  border-radius: 8px;
+  rotate: 7deg;
+  padding: 12px 12px 22px;
+}
+.ov-reco article:nth-child(2) div:after {
+  content: "";
+  position: absolute;
+  inset: auto 10px 12px;
+  height: 2px;
+  background: #ccc5f8;
+  box-shadow: 0 5px #ccc5f8;
+}

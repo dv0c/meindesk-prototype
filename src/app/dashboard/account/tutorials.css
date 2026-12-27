@@ -1,0 +1,99 @@
+.account-guides {
+  --edge: color-mix(in srgb, currentColor 14%, transparent);
+  --accent: #6045e6;
+}
+[data-mode="dark"] .account-guides {
+  --accent: #b4a8ff;
+}
+.ag-head,
+.ag-reset,
+.ag-options,
+.account-guides button,
+.ag-row span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ag-head {
+  justify-content: space-between;
+  font-size: 13px;
+}
+.account-guides progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--accent);
+  margin: 14px 0;
+}
+.ag-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--edge);
+  font-size: 14px;
+}
+.ag-row > svg {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  width: 40px;
+  height: 40px;
+  padding: 10px;
+  border-radius: 12px;
+}
+.ag-row span {
+  opacity: 0.78;
+  font-size: 13px;
+  margin-top: 3px;
+  gap: 4px;
+}
+.ag-row .ag-done {
+  color: #087554;
+  opacity: 1;
+}
+[data-mode="dark"] .ag-done {
+  color: #5ce6ae;
+}
+.account-guides button {
+  border: 1px solid var(--edge);
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 550;
+  transition: background 0.16s;
+}
+.account-guides button:enabled:hover {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
+}
+.account-guides button:disabled {
+  opacity: 0.5;
+}
+.ag-options {
+  grid-column: 1/-1;
+  overflow-wrap: anywhere;
+}
+.ag-options a {
+  color: var(--accent);
+}
+.ag-reset {
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+.ag-reset p {
+  width: 100%;
+  font-size: 14px;
+}
+@media (max-width: 540px) {
+  .ag-row {
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+  }
+  .ag-row > svg {
+    display: none;
+  }
+  .account-guides button {
+    padding: 8px;
+  }
+}

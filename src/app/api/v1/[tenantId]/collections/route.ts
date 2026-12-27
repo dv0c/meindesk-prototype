@@ -1,3 +1,4 @@
+import {releaseResponse} from "@/builder/api"
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
 
@@ -8,6 +9,9 @@ export async function GET(
   { params }: { params: Promise<{ tenantId: string }> },
 ) {
   const { tenantId } = await params
+    const release = await releaseResponse(_req, tenantId, "collections")
+    if (release) return release
+
 
   try {
     const collections = await db.collection.findMany({

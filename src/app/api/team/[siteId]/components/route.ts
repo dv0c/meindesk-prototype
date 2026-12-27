@@ -1,5 +1,7 @@
 
 import { NextResponse } from "next/server"
+import {change,workspace} from "@/builder/repository"
+import {doc} from "@/builder/model"
 import { db } from "@/lib/db"
 import { requireAuth, requireSiteAccess, createErrorResponse } from "@/lib/security/route-auth"
 
@@ -19,6 +21,8 @@ export async function GET(
         // Verify site access
         await requireSiteAccess(siteId, session.user.id);
 
+        const studio=await workspace(siteId)
+        if(studio)return NextResponse.json(Object.values(studio.docs).filter(d=>d.kind==="widget").map(d=>({id:d.id,name:d.title,category:"saved-component",content:d.nodes,siteId})))
         const components = await db.snippet.findMany({
             where: {
                 siteId: siteId,
@@ -53,6 +57,12 @@ export async function POST(
         // Verify site access
         await requireSiteAccess(siteId, session.user.id);
 
+        const studio=await workspace(siteId)
+        if(studio){
+            const widget=doc("widget",name,Array.isArray(content)?content:[content])
+            await change(siteId,session.user.id,{op:"save",generation:studio.generation,changes:[widget],deleted:[]})
+            return NextResponse.json({id:widget.id,name,content:widget.nodes,siteId})
+        }
         const component = await db.snippet.create({
             data: {
                 siteId: siteId,

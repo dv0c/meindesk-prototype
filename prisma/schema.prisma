@@ -804,3 +804,143 @@ model StudioArticle {
   @@index([status, publishedAt])
   @@index([status, locale, publishedAt])
 }
+
+// Each map stores document id -> immutable revision id. One CAS advances a site.
+model StudioWorkspace {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  siteId String @unique @db.ObjectId
+  generation Int @default(0)
+  mediaRevision Int @default(0)
+  draft Json
+  live Json
+  release String?
+}
+
+model StudioVersion {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  siteId String @db.ObjectId
+  author String @db.ObjectId
+  kind String
+  label String
+  snapshot Json
+  createdAt DateTime @default(now())
+  @@index([siteId, kind, createdAt])
+}
+
+model StudioStock {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  siteId String @db.ObjectId
+  sku String
+  available Int
+  @@unique([siteId, sku])
+}
+
+model StudioOrder {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  siteId String @db.ObjectId
+  token String @unique
+  buyer Json
+  lines Json
+  total Int
+  currency String
+  shipping Int
+  tax Int
+  state String
+  tracking String?
+  attempts Json
+  expires DateTime
+  createdAt DateTime @default(now())
+  @@index([siteId, state, expires])
+}
+
+model StudioAsset {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  siteId String @db.ObjectId
+  private Boolean
+  name String
+  mime String
+  alt String?
+  caption String?
+  data Bytes
+  @@index([siteId, private])
+}
+
+model StudioEvent {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  siteId String @db.ObjectId
+  kind String
+  data Json
+  delivery String?
+  createdAt DateTime @default(now())
+  @@index([siteId, kind, createdAt])
+}
+
+model StudioPayment {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  siteId String @db.ObjectId
+  orderId String @db.ObjectId
+  provider String
+  reference String
+  mode String
+  state String
+  receipt String?
+  createdAt DateTime @default(now())
+  @@unique([siteId,provider,reference])
+  @@index([orderId])
+}
+
+// One record per authenticated user and tour. MongoDB enforces uniqueness via _id.
+model StudioTourProgress {
+  id        String   @id @map("_id")
+  userId    String   @db.ObjectId
+  area      String
+  step      Int
+  state     String
+  updatedAt DateTime @updatedAt
+}
+
+model StudioMotionLibrary {
+  id       String @id @map("_id")
+  revision Int
+  items    String
+  migrated String[]
+}
+
+type MotionComment {
+  id String
+  owner String
+  author String
+  body String
+  created DateTime
+}
+
+model StudioMotionFollow {
+  id String @id @map("_id")
+  viewer String
+  creator String
+  @@index([viewer])
+  @@index([creator])
+}
+
+model StudioMotionPost {
+  comments MotionComment[]
+  id String @id @map("_id")
+  owner String
+  author String
+  title String
+  category String
+  payload String
+  likes String[]
+  favorites String[]
+  updated DateTime @default(now())
+  @@index([updated])
+  @@index([owner])
+}
+
+model StudioInstallation {
+  id String @id @map("_id")
+  account String
+  asset String
+  installedAt DateTime @default(now())
+  @@index([account])
+}

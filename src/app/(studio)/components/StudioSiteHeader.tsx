@@ -117,9 +117,9 @@ export function StudioSiteHeader({ copy, lang, onLangChange }: StudioSiteHeaderP
     >
       <motion.div
         className="studio-container pointer-events-auto pt-3 sm:pt-4"
-        initial={reduce || introRunning || isHome ? false : { y: -18, opacity: 0 }}
+        initial={introRunning || isHome ? false : { y: -18, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: reduce ? 0 : 0.55, ease: [0.22, 1, 0.36, 1] }}
       >
         <div
           data-header-island

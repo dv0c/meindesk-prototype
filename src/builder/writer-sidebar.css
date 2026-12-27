@@ -1,0 +1,667 @@
+.ms.wp.wp-outline .ms-work {
+  grid-template-columns: 300px minmax(0, 1fr) 280px;
+}
+.ms.wp.wp-outline.wp-wide .ms-work {
+  grid-template-columns: 300px minmax(0, 1fr) 0;
+}
+.ms.wp .ms-left.writer-side {
+  background: #fff;
+  color: #1c1c20;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #dddde0;
+  z-index: 16;
+  overflow: hidden;
+  padding: 0;
+  min-height: 0;
+  font:
+    400 13px/1.45 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+.ms.wp .writer-side :is(header, label, footer),
+.ms.wp .writer-side :is(.writer-list > div, dl div) {
+  display: flex;
+  align-items: center;
+}
+.ms.wp .writer-side header {
+  border-bottom: 1px solid var(--line);
+  min-height: 49px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.ms.wp .writer-side button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 2px;
+  white-space: normal;
+  background: transparent;
+  color: inherit;
+  padding: 8px;
+  gap: 8px;
+  min-width: 0;
+  font: inherit;
+  line-height: 1.4;
+  min-height: 32px;
+}
+.ms.wp .writer-side button:hover:enabled {
+  color: #224ac8;
+  background: #f0f3ff;
+}
+.ms.wp .writer-side button:focus-visible {
+  outline: 2px solid #3056ef;
+  outline-offset: -2px;
+}
+.ms.wp .writer-side header button {
+  height: 48px;
+  padding: 0 12px;
+  border-radius: 0;
+}
+.ms.wp .writer-side header button[aria-pressed="true"] {
+  box-shadow: 0 2px #3456f5;
+  font-weight: 580;
+}
+.ms.wp .writer-side header button:last-child {
+  margin-left: auto;
+}
+.ms.wp .writer-side .writer-search {
+  background: #f1f1f2;
+  border-radius: 3px;
+  margin: 17px 16px 3px;
+  padding: 10px 12px;
+  color: #444;
+}
+.ms.wp .writer-side .writer-search:focus-within {
+  box-shadow: 0 0 0 2px #3456f5;
+}
+.ms.wp .writer-side .writer-search input {
+  border: none;
+  background: none;
+  outline: none;
+  padding: 0;
+  min-width: 0;
+  flex: 1;
+}
+.ms.wp .writer-side .writer-scroll {
+  padding: 10px 12px 20px;
+  overflow: auto;
+  scrollbar-width: thin;
+  flex: 1;
+  overscroll-behavior: contain;
+}
+.ms.wp .writer-side h3 {
+  margin: 12px 6px 6px;
+  font-weight: 620;
+  font-size: 12px;
+  color: #55565b;
+}
+.ms.wp .writer-side svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+.ms.wp .writer-catalog section > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.ms.wp .writer-catalog button {
+  flex-direction: column;
+  min-height: 76px;
+  font-size: 12px;
+  gap: 7px;
+  padding: 6px;
+}
+.ms.wp .writer-catalog button svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.7;
+}
+.ms.wp .writer-side p,
+.ms.wp .writer-side footer,
+.writer-catalog:empty:after,
+.writer-patterns:empty:after,
+.writer-list:empty:after {
+  font-size: 12px;
+  color: #64666e;
+  gap: 7px;
+  padding: 12px 6px;
+  display: flex;
+}
+.ms.wp .writer-side footer {
+  border-top: 1px solid var(--line);
+  padding-left: 16px;
+}
+.writer-catalog:empty:after,
+.writer-patterns:empty:after {
+  content: "No matches";
+}
+.writer-list:empty:after {
+  content: "Select + to add a block.";
+}
+.ms.wp .writer-side .writer-list > div {
+  margin-bottom: 2px;
+  min-height: 44px;
+  padding-right: 4px;
+}
+.ms.wp .writer-side .writer-list > div[data-active="true"] {
+  background: #e8efff;
+  color: #163da0;
+}
+.ms.wp .writer-side .writer-list button:first-child,
+.ms.wp .writer-patterns button,
+.ms.wp .writer-headings button {
+  justify-content: flex-start;
+  flex: 1;
+  text-align: left;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.ms.wp .writer-side .writer-list button:not(:first-child) {
+  padding: 4px;
+}
+.writer-side .writer-list span,
+.writer-side .writer-patterns button > span:not(.writer-mini) {
+  flex: 1;
+  min-width: 0;
+  font-weight: 530;
+}
+.writer-side :is(.writer-list, .writer-patterns) small {
+  display: block;
+  color: #65656d;
+  font-size: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 400;
+}
+.writer-side .writer-mini {
+  display: grid;
+  align-content: center;
+  background: #f4f4f5;
+  gap: 3px;
+  width: 50px;
+  height: 47px;
+  padding: 7px;
+  border: 1px solid #e1e1e2;
+}
+.writer-mini i {
+  height: 2px;
+  background: #888;
+  border-radius: 1px;
+}
+.writer-mini i[data-type="Heading"] {
+  height: 4px;
+  width: 75%;
+  background: #222;
+}
+.writer-mini i[data-type="Quote"] {
+  height: 9px;
+  border-left: 3px solid black;
+  background: #ddd;
+}
+.writer-mini i[data-type="Image"] {
+  height: 13px;
+  background: #bcc7df;
+}
+.writer-mini i[data-type="Button"] {
+  width: 50%;
+  height: 6px;
+  background: #222;
+}
+.ms.wp .writer-side dl {
+  margin: 0;
+  padding: 4px 8px 14px;
+  border-bottom: 1px solid #dedee2;
+}
+.ms.wp .writer-side dl div {
+  justify-content: space-between;
+  padding: 6px 0;
+}
+.writer-side dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.writer-side .writer-headings b {
+  background: #f0f1f4;
+  font-size: 11px;
+  padding: 3px;
+}
+.writer-side .writer-media {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin: 10px 0;
+}
+.ms.wp .writer-side .writer-media button {
+  padding: 1px;
+}
+.writer-media img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.ms.wp :is(.post-fields, .writer-side) .ms-upload {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  border: 1px solid #3456e4;
+  color: #244ac8;
+  background: white;
+  border-radius: 3px;
+  font-size: 13px;
+  width: 100%;
+}
+.ms.wp .ms-right .writer-settings {
+  padding: 4px 16px 16px;
+}
+.ms.wp .ms-right .writer-settings :is(.ms-field, .post-fields) {
+  margin-block: 12px;
+}
+.ms .post-cover {
+  position: relative;
+}
+.ms .post-cover img {
+  border-radius: 3px;
+  display: block;
+  width: 100%;
+  max-height: 160px;
+  object-fit: cover;
+}
+.ms .post-cover button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: #fff;
+  color: #a4222f;
+  border: 1px solid #ddd;
+  padding: 6px;
+}
+.ms .post-fields details {
+  padding: 12px 0;
+  border-block-start: 1px solid var(--line, #ddd);
+}
+.ms .post-fields details:last-child {
+  border-bottom: 1px solid var(--line, #ddd);
+}
+.ms .post-fields summary {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 24px;
+}
+.ms .post-fields summary:after {
+  content: "+";
+  font-size: 17px;
+}
+.ms .post-fields details[open] summary:after {
+  content: "−";
+}
+.ms .ins-settings .post-sticky {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 6px 0;
+}
+.ms .ins-settings .post-sticky input[type="checkbox"] {
+  appearance: auto;
+  width: 15px;
+  min-height: 0;
+  height: 15px;
+  border-radius: 2px;
+  accent-color: #3056ef;
+}
+.ms .post-tags {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.ms .post-fields .post-tags button {
+  background: #7772;
+  color: inherit;
+  border: 0;
+  padding: 4px 8px;
+  min-height: 26px;
+  font-size: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ms.wp .ms-top button[title="List view"][aria-expanded="true"] {
+  background: #202024;
+  color: #fff;
+}
+.ms.wp .ms-top button[title="Block inserter"][aria-expanded="true"] svg {
+  transform: rotate(45deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ms.wp .writer-side,
+  .ms.wp .writer-side .writer-scroll {
+    animation: writer-in 0.16s ease-out;
+  }
+  .ms.wp .ms-top button[title="Block inserter"] svg {
+    transition: transform 0.18s ease-out;
+  }
+  @keyframes writer-in {
+    from {
+      opacity: 0;
+      transform: translateX(-4px);
+    }
+  }
+}
+@media (min-width: 761px) and (max-width: 1000px) {
+  .ms.wp.wp-outline:not(.wp-wide) .ms-work {
+    grid-template-columns: 260px minmax(0, 1fr) 242px;
+  }
+}
+.ms.wp .ms-written button.wp-between {
+  display: flex;
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 2px);
+  left: 50%;
+  translate: -50% 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  width: 22px;
+  height: 22px;
+  padding: 2px;
+  background: #3258df;
+  color: white;
+  border: 0;
+  border-radius: 3px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.ms.wp .ms-written button.wp-between:is(:hover, :focus-visible) {
+  opacity: 1;
+  background: #244ad0;
+}
+.ms.wp .wp-between:before,
+.ms.wp .wp-between:after {
+  content: "";
+  position: absolute;
+  height: 1px;
+  width: min(22vw, 220px);
+  background: #3258df;
+  top: 50%;
+  pointer-events: none;
+}
+.ms.wp .wp-between:before {
+  right: 100%;
+}
+.ms.wp .wp-between:after {
+  left: 100%;
+}
+.ms.wp .wp-media-item {
+  border: 1px solid #d6d6d9;
+  border-radius: 3px;
+  overflow: hidden;
+  font:
+    400 13px/1.5 -apple-system,
+    sans-serif;
+}
+.wp-media-item > :is(img, video, audio) {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  object-fit: contain;
+}
+.ms.wp .wp-media-item > div {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  padding: 14px;
+  flex-wrap: wrap;
+  background: #f7f7f8;
+}
+.ms.wp .wp-media-item .ms-field {
+  display: grid;
+  flex: 1 1 190px;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  font: inherit;
+}
+.ms.wp .wp-media-item .ms-field > span {
+  width: auto;
+  color: #242429;
+}
+.ms.wp .wp-media-item .ms-field input {
+  padding: 9px;
+  border-radius: 2px;
+  color: #1b1b1c;
+  background: #fff;
+  border: 1px solid #98989e;
+  font: inherit;
+  min-height: 37px;
+}
+.ms.wp .wp-media-item :is(.ms-upload, button),
+.ms.wp .wp-gallery > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  border: 1px solid #777;
+  gap: 6px;
+  background: white;
+  color: #1a1b1e;
+  padding: 8px 10px;
+  cursor: pointer;
+  min-height: 38px;
+  font:
+    500 13px/1.4 -apple-system,
+    sans-serif;
+}
+.ms.wp .wp-gallery {
+  grid-template-columns: repeat(auto-fit, minmax(min(236px, 100%), 1fr));
+}
+.ms.wp .wp-gallery > button {
+  grid-column: 1/-1;
+}
+@media (min-width: 761px) and (max-width: 1000px) {
+  .ms.wp.wp-outline .wp-between:before,
+  .ms.wp.wp-outline .wp-between:after {
+    width: 9vw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ms.wp .ms-written button.wp-between {
+    transition: none;
+  }
+}
+.ms.wp .ms-writing {
+  cursor: text;
+  outline: none;
+}
+.wp-selection {
+  position: fixed;
+  z-index: 10;
+  bottom: 75px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #18181c;
+  color: white;
+  border-radius: 4px;
+  padding: 8px 14px;
+  pointer-events: none;
+}
+.wp-shortcuts > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--sd-line);
+}
+.wp-shortcuts kbd {
+  font:
+    500 12px/1.5 -apple-system,
+    sans-serif;
+  background: var(--sd-fill);
+  border-radius: 4px;
+  border: 1px solid var(--sd-line);
+  padding: 4px 7px;
+}
+.ms.wp .ms-top button.bucket-launch span {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+}
+@media (max-width: 1240px) {
+  .ms.wp .ms-top button.bucket-launch span {
+    display: none;
+  }
+}
+@media (max-width: 415px) {
+  .ms.wp .ms-top button.bucket-launch {
+    display: none;
+  }
+}
+
+/* Keep the writing line stationary while the active block changes. */
+.ms.wp .ms-written {
+  outline: 3px solid transparent;
+}
+.ms.wp .ms-written::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: -5px -10px;
+  border-radius: 4px;
+  border-left: 2px solid transparent;
+}
+.ms.wp .ms-written.focused:not(:has(.ms-protected))::before {
+  border-color: #4764ec;
+  background-color: #4764ec09;
+}
+@property --writer-highlight {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #bcd4ff;
+}
+.ms.wp .ms-writing ::selection {
+  color: inherit;
+  background-color: var(--writer-highlight, #bcd4ff);
+}
+.ms.wp .ms-protected .md-site {
+  outline: 1.5px solid transparent;
+  outline-offset: 3px;
+}
+.ms.wp .ms-written.focused .ms-protected .md-site {
+  outline-color: var(--blue);
+}
+.ms.wp .ms-written.focused .wp-lock {
+  color: #2341b9;
+  border-color: #879eff;
+  background-color: #f5f7ff;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ms.wp .ms-writing {
+    --writer-highlight: #e2ebff;
+  }
+  .ms.wp .ms-writing[data-highlight] {
+    --writer-highlight: #a9c8ff;
+    transition: --writer-highlight 160ms ease-out;
+  }
+  @keyframes writer-reveal {
+    from {
+      opacity: 0;
+      translate: 0 4px;
+    }
+  }
+  @keyframes writer-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  .ms.wp .ms-work {
+    transition: grid-template-columns 210ms cubic-bezier(0.22, 0.75, 0.22, 1);
+  }
+  .ms.wp :is(.ms-written, .wp-lock, .ms-protected .md-site, .writer-list > div),
+  .ms.wp .ms-written::before {
+    transition:
+      background-color 180ms ease,
+      border-color 180ms ease,
+      outline-color 180ms ease,
+      color 160ms ease;
+  }
+  .ms.wp :is(button, input, textarea, select, .wp-post-name):not(.md-site *),
+  .wp-slash [role="option"],
+  .media-bucket :is(button, input, select, textarea),
+  .ms .ps-create button {
+    transition:
+      background-color 145ms ease,
+      color 145ms ease,
+      border-color 145ms ease,
+      box-shadow 145ms ease,
+      opacity 145ms ease;
+  }
+  /* A transform here would make the toolbar the containing block of its fixed menu. */
+  .ms.wp .ms-written > .wp-bar {
+    animation: none;
+    opacity: 0;
+    transition: opacity 130ms ease;
+  }
+  .ms.wp .ms-written:is(:hover, :focus-within) > .wp-bar,
+  .ms.wp .ms-written > .wp-bar.wp-open {
+    opacity: 1;
+  }
+  .ms.wp .ms-writing:has(.ms-written:hover) .ms-written:not(:hover) > .wp-bar:not(.wp-open) {
+    opacity: 0;
+  }
+  .ms.wp
+    :is(
+      .writer-scroll > *,
+      .ms-right > .ms-section,
+      .wp-info,
+      .ms-right details[open] > :not(summary),
+      .wp-menu[open] > div,
+      .wp-selection
+    ),
+  .wp-slash,
+  .wp-link-dialog[open],
+  .media-bucket :is(.mb-body aside, .mb-upload) {
+    animation: writer-reveal 165ms cubic-bezier(0.18, 0.75, 0.25, 1);
+  }
+  .ms.wp .wp-more,
+  .ms.wp .ms-written .ms-rich,
+  .ms.wp .writer-side,
+  .ms.wp .ms-right,
+  .ms .sd[open]::backdrop,
+  .media-bucket[open]::backdrop {
+    animation: writer-fade 160ms ease;
+  }
+  .ms.wp .ms-right {
+    transition: opacity 145ms ease;
+  }
+  .ms.wp.wp-wide .ms-right {
+    opacity: 0;
+  }
+  .ms .ps-create footer .ms-blue svg {
+    transition: translate 150ms ease;
+  }
+  .ms .ps-create footer .ms-blue:hover:enabled svg {
+    translate: 2px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ms.wp :is(.ms-work, .ms-written, .wp-bar, .wp-more, button, .ms-left, .ms-right, .ms-field *),
+  .wp-slash,
+  .wp-slash *,
+  .ms .ps-create *,
+  .media-bucket * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -16,7 +16,7 @@ async function getNavigationCollection(siteId: string) {
   })
 }
 
-function sortByOrder(items: { data: unknown }[]) {
+function sortByOrder<T extends {data:unknown}>(items: T[]) {
   return [...items].sort((a, b) => {
     const ao = parseNavigationLinkData(a.data).order
     const bo = parseNavigationLinkData(b.data).order

@@ -1,4 +1,7 @@
+
+import {Ui} from "@/builder/Preferences"
 import { getActiveTeam } from "@/lib/actions/helpers/team"
+import { getAuthSession } from "@/lib/auth"
 import { redirect } from "next/navigation"
 import { WebhookSettings } from "@/components/Settings/WebhookSettings"
 
@@ -11,14 +14,15 @@ export default async function WebhooksSettingsPage({
   const team = await getActiveTeam(siteId)
 
   if (!team) return redirect("/dashboard")
+  if (team.userId !== (await getAuthSession())?.user.id)
+    return <p><Ui text="Only the website owner can manage webhooks." /></p>
 
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-lg font-medium">Webhooks</h3>
+        <h3 className="text-lg font-medium"><Ui text="Webhooks" /></h3>
         <p className="text-sm text-muted-foreground">
-          Configure webhook endpoints to automatically revalidate your frontend
-          when content changes in the CMS.
+          <Ui text="Configure webhook endpoints to automatically revalidate your frontend when content changes in the CMS." />
         </p>
       </div>
 

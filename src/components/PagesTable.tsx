@@ -218,7 +218,7 @@ export function PagesTable({ siteId: propSiteId }: PagesTableProps = {}) {
                     onClick={(e) => {
                       const target = e.target as HTMLElement
                       if (target.closest("button") || target.closest("[role='menu']")) return
-                      router.push(`/dashboard/${team?.id}/projects/website/canva/${page.id}/`)
+                      router.push(`/dashboard/${team?.id}/projects/website/builder/${page.id}/`)
                     }}
                   >
                     <TableCell className="font-medium py-3">
@@ -258,7 +258,7 @@ export function PagesTable({ siteId: propSiteId }: PagesTableProps = {}) {
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem
                               onClick={() =>
-                                router.push(`/dashboard/${team?.id}/projects/website/canva/${page.id}/`)
+                                router.push(`/dashboard/${team?.id}/projects/website/builder/${page.id}/`)
                               }
                             >
                               <Edit className="h-4 w-4 mr-2" /> Edit Page

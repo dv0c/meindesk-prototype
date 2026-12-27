@@ -39,9 +39,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sit
       data: {
         title: body.title,
         slug: body.slug,
-        content: body.content || "",
+        layout: [],
         excerpt: body.excerpt || "",
-        template: body.template || "default",
         status: body.status || "DRAFT",
         order: body.order || 0,
         siteId,

@@ -88,7 +88,7 @@ export default function AdminMarketplacePage() {
     return (
         <div className="max-w-5xl mx-auto space-y-6">
             <div className="flex items-center justify-between">
-                <h2 className="text-2xl font-bold tracking-tight">CraftJS Themes</h2>
+                <h2 className="text-2xl font-bold tracking-tight">Website themes</h2>
                 <Link href="/admin/marketplace/new">
                     <Button>
                         <Plus className="mr-2 h-4 w-4" /> Create Theme

@@ -1,0 +1,130 @@
+button.bd-choice.bd-choice.bd-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 32px;
+  border-radius: 7px;
+  padding: 0 9px;
+  background: #fff;
+  color: #292931;
+  border: 1px solid #dcdce2;
+  font: inherit;
+  cursor: pointer;
+}
+button.bd-choice.bd-choice > span {
+  width: auto;
+  max-width: none;
+  padding: 0;
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: inherit;
+  font: inherit;
+}
+button.bd-choice.bd-choice > svg {
+  width: 13px;
+  height: 13px;
+  opacity: 0.72;
+  flex: none;
+}
+.bd-choice[data-state="open"] > svg {
+  transform: rotate(180deg);
+}
+:is(.ms.fr, .ms.pv, .catalog-bar, .fx-panel) button.bd-choice.bd-choice {
+  background: #252526;
+  color: #eee;
+  border-color: transparent;
+}
+.ms.fr .ms-tools button.bd-choice {
+  width: 90px;
+  font-size: 11px;
+}
+.ms.pv .pv-route button.bd-choice {
+  flex: 1;
+  background: transparent;
+}
+.ms.fr .fr-field button.bd-choice {
+  flex: 1;
+  width: 0;
+}
+.ms.fr .fr-field button.bd-choice span {
+  text-transform: capitalize;
+}
+button.bd-choice.bd-choice:is(:focus-visible, [data-state="open"]) {
+  outline: 1px solid #229cff;
+  outline-offset: -1px;
+}
+.bd-list.bd-list {
+  --bg: #fff;
+  --fg: #232329;
+  --line: #dddde2;
+  --hover: #f1f1f5;
+  --active: #e9f4ff;
+  --accent: #0068bf;
+  position: relative;
+  z-index: 10000;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  padding: 4px;
+  border-radius: 10px;
+  box-shadow: 0 10px 32px #0003;
+  outline: none;
+  min-width: max(142px, var(--radix-dropdown-menu-trigger-width));
+  max-width: min(360px, calc(100vw - 16px));
+  max-height: min(340px, var(--radix-dropdown-menu-content-available-height));
+  overflow: auto;
+  overscroll-behavior: contain;
+  font:
+    500 12px/1.35 system-ui,
+    sans-serif;
+}
+.bd-list.bd-list[data-dark="true"] {
+  --bg: #202022;
+  --fg: #ddd;
+  --line: #404044;
+  --hover: #39393d;
+  --active: #14334b;
+  --accent: #5cc4ff;
+}
+.bd-list .bd-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  cursor: pointer;
+  outline: none;
+  overflow-wrap: anywhere;
+  min-height: 31px;
+  padding: 7px 9px;
+  border-radius: 6px;
+}
+.bd-list .bd-option[data-state="checked"] {
+  background: var(--active);
+  color: var(--accent);
+}
+.bd-list .bd-option[data-highlighted] {
+  background: var(--hover);
+}
+.bd-list .bd-option svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bd-list {
+    animation: bd-in 0.12s ease-out;
+  }
+  @keyframes bd-in {
+    from {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
+  }
+}

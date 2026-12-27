@@ -25,10 +25,11 @@ export function ProjectNavigation({ siteId }: { siteId: string }) {
     }
 
     const isOwner = site?.userId === session?.user?.id
-    const isCMS = (site?.settings as any)?.mode === 'cms'
+    const isCMS = site?.settings?.mode === 'cms'
 
     const navItems = [
         { name: "Overview", href: baseUrl, exact: true, show: true },
+        { name: "Builder", href: baseUrl + "/projects/website/builder/home", show: !isCMS },
         { name: "Articles", href: `${baseUrl}/projects/website/articles`, show: features.articles },
         { name: "Pages", href: `${baseUrl}/projects/website/pages`, show: features.pages },
         { name: "Categories", href: `${baseUrl}/projects/website/categories`, show: features.categories },

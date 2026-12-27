@@ -26,6 +26,7 @@ const SITE_TYPES = [
   { id: "business", title: "Business", icon: Briefcase, desc: "Company Profile" },
   { id: "landing", title: "Landing", icon: Rocket, desc: "Single Page" },
   { id: "store", title: "Store", icon: Globe, desc: "E-Commerce" },
+  { id: "directory", title: "Directory", icon: Globe, desc: "Lists & profiles" },
   { id: "restaurant", title: "Restaurant", icon: Home, desc: "Menu & Booking" },
 ]
 
@@ -108,7 +109,7 @@ export function SetupForm({ className, ...props }: React.ComponentProps<"div">) 
 
       clearTeamsCache()
       toast.success("INITIATING SITE SEQUENCE...")
-      router.push(`/dashboard/${res.id}`)
+      router.push(`/dashboard/${res.id}` + (mode==="builder"?"/projects/website/builder/home":""))
     } catch (err: any) {
       console.error(err)
       toast.error(err.message || "SYSTEM FAILURE")
@@ -171,7 +172,7 @@ export function SetupForm({ className, ...props }: React.ComponentProps<"div">) 
                   {SITE_TYPES.map((type) => (
                     <button
                       key={type.id}
-                      onClick={() => setSiteType(type.id)}
+                      onClick={() => {setSiteType(type.id); setSelectedPages(type.id==="blog"?["home","article","articles"]:["home"])}}
                       className={cn(
                         "group relative h-32 md:h-40 flex flex-col items-center justify-center gap-4 border transition-all duration-300",
                         siteType === type.id
@@ -353,7 +354,7 @@ export function SetupForm({ className, ...props }: React.ComponentProps<"div">) 
                 </p>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-foreground/10 border border-foreground/10 w-full max-w-3xl">
-                  {DEFAULT_PAGES.map((page) => (
+                  {DEFAULT_PAGES.filter(p => siteType==="blog" || !["article","articles"].includes(p.id)).map((page) => (
                     <div
                       key={page.id}
                       onClick={() => togglePage(page.id)}

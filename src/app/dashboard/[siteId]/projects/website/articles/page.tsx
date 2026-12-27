@@ -1,3 +1,5 @@
+import {db} from "@/lib/db"
+import {redirect} from "next/navigation"
 
 import { ArticleTable } from "@/components/ArticlesTable";
 import {
@@ -15,7 +17,8 @@ export const metadata = {
 }
 
 export default async function Page({ params }: { params: Promise<{ siteId: string }> }) {
-    const { siteId } = await params;
+    const { siteId } = await params
+    if(await db.studioWorkspace.findUnique({where:{siteId},select:{id:true}}))redirect("/prototype/"+siteId+"/articles");
     if (!siteId) {
         return <div className="flex flex-1 items-center justify-center p-4">
             <p className="text-muted-foreground">Site not found.</p>

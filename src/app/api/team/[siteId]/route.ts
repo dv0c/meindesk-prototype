@@ -2,7 +2,7 @@
 import { getAuthSession } from "@/lib/auth"; // your auth helper
 import { db } from "@/lib/db"; // Prisma client
 import { deleteResourcesByTag } from "@/lib/cloudinary";
-import { revalidateTag } from "next/cache";
+import { revalidateTag, revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -23,7 +23,7 @@ export async function GET(
     const site = await db.site.findUnique({
       where: { id: siteId },
       include: {
-        user: true, // optional: to return owner info
+        user: {select:{id:true,name:true,image:true}},
         subscription: true,
         features: true,
       },
@@ -46,7 +46,7 @@ export async function GET(
     }
 
     // 4. Return site as the team
-    return NextResponse.json({ site });
+    return NextResponse.json({site:{...site,settings:undefined}});
   } catch (err: any) {
     console.error(err);
     return NextResponse.json(
@@ -132,18 +132,12 @@ export async function PUT(
       return NextResponse.json({ error: "Site not found" }, { status: 404 });
     }
 
-    // 2. Check ownership or membership
-    if (site.userId !== session.user.id) {
-      // Check membership
-      const membershipCheck = await db.site.findUnique({
-        where: { id: siteId },
-        select: { members: { where: { id: session.user.id } } }
-      })
-      if (!membershipCheck?.members.length) {
-        return NextResponse.json({ error: "Access denied" }, { status: 403 });
-      }
+    if(site.userId!==session.user.id) return NextResponse.json({error:"Owner required"},{status:403})
+    if((title!==undefined && (typeof title!=="string"||!title.trim()||title.length>70)) ||
+       (description!==undefined && (typeof description!=="string"||description.length>500))){
+      return NextResponse.json({error:"Invalid website details"},{status:400})
     }
-
+    if(link!==undefined && link!==site.url) return NextResponse.json({error:"Use domain settings to change the URL."},{status:400})
     // 3. Update the site
     // Remove id from features if present, as it causes Prisma error during update
     let featuresData = undefined;
@@ -170,13 +164,14 @@ export async function PUT(
 
     // 4. Revalidate cache for this team/site
     try {
-      revalidateTag(`team-${siteId}`);
-      revalidateTag("active-team");
+      revalidateTag(`team-${siteId}`, "max");
+      revalidateTag("active-team", {expire:0});
+      revalidatePath("/(tenant)/[tenantId]", "layout");
     } catch (e) {
       console.warn("Revalidation failed:", e);
     }
 
-    return NextResponse.json({ site: updatedSite });
+    return NextResponse.json({ site: {...updatedSite,settings:undefined} });
   } catch (err: any) {
     console.error(err);
     return NextResponse.json(

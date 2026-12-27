@@ -1,3 +1,4 @@
+import {releaseResponse} from "@/builder/api"
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@/lib/db"
 
@@ -11,12 +12,15 @@ export async function GET(
     { params }: { params: Promise<{ tenantId: string; collectionId: string }> }
 ) {
     const { tenantId, collectionId } = await params
+    const release = await releaseResponse(req, tenantId, "collections", collectionId)
+    if (release) return release
+
     const { searchParams } = new URL(req.url)
 
     // Query parameters
     const limitParam = searchParams.get("limit")
     const limit = limitParam ? parseInt(limitParam, 10) : 50
-    const status = searchParams.get("status") || "PUBLISHED"
+    const status = "PUBLISHED"
     const orderBy = searchParams.get("orderBy") || "createdAt"
     const orderDir = searchParams.get("orderDir") || "desc"
 

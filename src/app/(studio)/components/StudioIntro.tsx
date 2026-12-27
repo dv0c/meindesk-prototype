@@ -151,39 +151,10 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
         gsap.set(markEl, { gap: 0 })
       }
 
-      // Same component size as header (md). Measure slot, then collapse closed.
-      gsap.set(siteLogo, { opacity: 0, overflow: "hidden", width: "auto" })
-      const slotRect = siteLogo.getBoundingClientRect()
-      const markRect = headerMark?.getBoundingClientRect()
-      const naturalWidth = Math.ceil(slotRect.width)
-      const markWidth = Math.ceil(markRect?.width || slotRect.width)
-      const markHeight = Math.ceil(markRect?.height || slotRect.height)
-      const markOffsetX = (markRect?.left || slotRect.left) - slotRect.left
-      const markOffsetY = (markRect?.top || slotRect.top) - slotRect.top
-      gsap.set(siteLogo, {
-        width: 0,
-        minWidth: 0,
-        paddingLeft: 0,
-        paddingRight: 0,
-        marginRight: 0,
-        opacity: 0,
-        overflow: "hidden",
-      })
-
-      // Island stays centered: shrink equally so the left edge sits on the logo/nav seam,
-      // then grow both sides — center never moves.
-      const islandFullWidth = Math.ceil(headerIsland.getBoundingClientRect().width)
-      const embraceWidth = Math.max(naturalWidth, 1)
-      const islandStartWidth = Math.max(islandFullWidth - embraceWidth * 2, 0)
-      gsap.set(headerIsland, {
-        width: islandStartWidth,
-        marginLeft: "auto",
-        marginRight: "auto",
-        maxWidth: "none",
-        boxSizing: "border-box",
-        overflow: "visible",
-        opacity: 0,
-      })
+      // Keep the entire row in its final layout. Only the backdrop opens.
+      gsap.set(siteLogo, { opacity: 0 })
+      gsap.set(headerIsland, { opacity: 0 })
+      const markHeight = (headerMark ?? siteLogo).getBoundingClientRect().height
 
       // Center intro scale: md mark blown up, lands at scale 1 = exact header match
       const INTRO_SCALE = Math.min(2.75, Math.max(2.1, (fullHeight * 0.08) / Math.max(markHeight, 1)))
@@ -210,15 +181,8 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
           restRoot.style.backgroundColor = "#f6f5f1"
         }
 
-        gsap.set(headerIsland, {
-          opacity: 1,
-          clearProps: "width,marginLeft,marginRight,maxWidth,boxSizing",
-        })
-        gsap.set(siteLogo, {
-          opacity: 1,
-          width: "auto",
-          clearProps: "width,minWidth,padding,margin,overflow,opacity",
-        })
+        clearInline(headerIsland, ["opacity", "--logo-inset"])
+        clearInline(siteLogo, ["opacity"])
         ;[...introItems, ...restSections, ...inlineMedia].forEach((el) => {
           gsap.set(el, { clearProps: "opacity,transform" })
         })
@@ -239,23 +203,6 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
         clearInline(hero, ["height", "min-height", "overflow"])
         if (heroMedia) clearInline(heroMedia, ["transform"])
         clearInline(restRoot, ["background-color", "min-height"])
-        clearInline(headerIsland, [
-          "opacity",
-          "width",
-          "margin-left",
-          "margin-right",
-          "max-width",
-          "box-sizing",
-          "overflow",
-        ])
-        clearInline(siteLogo, [
-          "width",
-          "min-width",
-          "padding",
-          "margin",
-          "overflow",
-          "opacity",
-        ])
       }
 
       tl = gsap.timeline({
@@ -361,8 +308,10 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
         "fill",
       )
 
-      // 4. Header appears starting at the logo/nav seam (red marker)
-      tl.add("headerIn", "+=0.35")
+      tl.add("headerIn", "+=0.15")
+      tl.set(headerIsland, {
+        "--logo-inset": () => siteLogo.getBoundingClientRect().width + "px",
+      }, "headerIn")
       tl.to(
         headerIsland,
         {
@@ -376,52 +325,26 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
       // 5. Island opens left to embrace logo while the mark flies in
       tl.add("flight", "+=0.12")
 
-      const logoFlight = { x: 0, y: 0, scale: 1 }
-      tl.call(
-        () => {
-          gsap.set(hero, { overflow: "visible" })
-          const from = floatLogo.getBoundingClientRect()
-          const slot = siteLogo.getBoundingClientRect()
-          // Centered grow: left edge moves left by embraceWidth
-          const destCenterX =
-            slot.left - embraceWidth + markOffsetX + markWidth / 2
-          const destCenterY = slot.top + markOffsetY + markHeight / 2
-          logoFlight.x = destCenterX - (from.left + from.width / 2)
-          logoFlight.y = destCenterY - (from.top + from.height / 2)
-          logoFlight.scale = 1
-        },
-        undefined,
-        "flight",
-      )
+      const logoFlight = { x: 0, y: 0 }
+      tl.call(() => {
+        const from = (logoMark() ?? floatLogo).getBoundingClientRect()
+        const to = (headerMark ?? siteLogo).getBoundingClientRect()
+        logoFlight.x = to.left + to.width / 2 - (from.left + from.width / 2)
+        logoFlight.y = to.top + to.height / 2 - (from.top + from.height / 2)
+      }, undefined, "flight")
 
-      tl.to(
-        headerIsland,
-        {
-          width: islandFullWidth,
-          duration: 0.95,
-          ease: "power3.inOut",
-        },
-        "flight",
-      )
-
-      tl.to(
-        siteLogo,
-        {
-          width: naturalWidth,
-          paddingLeft: 6,
-          paddingRight: 4,
-          duration: 0.95,
-          ease: "power3.inOut",
-        },
-        "flight",
-      )
+      tl.to(headerIsland, {
+        "--logo-inset": "0px",
+        duration: 0.95,
+        ease: "power3.inOut",
+      }, "flight")
 
       tl.to(
         floatLogo,
         {
           x: () => logoFlight.x,
           y: () => logoFlight.y,
-          scale: () => logoFlight.scale,
+          scale: 1,
           duration: 0.95,
           ease: "power3.inOut",
         },
@@ -441,15 +364,7 @@ function StudioIntroOverlay({ onComplete }: { onComplete: () => void }) {
           // Instant filled state for seamless swap — does not touch normal hover CSS
           siteLogo.setAttribute("data-logo-fill-lock", "1")
 
-          gsap.set(headerIsland, {
-            width: "100%",
-            clearProps: "width,marginLeft,marginRight,maxWidth,boxSizing,overflow",
-          })
-          gsap.set(siteLogo, {
-            opacity: 1,
-            width: "auto",
-            clearProps: "width,minWidth,padding,margin,overflow",
-          })
+          gsap.set(siteLogo, { opacity: 1 })
           gsap.set(floatLogo, { autoAlpha: 0 })
 
           // Keep filled, re-enable transitions, then animate out of hover

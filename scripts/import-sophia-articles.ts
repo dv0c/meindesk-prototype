@@ -143,7 +143,7 @@ async function main() {
       ? new Date(row.createdAt)
       : postDateBySlug.get(row.slug)
 
-    const articleData: Record<string, any> = {
+    const articleData = {
       title: row.title,
       slug: row.slug,
       excerpt,

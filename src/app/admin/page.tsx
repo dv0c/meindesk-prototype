@@ -15,7 +15,7 @@ export default function AdminPage() {
                     href="/admin/builder-2"
                     className="rounded-md border px-3 py-2 text-sm hover:bg-muted"
                 >
-                    Open Builder v2
+                    Open website builder
                 </Link>
             </div>
             <AdminUserList />

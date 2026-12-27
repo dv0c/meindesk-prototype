@@ -15,7 +15,10 @@ export interface Site {
   createdAt: string
   updatedAt: string
   userId?: string
+  settings?: { mode?: string; type?: string }
   features: {
+    viewslimit?: number
+    ratelimit?: number
     articles: boolean
     pages: boolean
     categories: boolean

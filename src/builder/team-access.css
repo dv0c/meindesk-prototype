@@ -1,0 +1,188 @@
+.team-access {
+  --ta-fg: #19191c;
+  --ta-muted: #696974;
+  --ta-line: #e3e3e8;
+  --ta-bg: #f5f5f8;
+  --ta-action: #202024;
+  --ta-contrast: white;
+  font:
+    500 13px/1.5 var(--font-geist-sans),
+    -apple-system,
+    sans-serif;
+  color: var(--ta-fg);
+  text-align: left;
+  min-width: 0;
+}
+.team-inbox {
+  background: white;
+  border: 1px solid var(--ta-line);
+  padding: 20px;
+  border-radius: 16px;
+  margin-bottom: 20px;
+}
+.team-inbox h2 {
+  margin-bottom: 10px;
+}
+.sd-dark .team-access {
+  --ta-fg: #f3f3f4;
+  --ta-muted: #a3a3ae;
+  --ta-line: #333336;
+  --ta-bg: #262628;
+  --ta-action: #0782e8;
+}
+.team-access form {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 18px;
+}
+.team-access form > label {
+  font-weight: 620;
+}
+.team-access
+  :is(form > div, form > div > label, nav, .team-person, .team-check, footer, [role="status"]) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.team-access form > div > label {
+  flex: 1;
+  background: var(--ta-bg);
+  padding: 0 10px;
+  border: 1px solid var(--ta-line);
+  border-radius: 8px;
+  min-width: 0;
+}
+.team-access form > div > label:focus-within {
+  border-color: #128cff;
+  box-shadow: 0 0 0 2px #128cff21;
+}
+.team-access :is(svg, img) {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.team-access form label input[type="email"] {
+  background: transparent;
+  border: none;
+  outline: 0;
+  color: inherit;
+  padding: 0;
+  width: 100%;
+  min-width: 0;
+  height: 37px;
+  font: inherit;
+  box-shadow: none;
+}
+.team-access p,
+.team-access footer {
+  font:
+    400 12px/1.55 var(--font-geist-sans),
+    -apple-system,
+    sans-serif;
+  color: var(--ta-muted);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.team-access [role="alert"] {
+  color: #e14b50;
+  padding-bottom: 10px;
+}
+.team-access [role="status"] {
+  color: #169f74;
+  padding-bottom: 10px;
+}
+.team-access nav {
+  border-bottom: 1px solid var(--ta-line);
+  gap: 14px;
+}
+:is(.ms, .ws) .team-access button:not(.md-site *) {
+  font: inherit;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  cursor: pointer;
+  background: transparent;
+  color: inherit;
+}
+:is(.ms, .ws) .team-access form button.team-primary:not(.md-site *),
+.ws .team-access .team-person button.team-primary:not(.md-site *) {
+  background: var(--ta-action);
+  color: var(--ta-contrast);
+  min-height: 39px;
+  padding-inline: 15px;
+}
+:is(.ms, .ws) .team-access button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+:is(.ms, .ws) .team-access button.team-remove:not(.md-site *) {
+  font-size: 12px;
+  color: #dc434b;
+}
+:is(.ms, .ws) .team-access button:hover:not(:disabled, .team-primary, .md-site *) {
+  background: var(--ta-bg);
+}
+:is(.ms, .ws) .team-access nav button:not(.md-site *) {
+  padding: 10px 0;
+  color: var(--ta-muted);
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+}
+:is(.ms, .ws) .team-access nav button[aria-pressed="true"]:not(.md-site *) {
+  border-color: #158df9;
+  color: var(--ta-fg);
+}
+.team-access nav small,
+.team-person > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  background: var(--ta-bg);
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+.team-access nav button:last-child {
+  margin-left: auto;
+  width: 32px;
+}
+.team-person {
+  padding: 13px 0;
+  border-bottom: 1px solid var(--ta-line);
+  flex-wrap: wrap;
+}
+.team-person > b,
+.team-person > img {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  background: var(--ta-bg);
+  border-radius: 50%;
+  object-fit: cover;
+}
+.team-person > div:first-of-type {
+  flex: 1;
+  min-width: 100px;
+  overflow-wrap: anywhere;
+}
+.team-person strong {
+  font: inherit;
+  font-weight: 600;
+}
+.team-access .team-empty {
+  padding: 24px 0;
+  text-align: center;
+  border-bottom: 1px solid var(--ta-line);
+}
+.team-access footer {
+  align-items: flex-start;
+  padding: 15px 0 0;
+}
+.team-access footer svg {
+  margin-top: 2px;
+}

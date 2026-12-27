@@ -1,25 +1,7 @@
-export interface StudioLegalEntity {
-  brandName: string
-  brandRole: string
-  operatorName: string
-  operatorRole: string
-  afm: string
-  doy: string
-  addressLine: string
-  city: string
-  postalCode: string
-  email: string
-  phoneLandline: string
-  phoneMobile: string
-  website: string
-  operatorWebsite: string
-}
-
 export interface StudioLegalSection {
   heading: string
   paragraphs: string[]
 }
-
 export interface StudioLegalDoc {
   slug: "privacy" | "cookies" | "terms"
   eyebrow: string
@@ -30,13 +12,12 @@ export interface StudioLegalDoc {
   disclaimer: string
   sections: StudioLegalSection[]
 }
-
 export interface StudioLegalPages {
   backHome: string
   privacyLink: string
   cookiesLink: string
   termsLink: string
-  partnershipLine: string
+  contactLine: string
   cookieBanner: {
     message: string
     acceptLabel: string
@@ -46,35 +27,17 @@ export interface StudioLegalPages {
   cookies: StudioLegalDoc
   terms: StudioLegalDoc
 }
-
-export const STUDIO_LEGAL_ENTITY: StudioLegalEntity = {
-  brandName: "MEINDESK Studio",
-  brandRole: "brand",
-  operatorName: "ΛΥΚΟΥΣΗΣ ΓΕΩΡΓΙΟΣ | DATA BASE",
-  operatorRole: "operator",
-  afm: "150274194",
-  doy: "ΔΟΥ Αμαλιάδας",
-  addressLine: "25ης Μαρτίου 24",
-  city: "Αμαλιάδα",
-  postalCode: "272 00",
-  email: "database.amal@gmail.com",
-  phoneLandline: "+30 2622 027902",
-  phoneMobile: "+30 698 687 1900",
-  website: "https://meindesk.gr",
-  operatorWebsite: "https://data-base.gr",
-}
-
 export const STUDIO_LEGAL_PAGES: Record<"el" | "en", StudioLegalPages> = {
   el: {
     backHome: "Αρχική",
     privacyLink: "Απόρρητο",
     cookiesLink: "Cookies",
     termsLink: "Όροι",
-    partnershipLine:
-      "Το MEINDESK Studio είναι εμπορικό brand. Έργα, παραστατικά και επεξεργασία δεδομένων γίνονται προς το παρόν μέσω DataBase (ΛΥΚΟΥΣΗΣ ΓΕΩΡΓΙΟΣ).",
+    contactLine:
+      "Για μια πρώτη συζήτηση χωρίς δέσμευση, γράψτε στο hello@meindesk.gr.",
     cookieBanner: {
       message:
-        "Χρησιμοποιούμε απαραίτητα cookies για τη λειτουργία του ιστότοπου. Μάθετε περισσότερα στην πολιτική cookies.",
+        "Ο ιστότοπος χρησιμοποιεί cookies και τοπική αποθήκευση για λειτουργίες και στατιστικά επισκέψεων.",
       acceptLabel: "Εντάξει",
       moreLabel: "Πολιτική cookies",
     },
@@ -83,40 +46,37 @@ export const STUDIO_LEGAL_PAGES: Record<"el" | "en", StudioLegalPages> = {
       eyebrow: "Νομικά",
       title: "Πολιτική απορρήτου",
       updatedLabel: "Τελευταία ενημέρωση",
-      updatedDate: "16 Δεκεμβρίου 2026",
+      updatedDate: "28 Δεκεμβρίου 2026",
       intro:
         "Η παρούσα πολιτική εξηγεί ποιος επεξεργάζεται τα δεδομένα σας όταν επικοινωνείτε μέσω meindesk.gr και πώς τα χρησιμοποιούμε.",
       disclaimer:
-        "Το κείμενο είναι ενημερωτικό πρότυπο για τον ιστότοπο και δεν αποτελεί νομική συμβουλή.",
+        "Για θέματα απορρήτου επικοινωνήστε στο hello@meindesk.gr.",
       sections: [
         {
           heading: "1. Ποιος είναι υπεύθυνος επεξεργασίας",
           paragraphs: [
-            "Το MEINDESK Studio είναι εμπορικό brand παρουσίασης υπηρεσιών σχεδιασμού και ανάπτυξης.",
-            "Υπεύθυνος επεξεργασίας, προς το παρόν, είναι η επιχείρηση ΛΥΚΟΥΣΗΣ ΓΕΩΡΓΙΟΣ | DATA BASE, 25ης Μαρτίου 24, Αμαλιάδα 272 00, ΑΦΜ 150274194, ΔΟΥ Αμαλιάδας.",
-            "Επικοινωνία για θέματα δεδομένων: database.amal@gmail.com ή hello@meindesk.gr.",
+            "Την επικοινωνία για το meindesk.gr διαχειρίζεται ο Αναστάσιος Μεϊντάνης. Για αιτήματα σχετικά με τα δεδομένα σας μπορείτε να γράψετε στο hello@meindesk.gr.",
           ],
         },
         {
           heading: "2. Τι δεδομένα συλλέγουμε",
           paragraphs: [
             "Στοιχεία επικοινωνίας που μας δίνετε εσείς: ονοματεπώνυμο, τηλέφωνο, email, επωνυμία επιχείρησης, περιεχόμενο μηνύματος ή brief στο /start.",
-            "Τεχνικά απαραίτητα δεδομένα λειτουργίας (π.χ. βασικά logs διακομιστή, προτίμηση cookie banner στο πρόγραμμα περιήγησής σας).",
+            "Για τη λειτουργία του ιστοτόπου και τα στατιστικά επισκέψεων χρησιμοποιούνται τεχνικά στοιχεία όπως διεύθυνση IP, τύπος συσκευής, σελίδες που επισκεφθήκατε και αναγνωριστικά επισκέπτη και συνεδρίας.",
             "Δεν ζητάμε ούτε επεξεργαζόμαστε ειδικές κατηγορίες δεδομένων μέσω αυτής της φόρμας.",
           ],
         },
         {
           heading: "3. Σκοποί και νομική βάση",
           paragraphs: [
-            "Απάντηση σε αιτήματα και προετοιμασία προσφοράς έργου (προσυμβατική επικοινωνία).",
-            "Εκτέλεση σύμβασης όταν προχωρήσετε σε συνεργασία.",
+            "Χρησιμοποιούμε τα στοιχεία που μας στέλνετε για να απαντήσουμε σε ερωτήσεις και να συζητήσουμε πιθανή συνεργασία κατόπιν αιτήματός σας.",
             "Νόμιμο συμφέρον για ασφαλή λειτουργία του ιστότοπου και προστασία από κατάχρηση.",
           ],
         },
         {
           heading: "4. Διατήρηση",
           paragraphs: [
-            "Τα στοιχεία αιτημάτων διατηρούνται όσο χρειάζεται για επικοινωνία και ολοκλήρωση της συνεργασίας, και στη συνέχεια για όσο επιβάλλουν φορολογικές/λογιστικές υποχρεώσεις όπου εφαρμόζονται.",
+            "Διατηρούμε τα στοιχεία του αιτήματός σας για όσο χρειάζεται για την επικοινωνία μας και για τυχόν νόμιμες υποχρεώσεις διατήρησης.",
             "Μπορείτε να ζητήσετε διαγραφή όταν δεν υπάρχει άλλη νόμιμη υποχρέωση διατήρησης.",
           ],
         },
@@ -131,7 +91,7 @@ export const STUDIO_LEGAL_PAGES: Record<"el" | "en", StudioLegalPages> = {
           heading: "6. Δικαιώματά σας",
           paragraphs: [
             "Έχετε δικαίωμα πρόσβασης, διόρθωσης, διαγραφής, περιορισμού, εναντίωσης και φορητότητας όπου εφαρμόζεται ο GDPR.",
-            "Για άσκηση δικαιωμάτων γράψτε στο database.amal@gmail.com. Μπορείτε επίσης να απευθυνθείτε στην Αρχή Προστασίας Δεδομένων Προσωπικού Χαρακτήρα (www.dpa.gr).",
+            "Για την άσκηση δικαιωμάτων γράψτε στο hello@meindesk.gr. Μπορείτε επίσης να απευθυνθείτε στην Αρχή Προστασίας Δεδομένων Προσωπικού Χαρακτήρα (www.dpa.gr).",
           ],
         },
       ],
@@ -141,11 +101,11 @@ export const STUDIO_LEGAL_PAGES: Record<"el" | "en", StudioLegalPages> = {
       eyebrow: "Νομικά",
       title: "Πολιτική cookies",
       updatedLabel: "Τελευταία ενημέρωση",
-      updatedDate: "16 Δεκεμβρίου 2026",
+      updatedDate: "28 Δεκεμβρίου 2026",
       intro:
-        "Ο ιστότοπος meindesk.gr χρησιμοποιεί ελάχιστα cookies/τοπική αποθήκευση για βασική λειτουργία.",
+        "Πληροφορίες για τα cookies, τα στατιστικά επισκέψεων και τα τοπικά προσχέδια του Prototype.",
       disclaimer:
-        "Το κείμενο είναι ενημερωτικό πρότυπο για τον ιστότοπο και δεν αποτελεί νομική συμβουλή.",
+        "Τα προσχέδια των demos αποθηκεύονται στο συγκεκριμένο πρόγραμμα περιήγησης.",
       sections: [
         {
           heading: "1. Τι είναι τα cookies",
@@ -157,15 +117,14 @@ export const STUDIO_LEGAL_PAGES: Record<"el" | "en", StudioLegalPages> = {
           heading: "2. Τι χρησιμοποιούμε εδώ",
           paragraphs: [
             "Απαραίτητα: αποθήκευση ότι είδατε/αποδεχθήκατε το cookie banner, και (αν υπάρχει) ότι έχει ολοκληρωθεί το intro animation στη σύνοδο.",
-            "Δεν φορτώνουμε αυτή τη στιγμή διαφημιστικά ή third-party analytics cookies από το Studio homepage.",
-            "Αν στο μέλλον προστεθούν προαιρετικά cookies μέτρησης, θα ζητηθεί ξεχωριστή συναίνεση.",
+            "Στατιστικά επισκέψεων: το cookie _md_vid αναγνωρίζει τον επισκέπτη για έως 365 ημέρες και το _md_sid στο sessionStorage συνδέει τις προβολές της ίδιας συνεδρίας.",
+            "Η διαγραφή των δεδομένων του ιστοτόπου διαγράφει επίσης τις τοπικές αλλαγές στα demos του Prototype.",
           ],
         },
         {
           heading: "3. Πώς να αλλάξετε προτίμηση",
           paragraphs: [
             "Μπορείτε να διαγράψετε τα δεδομένα ιστότοπου από τις ρυθμίσεις του browser σας. Στην επόμενη επίσκεψη το banner θα εμφανιστεί ξανά.",
-            "Για τη σχετική επιχείρηση DataBase δείτε επίσης το data-base.gr.",
           ],
         },
       ],
@@ -173,54 +132,29 @@ export const STUDIO_LEGAL_PAGES: Record<"el" | "en", StudioLegalPages> = {
     terms: {
       slug: "terms",
       eyebrow: "Νομικά",
-      title: "Όροι χρήσης & συνεργασίας",
+      title: "Όροι χρήσης",
       updatedLabel: "Τελευταία ενημέρωση",
-      updatedDate: "16 Δεκεμβρίου 2026",
+      updatedDate: "28 Δεκεμβρίου 2026",
       intro:
-        "Οι παρόντες όροι περιγράφουν πώς παρουσιάζονται οι υπηρεσίες στο MEINDESK Studio και ποιος εκτελεί/τιμολογεί τα έργα.",
+        "Εξερευνήστε τα έργα και επικοινωνήστε για να συζητήσουμε μια πιθανή συνεργασία.",
       disclaimer:
-        "Το κείμενο είναι ενημερωτικό πρότυπο για τον ιστότοπο και δεν αποτελεί νομική συμβουλή.",
+        "Η επικοινωνία είναι δωρεάν και δεν σας δεσμεύει.",
       sections: [
         {
-          heading: "1. Brand και φορέας",
-          paragraphs: [
-            "Το MEINDESK Studio είναι εμπορικό brand για παρουσίαση και προώθηση υπηρεσιών ιστοσελίδων, e-shop, εφαρμογών και ψηφιακής προώθησης.",
-            "Προς το παρόν, η εκτέλεση έργων, η συμβατική σχέση και η έκδοση παραστατικών γίνονται από την επιχείρηση ΛΥΚΟΥΣΗΣ ΓΕΩΡΓΙΟΣ | DATA BASE (ΑΦΜ 150274194, ΔΟΥ Αμαλιάδας, 25ης Μαρτίου 24, Αμαλιάδα).",
-            "Αιτήματα μέσω meindesk.gr /start αποτελούν ενδιαφέρον συνεργασίας που χειρίζεται ο παραπάνω φορέας, έως ότου υπάρξει ξεχωριστή νομική οντότητα MEINDESK.",
-          ],
+          heading: "1. Παρουσίαση έργων",
+          paragraphs: ["Το MEINDESK Studio είναι το προσωπικό portfolio του Αναστάσιου Μεϊντάνη. Δεν έχει γίνει έναρξη επιχειρηματικής δραστηριότητας. Μπορείτε να εξερευνήσετε τα έργα και να δοκιμάσετε το Prototype χωρίς χρέωση."],
         },
         {
-          heading: "2. Υπηρεσίες και τιμές",
-          paragraphs: [
-            "Οι τιμές στον ιστότοπο (ενδεικτικά από €150 έως €900 για τα τρία βασικά πακέτα sites) εμφανίζονται χωρίς ΦΠΑ 24%, εκτός αν επιλέξετε εμφάνιση με ΦΠΑ.",
-            "Κατά τη χρέωση προστίθεται ΦΠΑ 24% (ή ο εκάστοτε ισχύων συντελεστής). Μεγαλύτερα ή ειδικά έργα και ψηφιακή προώθηση τιμολογούνται κατόπιν συνεννόησης / γραπτής προσφοράς.",
-          ],
+          heading: "2. Εκδήλωση ενδιαφέροντος",
+          paragraphs: ["Μοιραστείτε την ιδέα σας μέσω της φόρμας επικοινωνίας ή του σύντομου ερωτηματολογίου. Μπορούμε να συζητήσουμε τις ανάγκες σας, πιθανές λύσεις και ένα ενδεικτικό χρονοδιάγραμμα. Η επικοινωνία δεν συνιστά παραγγελία, κράτηση ή σύμβαση."],
         },
         {
-          heading: "3. Πληρωμές και παράδοση",
-          paragraphs: [
-            "Για σταθερά έργα συνηθίζεται 50% στην έναρξη και 50% στην έγκριση παράδοσης, ή πληρωμές ανά ορόσημο.",
-            "Η πλήρης ιδιοκτησία κώδικα/παραδοτέων μεταβιβάζεται μετά την εξόφληση, εκτός αν συμφωνηθεί διαφορετικά γραπτώς.",
-          ],
+          heading: "3. Κόστος και επόμενα βήματα",
+          paragraphs: ["Τα πακέτα, οι τιμές και οι υπολογισμοί ΦΠΑ είναι ενδεικτικά παραδείγματα για τον προϋπολογισμό σας. Δεν γίνονται δεκτές παραγγελίες, προκαταβολές ή πληρωμές. Αν υπάρχει αμοιβαίο ενδιαφέρον, η ανάθεση έργου μπορεί να προχωρήσει μόνο μετά τη νόμιμη έναρξη δραστηριότητας και με ξεχωριστή γραπτή συμφωνία για αντικείμενο, κόστος, παράδοση και δικαιώματα χρήσης."],
         },
         {
-          heading: "4. Υποστήριξη",
-          paragraphs: [
-            "Τα custom έργα περιλαμβάνουν συνήθως 30 ημέρες υποστήριξης μετά τη δημοσίευση, όπως αναφέρεται στην προσφορά.",
-          ],
-        },
-        {
-          heading: "5. Ευθύνη",
-          paragraphs: [
-            "Καταβάλλουμε προσπάθεια για ακρίβεια περιεχομένου στον ιστότοπο. Δεν ευθυνόμαστε για έμμεσες ζημίες από χρήση πληροφοριών του site χωρίς συμβατική σχέση.",
-            "Η συμβατική ευθύνη για παραδοτέα έργου ορίζεται στην αντίστοιχη προσφορά/σύμβαση με τον φορέα DataBase.",
-          ],
-        },
-        {
-          heading: "6. Δίκαιο",
-          paragraphs: [
-            "Εφαρμοστέο δίκαιο είναι το ελληνικό. Αρμόδια είναι τα δικαστήρια της περιοχής Αμαλιάδας / Ηλείας, εκτός αν ο νόμος ορίζει διαφορετικά.",
-          ],
+          heading: "4. Δοκιμή του Prototype",
+          paragraphs: ["Οι αλλαγές στα δοκιμαστικά έργα αποθηκεύονται στον browser σας. Χρησιμοποιήστε δοκιμαστικό περιεχόμενο χωρίς εμπιστευτικές πληροφορίες."],
         },
       ],
     },
@@ -230,11 +164,11 @@ export const STUDIO_LEGAL_PAGES: Record<"el" | "en", StudioLegalPages> = {
     privacyLink: "Privacy",
     cookiesLink: "Cookies",
     termsLink: "Terms",
-    partnershipLine:
-      "MEINDESK Studio is a commercial brand. Projects, invoicing, and data processing currently run through DataBase (LYKOUSIS GEORGIOS).",
+    contactLine:
+      "For a first conversation with no commitment, email hello@meindesk.gr.",
     cookieBanner: {
       message:
-        "We use necessary cookies for site operation. Learn more in our cookie policy.",
+        "This site uses cookies and browser storage for site features and visitor statistics.",
       acceptLabel: "Got it",
       moreLabel: "Cookie policy",
     },
@@ -243,40 +177,37 @@ export const STUDIO_LEGAL_PAGES: Record<"el" | "en", StudioLegalPages> = {
       eyebrow: "Legal",
       title: "Privacy policy",
       updatedLabel: "Last updated",
-      updatedDate: "16 December 2026",
+      updatedDate: "28 December 2026",
       intro:
         "This policy explains who processes your data when you contact us via meindesk.gr and how it is used.",
       disclaimer:
-        "This is an informational website template and is not legal advice.",
+        "For privacy questions, email hello@meindesk.gr.",
       sections: [
         {
           heading: "1. Data controller",
           paragraphs: [
-            "MEINDESK Studio is a commercial brand used to present design and development services.",
-            "The data controller, for now, is LYKOUSIS GEORGIOS | DATA BASE, 25is Martiou 24, Amaliada 272 00, VAT 150274194, Tax Office of Amaliada.",
-            "Privacy contact: database.amal@gmail.com or hello@meindesk.gr.",
+            "Anastasios Meintanis manages inquiries for meindesk.gr. For requests about your personal data, email hello@meindesk.gr.",
           ],
         },
         {
           heading: "2. Data we collect",
           paragraphs: [
             "Contact details you submit: name, phone, email, company name, and message/brief content via /start.",
-            "Necessary technical data for site operation (e.g. basic server logs, cookie-banner preference in your browser).",
+            "Site operation and traffic statistics use technical data such as IP addresses, device type, pages visited and visitor and session identifiers.",
             "We do not request special-category personal data through these forms.",
           ],
         },
         {
           heading: "3. Purposes and legal bases",
           paragraphs: [
-            "Responding to inquiries and preparing project quotes (pre-contractual steps).",
-            "Contract performance when you proceed with a project.",
+            "We use the details you send to respond to questions and discuss potential projects at your request.",
             "Legitimate interest in running a secure website and preventing abuse.",
           ],
         },
         {
           heading: "4. Retention",
           paragraphs: [
-            "Inquiry data is kept as long as needed for communication and delivery, then as required by accounting/tax rules where applicable.",
+            "We retain inquiry details for as long as needed for our correspondence and any applicable legal retention obligations.",
             "You may request deletion when no other legal retention duty applies.",
           ],
         },
@@ -291,7 +222,7 @@ export const STUDIO_LEGAL_PAGES: Record<"el" | "en", StudioLegalPages> = {
           heading: "6. Your rights",
           paragraphs: [
             "Under the GDPR you may request access, rectification, erasure, restriction, objection, and portability where applicable.",
-            "Contact database.amal@gmail.com. You may also contact the Hellenic DPA (www.dpa.gr).",
+            "Email hello@meindesk.gr to exercise your rights. You may also contact the Hellenic Data Protection Authority (www.dpa.gr).",
           ],
         },
       ],
@@ -301,11 +232,11 @@ export const STUDIO_LEGAL_PAGES: Record<"el" | "en", StudioLegalPages> = {
       eyebrow: "Legal",
       title: "Cookie policy",
       updatedLabel: "Last updated",
-      updatedDate: "16 December 2026",
+      updatedDate: "28 December 2026",
       intro:
-        "meindesk.gr uses minimal cookies/local storage needed for basic operation.",
+        "Information about cookies, visitor statistics and local Prototype drafts.",
       disclaimer:
-        "This is an informational website template and is not legal advice.",
+        "Demo drafts are saved in this browser.",
       sections: [
         {
           heading: "1. What cookies are",
@@ -317,15 +248,14 @@ export const STUDIO_LEGAL_PAGES: Record<"el" | "en", StudioLegalPages> = {
           heading: "2. What we use here",
           paragraphs: [
             "Necessary: remembering that you accepted the cookie banner, and (if present) that the intro animation has already played in this session.",
-            "We do not currently load advertising or third-party analytics cookies on the Studio homepage.",
-            "If optional measurement cookies are added later, separate consent will be requested.",
+            "Visitor statistics: the _md_vid cookie identifies a visitor for up to 365 days. The _md_sid value in sessionStorage links views in the same session.",
+            "Clearing site data also deletes local changes to the Prototype demos.",
           ],
         },
         {
           heading: "3. Changing preferences",
           paragraphs: [
             "Clear site data in your browser settings. The banner will show again on the next visit.",
-            "See also data-base.gr for the operating business.",
           ],
         },
       ],
@@ -333,54 +263,29 @@ export const STUDIO_LEGAL_PAGES: Record<"el" | "en", StudioLegalPages> = {
     terms: {
       slug: "terms",
       eyebrow: "Legal",
-      title: "Terms of use & engagement",
+      title: "Terms of use",
       updatedLabel: "Last updated",
-      updatedDate: "16 December 2026",
+      updatedDate: "28 December 2026",
       intro:
-        "These terms describe how services are presented under MEINDESK Studio and who delivers/invoices the work.",
+        "Explore the portfolio and get in touch about a potential project.",
       disclaimer:
-        "This is an informational website template and is not legal advice.",
+        "Inquiries are free and carry no commitment.",
       sections: [
         {
-          heading: "1. Brand and operator",
-          paragraphs: [
-            "MEINDESK Studio is a commercial brand for presenting websites, storefronts, apps, and digital promotion services.",
-            "For now, project delivery, contracting, and invoicing are handled by LYKOUSIS GEORGIOS | DATA BASE (VAT 150274194, Tax Office of Amaliada, 25is Martiou 24, Amaliada).",
-            "Inquiries via meindesk.gr /start are handled by that operator until a separate MEINDESK legal entity exists.",
-          ],
+          heading: "1. Portfolio",
+          paragraphs: ["MEINDESK Studio is the personal portfolio of Anastasios Meintanis. Business activity has not yet been registered. You can explore the work and try Prototype at no charge."],
         },
         {
-          heading: "2. Services and pricing",
-          paragraphs: [
-            "Site prices on this website (typically €150–€900 for the three main packages) are shown ex-VAT (24%), unless you switch the toggle to include VAT.",
-            "Invoices add 24% VAT (or the then-applicable rate). Larger/custom work and digital promotion are confirmed in a written quote.",
-          ],
+          heading: "2. Getting in touch",
+          paragraphs: ["Use the contact form or project brief to share your idea. We can discuss your needs, possible solutions and an estimated timeline. An inquiry does not create an order, reservation or contract."],
         },
         {
-          heading: "3. Payment and delivery",
-          paragraphs: [
-            "Fixed projects usually use 50% at kickoff and 50% on delivery approval, or milestone billing.",
-            "Full ownership of code/deliverables transfers after full payment unless otherwise agreed in writing.",
-          ],
+          heading: "3. Costs and next steps",
+          paragraphs: ["Packages, prices and VAT calculations are examples for budget planning. No orders, deposits or payments are accepted. If there is mutual interest, a project can proceed only after business registration and a separate written agreement covering scope, cost, delivery and usage rights."],
         },
         {
-          heading: "4. Support",
-          paragraphs: [
-            "Custom builds usually include 30 days of post-launch support as stated in the quote.",
-          ],
-        },
-        {
-          heading: "5. Liability",
-          paragraphs: [
-            "We aim for accurate site content. We are not liable for indirect damages from relying on site information without a contract.",
-            "Contractual liability for deliverables is defined in the quote/agreement with DataBase.",
-          ],
-        },
-        {
-          heading: "6. Governing law",
-          paragraphs: [
-            "Greek law applies. Courts in the Amaliada / Ilia area have jurisdiction unless mandatory law says otherwise.",
-          ],
+          heading: "4. Prototype demos",
+          paragraphs: ["Demo edits are stored in your browser. Use sample content and avoid entering confidential information."],
         },
       ],
     },

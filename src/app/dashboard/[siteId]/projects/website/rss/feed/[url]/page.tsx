@@ -102,6 +102,7 @@ const FeedPage = ({ params }: { params: Promise<{ siteId: string; url: string }>
                     description: feed.description || "",
                     icon: feed.site.favicon || "",
                     autoImport: false,
+                    categoryId: null,
                     site_name: feed.site.title || feed.title || "Unknown"
                 },
                 siteId,

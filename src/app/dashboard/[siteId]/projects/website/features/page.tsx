@@ -25,7 +25,7 @@ export default function FeaturesPage() {
 
     // Actually, `useTeam` provides the site context globally if we are under the specific route.
     const { siteId } = useSite() // context from sidebar/layout usually
-    const { team: site, loading, error } = useTeam(siteId)
+    const { team: site, loading, error } = useTeam(siteId ?? undefined)
 
     const [featuresLoading, setFeaturesLoading] = useState(false)
     const [features, setFeatures] = useState<any>(null)
@@ -212,7 +212,7 @@ export default function FeaturesPage() {
                                 <div className="flex items-center justify-between">
                                     <Label className="text-sm font-medium">Views Limit</Label>
                                     <Badge variant="secondary" className="whitespace-nowrap font-mono">
-                                        {features.viewslimit?.toLocaleString() ?? 0}
+                                        {features?.viewslimit === 0 ? "Unlimited" : features?.viewslimit?.toLocaleString() ?? 0}
                                     </Badge>
                                 </div>
                                 <p className="text-sm text-muted-foreground">Maximum page views allowed per month</p>
@@ -270,7 +270,7 @@ export default function FeaturesPage() {
                             </div>
                             <div className="rounded-lg border border-border bg-muted/50 p-4">
                                 <div className="text-sm font-medium text-muted-foreground">Views Remaining</div>
-                                <div className="mt-1 text-sm font-semibold text-foreground">{features?.viewslimit?.toLocaleString() ?? 0}</div>
+                                <div className="mt-1 text-sm font-semibold text-foreground">{features?.viewslimit === 0 ? "Unlimited" : features?.viewslimit?.toLocaleString() ?? 0}</div>
                             </div>
                         </div>
                     </CardContent>

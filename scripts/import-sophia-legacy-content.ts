@@ -210,7 +210,7 @@ async function main() {
       where: { siteId, slug: row.slug },
     })
 
-    const articleData: Record<string, any> = {
+    const articleData = {
       title: row.title,
       slug: row.slug,
       excerpt: row.excerpt ?? "",

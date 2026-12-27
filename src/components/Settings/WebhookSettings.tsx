@@ -1,11 +1,9 @@
 "use client"
+import {Ui} from "@/builder/Preferences"
 
+
+import { toast } from "sonner"
 import { useEffect, useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-
 type WebhookData = {
   revalidateUrl: string
   revalidateSecret: string
@@ -21,6 +19,8 @@ type TestResult = {
 }
 
 export function WebhookSettings({ siteId }: { siteId: string }) {
+  const [saved, remember] = useState("")
+  const [removing, confirmRemoval] = useState(false)
   const [url, setUrl] = useState("")
   const [secret, setSecret] = useState("")
   const [configured, setConfigured] = useState(false)
@@ -33,9 +33,13 @@ export function WebhookSettings({ siteId }: { siteId: string }) {
 
   useEffect(() => {
     fetch(`/api/team/${siteId}/webhooks`)
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw Error()
+        return res.json()
+      })
       .then((data: WebhookData) => {
         setUrl(data.revalidateUrl || "")
+        remember(data.revalidateUrl || "")
         setConfigured(data.configured)
       })
       .catch(() => setMessage({ type: "error", text: "Failed to load webhook settings" }))
@@ -71,8 +75,10 @@ export function WebhookSettings({ siteId }: { siteId: string }) {
       }
 
       setConfigured(data.configured)
+      remember(data.revalidateUrl)
+      setUrl(data.revalidateUrl)
       setSecret("")
-      setMessage({ type: "success", text: "Webhook settings saved." })
+      toast.success("Webhook settings saved")
     } catch {
       setMessage({ type: "error", text: "Network error" })
     } finally {
@@ -110,10 +116,12 @@ export function WebhookSettings({ siteId }: { siteId: string }) {
       })
 
       if (res.ok) {
+        remember("")
+        confirmRemoval(false)
         setUrl("")
         setSecret("")
         setConfigured(false)
-        setMessage({ type: "success", text: "Webhook settings removed." })
+        toast.success("Webhook settings removed")
       } else {
         const data = await res.json()
         setMessage({ type: "error", text: data.error || "Failed to remove" })
@@ -125,155 +133,98 @@ export function WebhookSettings({ siteId }: { siteId: string }) {
     }
   }
 
-  if (loading) {
-    return (
-      <Card>
-        <CardContent className="p-6">
-          <p className="text-sm text-muted-foreground">Loading webhook settings...</p>
-        </CardContent>
-      </Card>
-    )
-  }
+  if (loading) return <p role="status"><Ui text="Loading webhook settings…" /></p>
+  const busy = saving || testing || deleting
+  const changed = url.trim() !== saved || !!secret.trim()
+  const needsSecret = !configured || url.trim() !== saved
 
   return (
-    <div className="space-y-6">
-      {/* Status */}
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex items-center gap-3">
-            <div
-              className={`h-2.5 w-2.5 rounded-full ${configured ? "bg-green-500" : "bg-yellow-500"}`}
-            />
-            <CardTitle className="text-base">
-              {configured ? "Webhook is active" : "Webhook is not set up"}
-            </CardTitle>
-          </div>
-          <CardDescription>
-            {configured
-              ? "When you change content, we’ll ping your frontend to refresh cached pages."
-              : "Add a revalidation URL (and secret) to refresh your frontend when content changes."}
-          </CardDescription>
-        </CardHeader>
-      </Card>
-
-      {/* Form */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Configuration</CardTitle>
-          <CardDescription>
-            Point this to an endpoint on your frontend (Next.js / any framework) that triggers cache revalidation.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="webhook-url">Revalidation URL</Label>
-            <Input
-              id="webhook-url"
-              type="url"
-              placeholder="https://yoursite.com/api/revalidate-all"
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-            />
-            <p className="text-sm text-muted-foreground">
-              Example: <code className="bg-muted px-1 rounded">/api/revalidate-all</code>
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="webhook-secret">
-              Secret {configured && "(leave blank to keep current)"}
-            </Label>
-            <Input
-              id="webhook-secret"
-              type="password"
-              placeholder={configured ? "••••••••" : "Create a secret token"}
-              value={secret}
-              onChange={(e) => setSecret(e.target.value)}
-            />
-            <p className="text-sm text-muted-foreground">
-              We call your URL like <code className="bg-muted px-1 rounded">?secret=…</code>. Keep it private and validate it on your frontend.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <Button onClick={handleSave} disabled={saving}>
-              {saving ? "Saving..." : "Save"}
-            </Button>
-
-            {configured && (
-              <>
-                <Button variant="outline" onClick={handleTest} disabled={testing}>
-                  {testing ? "Testing..." : "Send test"}
-                </Button>
-                <Button variant="destructive" onClick={handleDelete} disabled={deleting}>
-                  {deleting ? "Removing..." : "Remove"}
-                </Button>
-              </>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Feedback */}
-      {message && (
-        <div
-          className={`border rounded-lg p-4 text-sm ${
-            message.type === "success"
-              ? "bg-green-50 border-green-200 text-green-800 dark:bg-green-950 dark:border-green-900 dark:text-green-300"
-              : "bg-red-50 border-red-200 text-red-800 dark:bg-red-950 dark:border-red-900 dark:text-red-300"
-          }`}
-        >
-          {message.text}
-        </div>
-      )}
-
+    <form
+      className="ws-settings-card"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!busy && changed && !removing) void handleSave()
+      }}
+    >
+      <h3>{configured ? "Connected endpoint" : "Connect an endpoint"}</h3>
+      <label>
+        <Ui text="Revalidation URL" />
+        <input
+          type="url"
+          required
+          disabled={busy || removing}
+          placeholder="https://example.com/api/revalidate"
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+        />
+      </label>
+      <label>
+        {needsSecret ? "Secret" : "Replace secret"}
+        <input
+          type="password"
+          autoComplete="new-password"
+          disabled={busy || removing}
+          required={needsSecret}
+          placeholder={
+            needsSecret
+              ? "Enter the token used by your endpoint"
+              : "Leave blank to keep your current secret"
+          }
+          value={secret}
+          onChange={(e) => setSecret(e.target.value)}
+        />
+      </label>
+      <p>
+        <Ui text="Prototype sends a GET request with a" /> <code><Ui text="secret" /></code> <Ui text="query parameter. Verify it before refreshing cached pages. Changing the URL requires entering the secret again." />
+      </p>
+      {message && <p role={message.type === "error" ? "alert" : "status"}>{message.text}</p>}
       {testResult && (
-        <div
-          className={`border rounded-lg p-4 text-sm space-y-1 ${
-            testResult.success
-              ? "bg-green-50 border-green-200 text-green-800 dark:bg-green-950 dark:border-green-900 dark:text-green-300"
-              : "bg-red-50 border-red-200 text-red-800 dark:bg-red-950 dark:border-red-900 dark:text-red-300"
-          }`}
-        >
-          <p className="font-medium">
-            {testResult.success ? "Webhook test successful" : "Webhook test failed"}
-          </p>
-          {testResult.status && (
-            <p>HTTP status: {testResult.status}</p>
-          )}
-          {testResult.error && <p>Error: {testResult.error}</p>}
-        </div>
+        <p role={testResult.success ? "status" : "alert"}>
+          {testResult.success ? "Endpoint responded" : String(testResult.error || "Test failed")}{" "}
+          {testResult.status && " · HTTP " + testResult.status}
+        </p>
       )}
-
-      {/* Help */}
-      <Card>
-        <CardHeader>
-          <CardTitle>How it works</CardTitle>
-          <CardDescription>
-            Simple flow — one request from Meindesk, one revalidation on your frontend.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3 text-sm text-muted-foreground">
-          <ol className="space-y-2 list-decimal list-inside">
-            <li>
-              You publish or update content in Meindesk.
-            </li>
-            <li>
-              We send a <span className="text-foreground/90">GET</span> request to your revalidation URL and add{" "}
-              <code className="bg-muted px-1 rounded">?secret=…</code>.
-            </li>
-            <li>
-              Your endpoint checks the secret, then calls{" "}
-              <code className="bg-muted px-1 rounded">revalidatePath</code> or{" "}
-              <code className="bg-muted px-1 rounded">revalidateTag</code> (Next.js) to refresh cached pages.
-            </li>
-          </ol>
-          <p>
-            Tip: don’t bake the secret into the URL field — keep it in your frontend env (for example{" "}
-            <code className="bg-muted px-1 rounded">REVALIDATION_SECRET_TOKEN</code>).
-          </p>
-        </CardContent>
-      </Card>
-    </div>
+      {removing && (
+        <p role="alert">
+          <Ui text="Remove the saved URL and secret? This stops project webhook notifications." />
+        </p>
+      )}
+      <footer>
+        {removing ? (
+          <>
+            <button type="button" disabled={busy} onClick={() => confirmRemoval(false)}>
+              <Ui text="Cancel" />
+            </button>
+            <button type="button" className="text-red-700" disabled={busy} onClick={handleDelete}>
+              {deleting ? "Removing…" : "Confirm removal"}
+            </button>
+          </>
+        ) : (
+          <>
+            {(configured || saved) && (
+              <button
+                className="text-red-700 mr-auto"
+                type="button"
+                disabled={busy}
+                onClick={() => confirmRemoval(true)}
+              >
+                <Ui text="Remove" />
+              </button>
+            )}
+            {configured && (
+              <button type="button" disabled={busy || changed} onClick={handleTest}>
+                {testing ? "Testing…" : "Send test"}
+              </button>
+            )}
+            <button
+              className="ws-save"
+              disabled={busy || !changed || !url.trim() || (needsSecret && !secret.trim())}
+            >
+              {saving ? "Saving…" : "Save changes"}
+            </button>
+          </>
+        )}
+      </footer>
+    </form>
   )
 }

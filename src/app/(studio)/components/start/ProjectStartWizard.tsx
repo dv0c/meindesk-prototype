@@ -647,6 +647,11 @@ export function ProjectStartWizard() {
         ]
         return (
           <div className="max-w-2xl space-y-3">
+            <p className="text-sm leading-relaxed text-[#53514B]">
+              {lang === "el"
+                ? "Η αποστολή μάς βοηθά να συζητήσουμε την ιδέα σας. Δεν αποτελεί παραγγελία και δεν υπάρχει χρέωση."
+                : "This brief helps us discuss your idea. Sending it does not place an order or incur a charge."}
+            </p>
             {state.demo ? (
               <div className="rounded-2xl border border-[#EA580C]/35 bg-gradient-to-br from-[#FFF1E8] to-white px-4 py-3.5 text-[13px] shadow-sm">
                 Demo: <strong className="tracking-tight">{state.demo}</strong>

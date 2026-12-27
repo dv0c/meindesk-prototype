@@ -1,10 +1,6 @@
 import { db } from "@/lib/db"
 import { NextRequest, NextResponse } from "next/server"
-import {
-  requireAuth,
-  requireSiteAccess,
-  createErrorResponse,
-} from "@/lib/security/route-auth"
+import { requireAuth, requireSiteOwnership, createErrorResponse } from "@/lib/security/route-auth"
 import type { SiteSettingsJson } from "@/lib/site-frontend-settings"
 import { stripSecretFromRevalidateUrl } from "@/lib/frontend-revalidate-url"
 
@@ -12,14 +8,11 @@ import { stripSecretFromRevalidateUrl } from "@/lib/frontend-revalidate-url"
  * GET /api/team/:siteId/webhooks
  * Returns the current frontend webhook settings for the site.
  */
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: Promise<{ siteId: string }> }
-) {
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ siteId: string }> }) {
   try {
     const session = await requireAuth()
     const { siteId } = await params
-    await requireSiteAccess(siteId, session.user.id)
+    await requireSiteOwnership(siteId, session.user.id)
 
     const site = await db.site.findUnique({
       where: { id: siteId },
@@ -48,14 +41,11 @@ export async function GET(
  * PUT /api/team/:siteId/webhooks
  * Saves revalidateUrl and revalidateSecret to Site.settings.frontend.
  */
-export async function PUT(
-  req: NextRequest,
-  { params }: { params: Promise<{ siteId: string }> }
-) {
+export async function PUT(req: NextRequest, { params }: { params: Promise<{ siteId: string }> }) {
   try {
     const session = await requireAuth()
     const { siteId } = await params
-    await requireSiteAccess(siteId, session.user.id)
+    await requireSiteOwnership(siteId, session.user.id)
 
     const body = await req.json()
     const { revalidateUrl, revalidateSecret } = body as {
@@ -63,20 +53,23 @@ export async function PUT(
       revalidateSecret?: string
     }
 
+    if (
+      (revalidateUrl !== undefined && typeof revalidateUrl !== "string") ||
+      (revalidateSecret !== undefined && typeof revalidateSecret !== "string")
+    ) {
+      return NextResponse.json({ error: "Invalid webhook fields" }, { status: 400 })
+    }
     if (revalidateUrl) {
       try {
         const parsed = new URL(revalidateUrl)
         if (!["http:", "https:"].includes(parsed.protocol)) {
           return NextResponse.json(
             { error: "URL must use http or https protocol" },
-            { status: 400 }
+            { status: 400 },
           )
         }
       } catch {
-        return NextResponse.json(
-          { error: "Invalid URL format" },
-          { status: 400 }
-        )
+        return NextResponse.json({ error: "Invalid URL format" }, { status: 400 })
       }
     }
 
@@ -98,8 +91,19 @@ export async function PUT(
       revalidateUrl: trimmedUrl
         ? stripSecretFromRevalidateUrl(trimmedUrl)
         : existingFrontend.revalidateUrl,
-      revalidateSecret:
-        revalidateSecret?.trim() || existingFrontend.revalidateSecret,
+      revalidateSecret: revalidateSecret?.trim() || existingFrontend.revalidateSecret,
+    }
+
+    if (
+      !updatedFrontend.revalidateUrl ||
+      !updatedFrontend.revalidateSecret ||
+      (existingFrontend.revalidateUrl !== updatedFrontend.revalidateUrl &&
+        !revalidateSecret?.trim())
+    ) {
+      return NextResponse.json(
+        { error: "Enter a URL and secret for this endpoint." },
+        { status: 400 },
+      )
     }
 
     await db.site.update({
@@ -114,6 +118,7 @@ export async function PUT(
 
     return NextResponse.json({
       message: "Webhook settings saved",
+      revalidateUrl: updatedFrontend.revalidateUrl,
       configured: !!(updatedFrontend.revalidateUrl && updatedFrontend.revalidateSecret),
     })
   } catch (err) {
@@ -127,12 +132,12 @@ export async function PUT(
  */
 export async function DELETE(
   _req: NextRequest,
-  { params }: { params: Promise<{ siteId: string }> }
+  { params }: { params: Promise<{ siteId: string }> },
 ) {
   try {
     const session = await requireAuth()
     const { siteId } = await params
-    await requireSiteAccess(siteId, session.user.id)
+    await requireSiteOwnership(siteId, session.user.id)
 
     const site = await db.site.findUnique({
       where: { id: siteId },
