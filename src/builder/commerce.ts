@@ -1,3 +1,4 @@
+import {validateAnswers} from "./formFields"
 import { prismaClient as db } from "@/lib/prisma-client"
 import { nanoid } from "nanoid"
 import { z } from "zod"
@@ -326,9 +327,9 @@ export async function checkout(siteId: string, input: Record<string, unknown>) {
       .flatMap((d) => walk(d.nodes))
       .find((n) => n.id === data.id && n.type === "Form")
     if (!form) throw Error("Unknown form")
-    if (data.message.length < Math.min(4000, Number(form.p.minimum) || 1))
-      throw Error("Message too short")
-    await db.studioEvent.create({ data: { siteId, kind: "message", data, delivery: "queued" } })
+    const answers=validateAnswers(form.p,input)
+    const event={...data,...(answers.length?{answers:answers.map(a=>a.label+" · "+a.value).join("\n")}:{})}
+    await db.studioEvent.create({ data: { siteId, kind: "message", data:event, delivery: "queued" } })
     return { ok: true }
   }
   await expire(siteId)

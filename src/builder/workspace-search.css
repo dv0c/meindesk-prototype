@@ -1,0 +1,272 @@
+.ws dialog.ws-finder {
+  --card: #fff;
+  --line: #e6e6eb;
+  --ink: #1f1f27;
+  --muted: #6b6b78;
+  --soft: #f5f5f8;
+  --focus: #fff2e9;
+  --orange: #b84200;
+  padding: 0;
+  margin: auto;
+  inset: 0;
+  width: min(670px, 94vw);
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 30px 110px #11111d42;
+  font: inherit;
+}
+.ws[data-mode="dark"] dialog.ws-finder {
+  --card: #1c1d23;
+  --line: #33343c;
+  --soft: #282930;
+  --ink: #fafafa;
+  --muted: #b0b0bd;
+  --focus: #352923;
+  --orange: #ff9657;
+}
+.ws-finder::backdrop {
+  background: #0e0e1a66;
+  backdrop-filter: blur(6px);
+}
+.ws-finder * {
+  box-sizing: border-box;
+}
+.ws-finder .finder-shell {
+  display: flex;
+  flex-direction: column;
+  height: min(570px, 86dvh);
+}
+.ws-finder :is(button, input, a) {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  padding: 0;
+  min-width: 0;
+}
+.ws-finder :is(button, a) {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ws-finder .finder-input {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin: 0 21px;
+  min-height: 74px;
+  color: var(--muted);
+}
+.ws .ws-finder .finder-input input {
+  flex: 1;
+  outline: none;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  font-size: 18px;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  padding: 0;
+}
+.ws-finder input::placeholder {
+  color: var(--muted);
+}
+.ws-finder :is(kbd, .finder-esc) {
+  font: 500 12px system-ui;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  background: var(--soft);
+  border-radius: 6px;
+  padding: 3px 6px;
+}
+.ws-finder nav {
+  display: flex;
+  gap: 4px;
+  padding: 0 17px 14px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.ws-finder nav button {
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 550;
+  padding: 7px 12px;
+  color: var(--muted);
+}
+.ws-finder nav button:hover {
+  background: var(--soft);
+}
+.ws-finder nav button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--card);
+}
+.finder-list {
+  min-height: 0;
+  flex: 1;
+  padding: 0 10px 10px;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.finder-section {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 16px 13px 8px;
+}
+.finder-section button {
+  margin-left: auto;
+}
+.ws-finder .finder-list a {
+  gap: 13px;
+  padding: 9px 13px;
+  border-radius: 11px;
+  min-height: 52px;
+  font-weight: 540;
+}
+.finder-list a[aria-selected="true"] {
+  background: var(--focus);
+  color: var(--ink);
+}
+.finder-list .finder-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--muted);
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+.finder-list a[aria-selected="true"] .finder-icon {
+  background: var(--card);
+  color: var(--orange);
+}
+.finder-list a > svg {
+  color: var(--muted);
+  flex: none;
+}
+.finder-list a[aria-selected="true"] > svg {
+  color: var(--orange);
+}
+.finder-name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.finder-name mark {
+  background: transparent;
+  color: var(--orange);
+  font-weight: 700;
+}
+.finder-list small {
+  font-size: 12px;
+  font-weight: 450;
+  text-transform: capitalize;
+  color: var(--muted);
+}
+.finder-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 12px;
+  color: var(--muted);
+}
+.finder-empty strong {
+  color: var(--ink);
+  font-size: 17px;
+}
+.finder-empty button,
+.finder-section button:hover {
+  color: var(--orange);
+}
+.ws-finder footer {
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 21px;
+  color: var(--muted);
+  font-size: 12px;
+  background: var(--soft);
+}
+.ws-finder footer div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.ws-finder footer kbd {
+  background: var(--card);
+}
+.ws-finder footer kbd:last-child {
+  margin-left: 10px;
+}
+@media (max-width: 540px), (max-height: 520px) {
+  .ws-finder .finder-shell {
+    height: 90dvh;
+  }
+  .ws-finder .finder-input {
+    min-height: 56px;
+    margin-inline: 14px;
+    gap: 8px;
+  }
+  .ws .ws-finder .finder-input input {
+    font-size: 16px;
+  }
+  .ws-finder nav {
+    gap: 2px;
+    padding: 0 8px 8px;
+  }
+  .ws-finder nav button {
+    padding: 6px;
+    font-size: 12px;
+  }
+  .ws-finder .finder-list a {
+    gap: 8px;
+    padding: 7px;
+  }
+  .ws-finder footer {
+    padding: 9px 14px;
+  }
+  .ws-finder footer div {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ws-finder[open] {
+    animation: finder-in 0.18s ease-out;
+  }
+  @keyframes finder-in {
+    from {
+      opacity: 0;
+      transform: translateY(-9px) scale(0.99);
+    }
+  }
+}
+.ws dialog.ws-finder .finder-input input:focus-visible {
+  outline: none;
+}
+.ws .ws-finder .finder-input:focus-within > svg {
+  color: var(--orange);
+}
+.ws .ws-finder .finder-input input::placeholder {
+  text-overflow: ellipsis;
+}
+.ws .ws-finder .finder-input button:hover {
+  color: var(--ink);
+  background: var(--soft);
+}

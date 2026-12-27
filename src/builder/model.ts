@@ -204,7 +204,7 @@ export function props(n: Block, d: Doc, docs: Library) {
 }
 export const safeURL = (s?: string) =>
   s &&
-  /^(https?:\/\/|\/(?![\/\\])|#|mailto:|tel:)/i.test(s.trim()) &&
+  /^(\.\/assets\/\d+-[\w.-]+$|https?:\/\/|\/(?![\/\\])|#|mailto:|tel:)/i.test(s.trim()) &&
   !/[\s\\\u0000-\u001f]/.test(s)
     ? s
     : ""

@@ -539,3 +539,36 @@
   display: block;
   height: var(--seq-lead);
 }
+
+.md-site form.md-inquiry {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  font-family: var(--form-font);
+  gap: 18px 14px;
+}
+.md-site .md-inquiry > * {grid-column:1/-1;min-width:0}
+.md-site .md-inquiry label {display:grid;align-content:start;gap:7px;font-size:14px;font-weight:500}
+.md-site .md-inquiry label b {color:var(--form-accent)}
+.md-site .md-inquiry label :is(input:not([hidden]),textarea,select) {
+  margin:0;
+  font-weight:400;
+  font-size:16px;
+  min-width:0;
+  border-radius:var(--form-radius);
+  background:color-mix(in srgb,currentColor 3%,transparent);
+}
+.md-site .md-inquiry label[data-kind=checkbox] {display:flex;align-items:center}
+.md-site .md-inquiry label input[type=checkbox] {width:17px;height:17px;accent-color:var(--form-accent)}
+.md-site .md-inquiry button.md-button {justify-self:start;background:var(--form-accent);border-radius:var(--form-radius)}
+@container site (min-width: 500px) {.md-site .md-inquiry label.md-half {grid-column:span 1}}
+@font-face{font-family:"Inter";src:url("/assets/builder-fonts/inter-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-024F,U+1E00-1EFF,U+2000-206F,U+20AC}
+@font-face{font-family:"Inter";src:url("/assets/builder-fonts/inter-greek-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0370-03FF}
+@font-face{font-family:"Manrope";src:url("/assets/builder-fonts/manrope-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-024F,U+1E00-1EFF,U+2000-206F,U+20AC}
+@font-face{font-family:"Manrope";src:url("/assets/builder-fonts/manrope-greek-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0370-03FF}
+@font-face{font-family:"Roboto";src:url("/assets/builder-fonts/roboto-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-024F,U+1E00-1EFF,U+2000-206F,U+20AC}
+@font-face{font-family:"Roboto";src:url("/assets/builder-fonts/roboto-greek-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0370-03FF}
+@font-face{font-family:"Noto Sans";src:url("/assets/builder-fonts/noto-sans-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-024F,U+1E00-1EFF,U+2000-206F,U+20AC}
+@font-face{font-family:"Noto Sans";src:url("/assets/builder-fonts/noto-sans-greek-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0370-03FF}
+@font-face{font-family:"Noto Serif";src:url("/assets/builder-fonts/noto-serif-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-024F,U+1E00-1EFF,U+2000-206F,U+20AC}
+@font-face{font-family:"Noto Serif";src:url("/assets/builder-fonts/noto-serif-greek-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0370-03FF}
+@font-face{font-family:"Roboto Mono";src:url("/assets/builder-fonts/roboto-mono-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-024F,U+1E00-1EFF,U+2000-206F,U+20AC}
+@font-face{font-family:"Roboto Mono";src:url("/assets/builder-fonts/roboto-mono-greek-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0370-03FF}

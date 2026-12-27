@@ -1,3 +1,4 @@
+import {FormDesigner,FormStage} from "./FormDesigner"
 
 import {Ui,useText} from "@/builder/Preferences"
 import { StudioNotice } from "./StudioNotice"
@@ -546,12 +547,14 @@ export default function ProjectStudio({
               <Sheet docs={docs} siteId={siteId} page={docs.home} preview />
             ) : studio === "forms" ? (
               activeForm ? (
+                <FormStage title={activeForm.d.title}>
                 <Sheet
                   docs={docs}
                   siteId={siteId}
                   page={{ ...activeForm.d, kind: "widget", nodes: [activeForm.b], data: {} }}
                   preview
                 />
+                </FormStage>
               ) : (
                 <section className="ps-form-intro">
                   <h2><Ui text="Start with a form" /></h2>
@@ -661,18 +664,7 @@ export default function ProjectStudio({
                 </button>
               )}
               {studio === "forms" && widget ? (
-                <section className="ms-section">
-                  <strong><Ui text="Form settings" /></strong>
-                  {[
-                    ["text", "Button"],
-                    ["messageLabel", "Message label"],
-                    ["success", "Success message"],
-                    ["failure", "Error message"],
-                    ["minimum", "Minimum characters"],
-                    ["extra", "Extra field"],
-                  ].map(([k, label]) => (
-                    <Field key={k} label={label} v={widget.p[k]} set={(v) => updateForm(k, v)} />
-                  ))}
+                <FormDesigner key={widget.id} config={widget.p} update={updateForm}>
                   <button onClick={() => open(selected.id)}>
                     <Ui text="Open layout" /> <ChevronRight />
                   </button>
@@ -681,7 +673,7 @@ export default function ProjectStudio({
                       <Ui text="Submissions" /> <ChevronRight />
                     </a>
                   )}
-                </section>
+                </FormDesigner>
               ) : (
                 <>
                   <Settings {...editor(selected)} owner={owner} />

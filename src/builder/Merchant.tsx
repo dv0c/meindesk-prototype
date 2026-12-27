@@ -521,7 +521,7 @@ export function Merchant({
             {Object.entries(e.data)
               .filter(([, v]) => v)
               .map(([k, v]) => (
-                <p key={k}>
+                <p key={k} style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>
                   {k} · {String(v)}
                 </p>
               ))}

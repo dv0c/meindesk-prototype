@@ -121,8 +121,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .ws:not(.ws-global)[data-compact="false"] .ws-body .ws-rail:is(:hover, :has(:focus-visible)) {
-    width: 266px;
-    border-radius: 0 22px 22px 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
     box-shadow: 10px 0 30px #13152224;
   }
   .ws:not(.ws-global)[data-compact="false"]

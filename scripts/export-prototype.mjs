@@ -15,6 +15,8 @@ for (const name of [
   "motion.ts",
   "timeline.ts",
   "SplitText.tsx",
+  "splitCatalog.ts",
+  "formFields.ts",
   "scrollSequence.ts",
   "view.tsx",
   "BuilderSelect.tsx",
@@ -30,7 +32,7 @@ for (const name of [
   "cart.ts",
 ])
   await copyFile(join("src/builder", name), join(folder, name))
-for (const path of ["assets/editions", "images/templates"]) {
+for (const path of ["assets/editions","assets/builder-fonts", "images/templates"]) {
   await cp("public/" + path, join(target, "public", path), { recursive: true })
 }
 console.log("Created the Next.js example at", target)

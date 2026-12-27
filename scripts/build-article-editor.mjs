@@ -15,3 +15,28 @@ await build({
   loader: { ".svg": "dataurl", ".woff2": "dataurl", ".png": "dataurl", ".gif": "dataurl" },
   legalComments: "linked",
 })
+
+// Serve the same local font files in the builder and the exported renderer.
+import { mkdir, copyFile } from "node:fs/promises"
+const fontDir = "public/assets/builder-fonts"
+await mkdir(fontDir, { recursive: true })
+for (const family of ["inter", "manrope", "roboto", "noto-sans", "noto-serif", "roboto-mono"]) {
+  const base = "node_modules/@fontsource-variable/" + family
+  await copyFile(base + "/LICENSE", fontDir + "/" + family + "-LICENSE.txt")
+  for (const subset of ["latin", "greek"]) {
+    const file = family + "-" + subset + "-wght-normal.woff2"
+    await copyFile(base + "/files/" + file, fontDir + "/" + file)
+  }
+}
+
+await build({
+  entryPoints: ["src/builder/exportRuntime.tsx"],
+  outfile: "public/article-editor/website.js",
+  bundle: true,
+  jsx: "automatic",
+  minify: true,
+  format: "iife",
+  target: "es2022",
+  define: { "process.env.NODE_ENV": '"production"' },
+  external: ["/assets/*", "/images/*", "/fonts/*"],
+})

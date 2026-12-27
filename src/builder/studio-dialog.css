@@ -534,3 +534,13 @@
 .ms .sd .sd-body > .ms-grid button svg {
   flex: none;
 }
+
+.ms.pv .pv-export {width:min(440px,92vw);margin:auto;padding:26px;background:white;color:#19191d;border:none;border-radius:20px;box-shadow:0 20px 70px #10101a33}
+.ms.pv .pv-export::backdrop {background:#12121e77;backdrop-filter:blur(4px)}
+.ms.pv .pv-export h2 {font-size:23px;letter-spacing:-.6px}
+.ms.pv .pv-export p {color:#62626a;font-size:13px;line-height:1.55;margin:10px 0 18px}
+.ms.pv .pv-export [role=alert] {color:#af2020;overflow-wrap:anywhere}
+.ms.pv .pv-export button {display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px;border-radius:10px;background:#f3f3f6;color:inherit;font-weight:600}
+.ms.pv .pv-export button:first-of-type {background:#202025;color:white}
+.ms.pv .pv-export button:last-child {margin-top:8px;background:transparent}
+.ms.pv .pv-export button:hover {opacity:.8}

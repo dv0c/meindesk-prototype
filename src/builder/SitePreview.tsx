@@ -33,6 +33,27 @@ export default function SitePreview({
   release: boolean
   exportPage: () => void
 }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [status, progress] = useState("")
+  const [error, fail] = useState("")
+  async function archive() {
+    fail("")
+    progress("Preparing…")
+    try {
+      const { exportSite } = await import("./siteExport")
+      const blob = await exportSite(docs, progress)
+      const link = document.createElement("a")
+      link.href = URL.createObjectURL(blob)
+      link.download = "website.zip"
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000)
+      dialog.current?.close()
+    } catch (e) {
+      fail(e instanceof Error ? e.message : "Export failed")
+    } finally {
+      progress("")
+    }
+  }
   const [trail, remember] = useState([start])
   const [at, step] = useState(0)
   const [size, resize] = useState(width)
@@ -89,7 +110,6 @@ export default function SitePreview({
                   </option>
                 ))}
               </BuilderSelect>
-
             </label>
           </div>
           <div className="pv-size">
@@ -129,10 +149,37 @@ export default function SitePreview({
             />
             px
           </label>
-          <button title="Export static HTML" aria-label="Export static HTML" onClick={exportPage}>
+          <button
+            title="Export site"
+            aria-label="Export site"
+            onClick={() => dialog.current?.showModal()}
+          >
             <Download />
           </button>
         </header>
+        <dialog
+          ref={dialog}
+          className="pv-export"
+          aria-label="Export site"
+          onKeyDown={(e) => e.stopPropagation()}
+        >
+          <h2>Export site</h2>
+          <p>
+            {pages.length} pages · {release ? "Release" : "Draft"} content included
+          </p>
+          <button disabled={!!status} onClick={archive}>
+            <Download size={18} /> {status || "Download website ZIP"}
+          </button>
+          <p>
+            HTML, styles, local media, fonts and animations. External embeds need internet. Forms
+            and checkout run in preview mode. Custom components require the SDK.
+          </p>
+          <button disabled={!!status} onClick={exportPage}>
+            Current page · HTML snapshot
+          </button>
+          {error && <p role="alert">{error}</p>}
+          <button onClick={() => dialog.current?.close()}>Close</button>
+        </dialog>
         <div className="pv-stage">
           <div className="pv-space" ref={outer}>
             <div className="pv-frame" key={id + version} style={{ width: size || "100%", zoom }}>

@@ -218,8 +218,8 @@ export default function StylePanel({
           </button>
         ))}
       </div>
-      <section>
-        <strong>Position</strong>
+      <details open={position!=="relative"}>
+        <summary>Position</summary>
         {field("position", "Type", "", ["relative", "absolute", "sticky", "fixed", "static"])}
         {position !== "relative" && (
           <>
@@ -230,14 +230,14 @@ export default function StylePanel({
             {field("zIndex", "Layer", "auto")}
           </>
         )}
-      </section>
-      <section>
-        <strong>
+      </details>
+      <details open>
+        <summary>
           Size{" "}
-          <button title="Size constraints" onClick={() => expand(!limits)}>
+          <button title="Size constraints" onClick={(e) => {e.preventDefault(); expand(!limits)}}>
             {limits ? "−" : "+"}
           </button>
-        </strong>
+        </summary>
         {["width", "height"].map((k) => {
           const val = s[k] || "auto",
             mode =
@@ -295,7 +295,7 @@ export default function StylePanel({
         })}
         <div className="fr-field">
           <span>Min Max</span>
-          <button onClick={() => expand(!limits)}>{limits ? "Hide" : "↔　Add…"}</button>
+          <button onClick={(e) => {e.preventDefault(); expand(!limits)}}>{limits ? "Hide" : "↔　Add…"}</button>
         </div>
         {limits && (
           <>
@@ -306,7 +306,7 @@ export default function StylePanel({
             {field("aspectRatio", "Ratio", "16/9")}
           </>
         )}
-      </section>
+      </details>
       <details>
         <summary>Layout</summary>
         {field("display", "Display", "", [

@@ -1,4 +1,5 @@
 "use client"
+import { WorkspaceSearch } from "./WorkspaceSearch"
 import {Promotions} from "./Promotions"
 import { Ui, useText, usePreferences, PreferenceControls } from "@/builder/Preferences"
 
@@ -10,7 +11,6 @@ import {
   ArrowUpRight,
   Blocks,
   Brush,
-  Check,
   ChevronDown,
   ChevronRight,
   Code2,
@@ -30,7 +30,6 @@ import {
   PanelLeft,
   PanelLeftOpen,
   PenLine,
-  Plus,
   Search,
   Settings,
   Store,
@@ -121,7 +120,7 @@ export function WorkspaceFrame({
       localStorage.setItem("prototype:compact-nav", compact ? "0" : "1")
     } catch {}
   }
-  const [q, filter] = useState("")
+
   const [pending, start] = useTransition()
   const router = useRouter()
   const overlay = useRef<HTMLDialogElement>(null)
@@ -144,8 +143,10 @@ export function WorkspaceFrame({
     document.title = [t(label), !global && site?.title, "Prototype"].filter(Boolean).join(" · ")
   }, [label, site?.title, global, t])
   const choices = [
-    {label:"Marketplace",href:"/dashboard/marketplace",icon:Store},
-    { label: "Home", href: "/dashboard", icon: Home },
+    {label:"Marketplace",href:"/dashboard/marketplace",icon:Store,kind:"Navigation"},
+    { label: "Home", href: "/dashboard", icon: Home,kind:"Navigation" },
+    { label: "Account settings", href: "/dashboard/account", icon: UserRound, category:"Settings" },
+    { label: "Websites", href: "/dashboard?websites=1", icon: Globe,kind:"Navigation" },
 
     ...(site
       ? [
@@ -170,11 +171,12 @@ export function WorkspaceFrame({
           },
 
           ...documents
-            .filter((d) => d.kind === "page" || d.kind === "article")
+            .filter((d) => ["page","article","template","widget"].includes(d.kind))
             .map((d) => ({
               label: d.title,
-              href: studioPath(site.id, d.kind === "article" ? "articles" : "builder", d.id),
-              icon: d.kind === "article" ? PenLine : PanelsTopLeft,
+              category:"Content", kind:d.kind,
+              href: studioPath(site.id, d.kind === "article" ? "articles" : d.kind==="widget"?"widgets":d.kind==="template"?"theme":"builder", d.id),
+              icon: d.kind === "article" ? PenLine : d.kind==="widget"?Blocks:d.kind==="template"?LayoutTemplate:PanelsTopLeft,
             })),
         ]
       : []),
@@ -202,7 +204,7 @@ export function WorkspaceFrame({
       overlay.current?.querySelector("input")?.focus()
     } else {
       overlay.current?.close()
-      filter("")
+
     }
   }, [dialog])
   function follow(e: React.MouseEvent<HTMLElement>) {
@@ -219,7 +221,7 @@ export function WorkspaceFrame({
       key={k}
       aria-label={t(name)}
       title={
-        compact || (!global && (k === "home" || k === "websites" || k === "profile"))
+        compact || (!global && (k === "home" || k === "websites" || k === "marketplace" || k === "profile"))
           ? t(name)
           : undefined
       }
@@ -242,8 +244,27 @@ export function WorkspaceFrame({
             : current === "overview" && d.kind === "page",
     )
     .slice(0, 4)
-  const nav = (
-    <nav className="ws-nav" aria-label="Workspace">
+  const sidebar = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const node=sidebar.current
+    if(!node) return
+    const fit=()=>{
+      if(!node.clientHeight) return
+      node.removeAttribute("data-fit")
+      for(const size of ["dense","compact","short","minimal","tiny"]){
+        if(node.scrollHeight<=node.clientHeight) break
+        node.dataset.fit=size
+      }
+    }
+    const observer=new ResizeObserver(fit)
+    observer.observe(node)
+    const changes=new MutationObserver(fit)
+    changes.observe(node,{childList:true,subtree:true,characterData:true})
+    fit()
+    return ()=>{observer.disconnect();changes.disconnect()}
+  },[compact,section,dialog])
+  const nav = (mobile=false) => (
+    <nav ref={mobile?undefined:sidebar} className="ws-nav" aria-label="Workspace">
       <button
         className="ws-minimize"
         onClick={toggleNav}
@@ -266,7 +287,7 @@ export function WorkspaceFrame({
         {global && current !== "profile" && account.sites.length > 0 && (
           <>
             <b>{t(current === "home" ? "Quick access" : "Your websites")}</b>
-            {account.sites.slice(0, current === "home" ? 3 : account.sites.length).map((s) => (
+            {account.sites.slice(0, 3).map((s) => (
               <a
                 key={s.id}
                 href={"/dashboard/" + s.id}
@@ -277,6 +298,7 @@ export function WorkspaceFrame({
                 <span>{s.title}</span>
               </a>
             ))}
+            {account.sites.length>3 && <button className="ws-all-sites" onClick={()=>open("switch")} aria-label={t("Your websites")}><Globe/><span>{t("Your websites")} · {account.sites.length}</span></button>}
           </>
         )}
         {!global && site && (
@@ -300,7 +322,7 @@ export function WorkspaceFrame({
             )}
             {link("overview", base, "Overview", LayoutDashboard)}
             {shortcuts.length > 0 && (
-              <>
+              <div className="ws-shortcuts">
                 <b>
                   {t(
                     current === "cms"
@@ -334,7 +356,7 @@ export function WorkspaceFrame({
                     </a>
                   )
                 })}
-              </>
+              </div>
             )}
             {groups.map((g) => (
               <React.Fragment key={t(g.label)}>
@@ -451,9 +473,9 @@ export function WorkspaceFrame({
     </div>
   )
   const results = [
-    ...(dialog === "search" ? choices : []),
-    ...account.sites.map((s) => ({ label: s.title, href: "/dashboard/" + s.id, icon: Globe })),
-  ].filter((x) => x.label.toLowerCase().includes(q.trim().toLowerCase()))
+    ...(dialog === "search" ? choices.map((item:{label:string;href:string;icon:typeof Globe;category?:string;kind?:string})=>({...item,alias:item.label,category:item.category || (item.icon===Settings?"Settings":"Tools"),label:item.category==="Content"?item.label:t(item.label)})) : []),
+    ...account.sites.map((s) => ({ label: s.title, href: "/dashboard/" + s.id, icon: Globe,category:"Websites" })),
+  ]
   return (
     <div
       className={global ? "ws ws-global" : "ws"}
@@ -523,76 +545,31 @@ export function WorkspaceFrame({
         )}
       </header>
       <div className="ws-body">
-        {nav}
+        {nav()}
         <main className="ws-main" key={section} aria-label={label}>
           {children}
         </main>
       </div>
       <dialog
         ref={overlay}
-        className={"ws-pop ws-dialog-" + dialog}
-        aria-label={dialog || undefined}
+        className={dialog==="search"||dialog==="switch"?"ws-finder":"ws-pop ws-dialog-" + dialog}
+        aria-label={dialog==="search"?t("Quick search"):dialog || undefined}
         onCancel={() => open(null)}
         onClick={(e) => {
           if (e.target === e.currentTarget) open(null)
         }}
       >
-        <div>
-          <div className="ws-pop-title">
-            <strong>
-              {t(
-                dialog === "nav"
-                  ? "Navigation"
-                  : dialog === "account"
-                    ? "Account"
-                    : dialog === "switch"
-                      ? "Switch website"
-                      : "Quick search",
-              )}
-            </strong>
-            <button aria-label="Close" onClick={() => open(null)}>
-              <X />
-            </button>
+        {dialog==="search"||dialog==="switch"?(
+          <WorkspaceSearch key={dialog} items={results} switching={dialog==="switch"} current={base} close={()=>open(null)}/>
+        ):(
+          <div>
+            <div className="ws-pop-title">
+              <strong>{t(dialog==="nav"?"Navigation":"Account")}</strong>
+              <button aria-label="Close" onClick={()=>open(null)}><X/></button>
+            </div>
+            {dialog==="nav"?nav(true):dialog==="account"?accountPanel:null}
           </div>
-          {dialog === "nav" ? (
-            nav
-          ) : dialog === "account" ? (
-            accountPanel
-          ) : (
-            <>
-              <input
-                type="search"
-                aria-label="Search"
-                value={q}
-                placeholder={
-                  dialog === "switch" ? "Search websites" : "Search websites, tools and content"
-                }
-                onChange={(e) => filter(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") overlay.current?.querySelector("a")?.click()
-                }}
-              />
-              {results.map(({ label, href, icon: Icon }, i) => (
-                <a key={href + i} href={href}>
-                  <Icon />
-                  {label}
-                  {dialog === "switch" && href === base && <Check />}
-                </a>
-              ))}
-              {!results.length && (
-                <p>
-                  <Ui text="No matches found." />
-                </p>
-              )}
-              {dialog === "switch" && (
-                <a href="/dashboard?new=1">
-                  <Plus />
-                  <Ui text="Add website" />
-                </a>
-              )}
-            </>
-          )}
-        </div>
+        )}
       </dialog>
     </div>
   )

@@ -1,4 +1,5 @@
 "use client"
+import {formFields,choices,fieldLimit,minimum,validateAnswers} from "./formFields"
 import { BuilderSelect } from "./BuilderSelect"
 import { connectScroll, readScenes } from "./scrollSequence"
 import {SplitText,parseSplit} from "./SplitText"
@@ -364,7 +365,7 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
     if (design) return
     if (p.action === "Navigate" && href) {
       const d = Object.values(docs).find((d) => pathOf(d, docs) === href)
-      if (c.preview) {
+      if (c.preview || (c.siteId==="export" && d)) {
         if (d) c.open?.(d.id)
       } else location.assign(href)
     }
@@ -639,7 +640,7 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
             label={p.label}
             hidePrice={p.priceDisplay === "hide"}
             openCart={c.open}
-            preview={!!(design || c.preview)}
+            preview={!!(design || c.preview || c.siteId==="export")}
           />
         )
       case "Form":
@@ -1015,16 +1016,19 @@ function Inquiry({ id, text, config }: { id: string; text: string; config: Dict 
   const [state, set] = useState("")
   return (
     <form
-      id="contact"
+      id="contact" className="md-inquiry"
+      style={{"--form-radius":(config.formRadius||"8")+"px","--form-accent":config.formAccent||"var(--accent)","--form-font":config.formFont||"inherit"} as React.CSSProperties}
       onSubmit={async (e) => {
         e.preventDefault()
-        if (preview || design) return set("Preview only")
         const form = e.currentTarget
+        const values=Object.fromEntries(new FormData(form))
+        try{validateAnswers(config,values)}catch(e){return set((e as Error).message)}
+        if (preview || design || siteId==="export") return set("Preview only · "+(config.success||"Message received."))
         set("Sending…")
         try {
           const res = await fetch("/api/studio/" + siteId, {
             method: "POST",
-            body: JSON.stringify({ op: "form", id, ...Object.fromEntries(new FormData(form)) }),
+            body: JSON.stringify({ op: "form", id, ...values }),
           })
           if (!res.ok) throw Error()
           form.reset()
@@ -1034,34 +1038,22 @@ function Inquiry({ id, text, config }: { id: string; text: string; config: Dict 
         }
       }}
     >
-      <label>
-        Name
-        <input name="name" required maxLength={100} />
-      </label>
-      <label>
-        Email
-        <input name="email" type="email" required />
-      </label>
-      <label>
-        {config.messageLabel || "Message"}
-        <textarea
-          name="message"
-          minLength={Math.max(1, Math.min(4000, Number(config.minimum) || 1))}
-          maxLength={4000}
-          required
-        />
-      </label>
-      {config.extra && (
-        <label>
-          {config.extra}
-          <input name="extra" maxLength={200} />
+      {formFields(config).map(f=>{
+        const common={name:f.id,required:f.required,placeholder:f.placeholder,maxLength:fieldLimit(f)}
+        const label=<span>{f.label||f.kind}{f.required&&<b aria-hidden="true"> *</b>}</span>
+        return <label key={f.id} className={f.half?"md-half":""} data-kind={f.kind}>
+          {f.kind!=="checkbox"&&label}
+          {f.kind==="select"?<select name={f.id} required={f.required} defaultValue=""><option value="">{f.placeholder||"Choose…"}</option>{choices(f).map((v,i)=><option key={i}>{v}</option>)}</select>:
+          f.kind==="textarea"?<textarea {...common} rows={4} minLength={f.id==="message"?minimum(config):undefined}/>:
+          f.kind==="checkbox"?<><input name={f.id} type="checkbox" required={f.required} value="yes"/>{label}</>:
+          <input {...common} type={f.kind} step={f.kind==="number"?"any":undefined}/>}
         </label>
-      )}
+      })}
       <input hidden name="company_url" autoComplete="off" />
       <button className="md-button" disabled={state === "Sending…"}>
-        {text}
+        {text||"Send message"}
       </button>
-      <output>{state}</output>
+      {state&&<output role="status">{state}</output>}
     </form>
   )
 }

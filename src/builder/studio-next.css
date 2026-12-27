@@ -2342,3 +2342,15 @@
 .ms.fr .fr-pages .installed-pages {display:grid;gap:8px;padding:12px 8px}
 .ms.fr .fr-pages .installed-pages small {white-space:normal;color:#b1b1b9;line-height:1.45}
 .ms.fr .fr-pages .installed-pages > button {padding:7px;background:#423b68;color:white;border-radius:6px}
+
+.ms .ins-context {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px;border-bottom:1px solid #8883}
+.ms .ins-context strong {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ms .ins-context span {font-size:11px;text-transform:capitalize;color:#97ccff;background:#183650;border-radius:20px;padding:4px 9px}
+.ms .ins-media {display:grid;gap:10px;min-width:0}
+.ms .ins-media>:is(audio,img,video) {width:100%;max-height:160px;object-fit:contain;background:#8881;border-radius:9px}
+.ms .ins-media summary {padding:8px 0;cursor:pointer;font-weight:600}
+.ms .ins-media details div {display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.ms .ins-media details button {padding:0;overflow:hidden;border-radius:6px;aspect-ratio:1.3}
+.ms .ins-media details button[aria-pressed=true] {outline:2px solid #fa6500}
+.ms .ins-media details img {width:100%;height:100%;object-fit:cover}
+.ms.fr .ms-right>.ms-tabs {position:sticky;top:0;z-index:4;background:#19191c}

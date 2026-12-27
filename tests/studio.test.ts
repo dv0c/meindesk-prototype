@@ -977,3 +977,16 @@ test("Marketplace templates add distinct draft pages without replacing the exist
     checkInstalled({...docs,...second.docs})
   }
 })
+
+import {formFields,validateAnswers} from "../src/builder/formFields"
+test("forms preserve legacy fields and validate custom answers in field order",()=>{
+ const fields=formFields({extra:"Order number"})
+ assert.equal(fields[3].id,"extra")
+ const config={formFields:JSON.stringify([...fields,{id:"field_plan",label:"Plan",kind:"select",choices:"Basic\nPro",required:true}])}
+ const input={name:"Alex",email:"alex@example.com",message:"Hello",field_plan:"Pro"}
+ assert.deepEqual(validateAnswers(config,input),[{label:"Plan",value:"Pro"}])
+ assert.throws(()=>validateAnswers(config,{...input,field_plan:"unknown"}))
+ assert.throws(()=>validateAnswers(config,{...input,field_plan:""}))
+ assert.throws(()=>validateAnswers({...config,minimum:"8"},input))
+ assert.equal(formFields({formFields:"[]"}).length,3)
+})

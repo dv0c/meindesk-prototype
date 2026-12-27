@@ -47,3 +47,4 @@ next-env.d.ts
 .vercel
 .env*.local
 /public/article-editor/
+/public/assets/builder-fonts/

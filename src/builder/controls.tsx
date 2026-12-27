@@ -1,3 +1,5 @@
+import { WorkspaceSelect } from "./WorkspaceSelect"
+import {FontPicker} from "./FontPicker"
 import {replacementFor} from "./replaceImage"
 import { BuilderSelect } from "./BuilderSelect"
 import {ImageStudioButton} from "@/article-editor/ImageStudioButton"
@@ -8,6 +10,7 @@ import { Amount } from "./StoreFields"
 import React, { type ReactNode } from "react"
 import { useConfirmation } from "./ActionMenu"
 import {
+  Download,
   ArrowUpRight,
   LayoutTemplate,
   Upload,
@@ -220,37 +223,37 @@ export function Settings({
           ))}
           <strong>Typography</strong>
           {Object.entries({ heading: "Headings", font: "Body font" }).map(([k, label]) => (
-            <label key={k} className="ms-field">
-              <span>{label}</span>
-              <input
-                list={"ms-fonts-" + k}
-                value={d.data[k] || ""}
-                onChange={(e) => set(k, e.target.value)}
-              />
-              <datalist id={"ms-fonts-" + k}>
-                {[
-                  "Arial, sans-serif",
-                  "Georgia, serif",
-                  "system-ui, sans-serif",
-                  "Verdana, sans-serif",
-                  "Trebuchet MS, sans-serif",
-                  "Times New Roman, serif",
-                  "Courier New, monospace",
-                ].map((font) => (
-                  <option key={font} value={font} />
-                ))}
-              </datalist>
-            </label>
+            <FontPicker key={k} label={label} value={d.data[k]} set={v=>set(k,v)}/>
           ))}
           <details className="ms-site-advanced">
             <summary>Advanced settings</summary>
-            {f("redirects", "Redirects · /old /new per line", undefined, true)}
-            {f("api", "Public API", { "": "Builder releases", legacy: "Original CMS" })}
-            {owner && url !== "/api/team/try/studio" && (
-              <a href={url + "?get=archive"} download>
-                Download original site
-              </a>
-            )}
+            <div className="advanced-body">
+              <label>
+                Redirects
+                <textarea
+                  rows={3}
+                  placeholder="/old-page /new-page"
+                  spellCheck={false}
+                  value={d.data.redirects || ""}
+                  onChange={e => set("redirects", e.target.value)}
+                />
+                <small>Enter the old and new paths separated by a space, one pair per line.</small>
+              </label>
+              <div>
+                Public API
+                <WorkspaceSelect
+                  label="Public API"
+                  value={d.data.api === "legacy" ? "legacy" : "builder"}
+                  options={{builder: "Builder releases", legacy: "Original CMS"}}
+                  change={v => set("api", v === "legacy" ? v : "")}
+                />
+              </div>
+              {owner && url !== "/api/team/try/studio" && (
+                <a href={url + "?get=archive"} download>
+                  <Download size={16} /> Download original site
+                </a>
+              )}
+            </div>
           </details>
         </>
       ) : null}
@@ -805,7 +808,16 @@ export function Inspector({
     )
   return (
     <>
-      {!contentTab && <StylePanel {...{ n, device, patch }} />}
+      {!contentTab && <>
+        <div className="ins-context"><strong>{n.name}</strong><span>{device}</span></div>
+        <details key={n.id} open={["Text","Heading","Button"].includes(n.type)} className="ms-section ins-type">
+          <summary>Typography</summary>
+          <FontPicker value={style.fontFamily} set={v=>setStyle("fontFamily",v)}/>
+          {groups.Typography.slice(1).map(control)}
+        </details>
+        <StylePanel {...{ n, device, patch }} />
+      </>}
+      {contentTab && <>
       <section className="ms-section">
         <strong>{n.name}</strong>
         {prop("anchor", "Anchor ID")}
@@ -866,9 +878,16 @@ export function Inspector({
         {[...new Set(editable)]
           .filter((k) => k !== "html" && k !== "href")
           .map((k) => prop(k, k === "text" ? "Content" : k, undefined, k === "text"))}
-        {n.type === "Image" && (
-          <FileButton {...{ warn, url }} choose={(v) => patch({ p: { src: v } })} />
-        )}
+        {(["Image","Audio","Video"].includes(n.type)) && <div className="ins-media">
+          {safeURL(p.src) && (n.type==="Image"?<img src={p.src} alt={p.alt||""}/>:n.type==="Audio"?<audio controls preload="none" src={p.src}/>:<video controls preload="metadata" src={p.src}/>)}
+          <BucketButton url={url} kind={n.type==="Image"?"image":n.type==="Audio"?"audio":"video"} choose={([asset])=>patch({p:{src:asset.src}})}>Choose media</BucketButton>
+          {n.type==="Image" && <details><summary>Photo library</summary><div>
+            {["lake","camp","peak","face","runner","room","pizza","dinner","pool","headphones","cream","neon"].map(name=>{
+              const src="/images/templates/"+name+".webp"
+              return <button type="button" key={name} aria-pressed={p.src===src} onClick={()=>patch({p:{src}})}><img loading="lazy" src={src} alt={name}/></button>
+            })}
+          </div></details>}
+        </div>}
         {n.type === "Heading" && prop("level", "Level", ["1", "2", "3", "4", "5", "6"])}
         {editable.includes("href") && (
           <>
@@ -924,9 +943,11 @@ export function Inspector({
           {[...new Set(editable)].map((k) => binding(k, k))}
         </section>
       )}
+      </>}
       {!contentTab &&
         Object.entries({
-          ...groups,
+          "Layout CSS":groups.Layout,
+          "Appearance CSS":groups.Appearance,
           Advanced: styleKeys.filter((k) => !Object.values(groups).flat().includes(k)),
         }).map(([name, keys]) => (
           <details open={false} key={name} className="ms-section">
