@@ -11,15 +11,24 @@ const fixed = new Set([
   "admin", "www", "mail", "games", "demo", "studio-pda", "management-pda",
   "tas", "sldvsl", "test-site", "demo-5f72ecd6acb2",
 ])
-function config(names) {
+function config(names, domains = []) {
   const routers = {}
+  if (!Array.isArray(domains)) throw new Error("Invalid domains")
   for (const name of names) {
     if (typeof name !== "string" || !/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(name)) {
       throw new Error("Invalid tenant name")
     }
+  }
+  for (const host of domains) {
+    if (typeof host !== "string" || host.length > 253 ||
+        !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(host)
+        || /(^|\.)meindesk\.gr$/.test(host)) throw new Error("Invalid domain")
+  }
+  for (const name of [...names, ...domains]) {
     if (fixed.has(name)) continue
+    const host = name.includes(".") ? name : name + ".meindesk.gr"
     const base = {
-      rule: "Host(`" + name + ".meindesk.gr`)",
+      rule: "Host(`" + host + "`)",
       service: "meindesk-tenants",
       priority: 10,
     }
@@ -47,9 +56,9 @@ for (;;) {
       redirect: "error", signal: AbortSignal.timeout(10000),
     })
     if (!response.ok) throw new Error("Tenant lookup returned " + response.status)
-    const { hosts } = await response.json()
+    const { hosts, domains } = await response.json()
     if (!Array.isArray(hosts)) throw new Error("Invalid host list")
-    const next = config(hosts)
+    const next = config(hosts, domains)
     const changed = readFileSync(file, "utf8") !== next
     if (changed) writeFileSync(file, next)
     if (!healthy || changed) console.log("Tenant routes synchronized", hosts.length)

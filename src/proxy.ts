@@ -1,6 +1,6 @@
 import { REMOVED_TEST_SUBDOMAINS } from "./lib/tenant-hosts";
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "./lib/db";
+import { customSite } from "./lib/site-domains";
 import { getCachedSiteIdBySubdomain } from "./lib/actions/helpers/cached-tenant";
 import { getToken } from "next-auth/jwt";
 
@@ -26,27 +26,12 @@ export async function proxy(req: NextRequest) {
     if(url.pathname==="/"){url.pathname="/prototype";return NextResponse.rewrite(url)}
     return NextResponse.next()
   }
-  // 1. Identify Subdomain
-  const isLocalhost = host.includes("localhost");
-  const hostParts = host.split(".");
-  let subdomain: string | null = null;
-  let isNakedDomain = false;
-
-  // Logic to determine if a subdomain exists
-  if (isLocalhost) {
-    if (hostParts.length > 1 && !hostParts[0].includes(':')) {
-      subdomain = hostParts[0];
-    } else {
-      isNakedDomain = true;
-    }
-  } else if (hostParts.length > 2) {
-    subdomain = hostParts[0];
-  } else {
-    isNakedDomain = true;
-  }
-
-  // Normalize and exclude 'www'
-  const normalizedSubdomain = subdomain ? subdomain.toLowerCase() : null;
+  const hostname = host.toLowerCase().split(":")[0]
+  const base = hostname === "localhost" || hostname.endsWith(".localhost") ? "localhost" : "meindesk.gr"
+  const custom = hostname.includes(".") && hostname !== base && !hostname.endsWith("." + base)
+  const normalizedSubdomain = custom ? null : hostname.endsWith("." + base)
+    ? hostname.slice(0, -base.length - 1) : null
+  const isNakedDomain = !custom && !normalizedSubdomain
   const isWWW = normalizedSubdomain === "www";
 
   // 2. Handle Naked Domain (Main/Marketing Site)
@@ -72,7 +57,7 @@ export async function proxy(req: NextRequest) {
 
   // normalizedSubdomain is guaranteed non-null here
   try {
-    const id = await getCachedSiteIdBySubdomain(normalizedSubdomain!);
+    const id = custom ? await customSite(hostname) : await getCachedSiteIdBySubdomain(normalizedSubdomain!);
 
     if (id) {
       tenantId = id;

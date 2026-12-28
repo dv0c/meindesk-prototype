@@ -30,7 +30,7 @@ export default function DomainDocsPage() {
                     <div className="space-y-8">
                         <h3 className="font-[var(--font-bebas)] text-3xl tracking-tight uppercase">2. Configure DNS</h3>
                         <p className="text-muted-foreground">
-                            Log in to your domain provider (e.g., GoDaddy, Namecheap) and add the following records:
+                            Copy the unique TXT value from your dashboard to _meindesk.example.com or _meindesk.blog.example.com. Keep it in place. Add the matching A record below with DNS proxying disabled.
                         </p>
 
                         <div className="space-y-6 border border-white/10 p-6 bg-white/[0.02]">
@@ -44,7 +44,7 @@ export default function DomainDocsPage() {
                                 <div className="grid grid-cols-3 gap-4 text-sm font-mono text-foreground pt-2">
                                     <span>A</span>
                                     <span>@</span>
-                                    <span>76.76.21.21</span>
+                                    <span>135.125.106.47</span>
                                 </div>
                             </div>
 
@@ -56,9 +56,9 @@ export default function DomainDocsPage() {
                                     <span>Value</span>
                                 </div>
                                 <div className="grid grid-cols-3 gap-4 text-sm font-mono text-foreground pt-2">
-                                    <span>CNAME</span>
+                                    <span>A</span>
                                     <span>blog</span>
-                                    <span>cname.vercel-dns.com</span>
+                                    <span>135.125.106.47</span>
                                 </div>
                             </div>
                         </div>
@@ -69,7 +69,7 @@ export default function DomainDocsPage() {
                     <h3 className="font-mono text-xs uppercase tracking-widest text-orange-500 mb-4">Verification</h3>
                     <p className="font-mono text-sm text-foreground/80">
                         After adding the records, it may take up to 48 hours for DNS changes to propagate.
-                        You can check the status in your dashboard. Once verified, your site will be accessible via your custom domain.
+                        Ownership, DNS and HTTPS are checked automatically in your dashboard. Once verified, your site will be accessible via your custom domain.
                     </p>
                 </div>
             </div>

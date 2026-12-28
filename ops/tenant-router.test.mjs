@@ -22,3 +22,12 @@ test("invalid host input cannot generate proxy rules", () => {
     assert.throws(() => config([host]), /Invalid tenant/)
   }
 })
+
+test("custom hosts use exact TLS rules alongside platform tenants", () => {
+  const {http} = JSON.parse(config(["new-shop"], ["www.example.org","example.org"]))
+  assert.equal(Object.keys(http.routers).length, 6)
+  assert.equal(http.routers["meindesk-tls-www.example.org"].rule, "Host(`www.example.org`)")
+  for (const host of ["www.meindesk.gr","meindesk.gr","*.example.org","a.org`) || Host(`b.org"]) {
+    assert.throws(() => config([], [host]))
+  }
+})

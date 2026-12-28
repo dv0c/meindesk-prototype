@@ -1,3 +1,4 @@
+import { syncDomains } from "@/lib/site-domains"
 import { timingSafeEqual } from "node:crypto"
 import { db } from "@/lib/db"
 import { availableTenantName } from "@/lib/tenant-hosts"
@@ -12,8 +13,12 @@ export async function GET(request: Request) {
 
   const sites = await db.site.findMany({
     where: { status: { in: ["active", "trial"] } },
-    select: { subdomain: true },
+    select: { id: true, userId: true, subdomain: true },
   })
-  const hosts = sites.map(site => site.subdomain).filter(availableTenantName).sort()
-  return Response.json({ hosts }, { headers: { "Cache-Control": "no-store" } })
+  const hosts = sites
+    .map((site) => site.subdomain)
+    .filter(availableTenantName)
+    .sort()
+  const domains = await syncDomains(new Map(sites.map((site) => [site.id, site.userId])))
+  return Response.json({ hosts, domains }, { headers: { "Cache-Control": "no-store" } })
 }

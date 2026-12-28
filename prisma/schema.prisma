@@ -944,3 +944,16 @@ model StudioInstallation {
   installedAt DateTime @default(now())
   @@index([account])
 }
+
+model SiteDomain {
+  siteId String @id @map("_id") @db.ObjectId
+  ownerId String
+  host String
+  token String
+  claim String @unique
+  txt Boolean @default(false)
+  address Boolean @default(false)
+  ssl Boolean @default(false)
+  checkedAt DateTime @default(now())
+  expiresAt DateTime @default(now())
+}

@@ -17,7 +17,7 @@ export default async function SettingsDomainsPage({ params }: { params: Promise<
                     <Ui text="Manage your custom domains and subdomains." />
                 </p>
             </div>
-            <DomainsSettings site={{id:team.id,subdomain:team.subdomain,url:team.url}} owner={team.userId===(await getAuthSession())?.user.id} configured={!!(process.env.VERCEL_PROJECT_ID && process.env.VERCEL_TOKEN)} />
+            <DomainsSettings site={{id:team.id,subdomain:team.subdomain,url:team.url}} owner={team.userId===(await getAuthSession())?.user.id} configured={!!process.env.TENANT_ROUTING_SECRET} />
         </div>
     )
 }
