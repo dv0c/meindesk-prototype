@@ -3,13 +3,15 @@ import { readFileSync } from "node:fs"
 
 // Coolify builds on the live Linux host. Leave memory for the serving containers.
 function availableMiB() {
-  const match = readFileSync("/proc/meminfo", "utf8").match(/^MemAvailable:\s+(\d+)/m)
+  const info = readFileSync("/proc/meminfo", "utf8")
+  const match = info.match(/^MemAvailable:\s+(\d+)/m)
   if (!match) throw new Error("Missing host memory information")
-  return Math.floor(Number(match[1]) / 1024)
+  const swap = Number(info.match(/^SwapFree:\s+(\d+)/m)?.[1] ?? 0)
+  return { ram: Math.floor(Number(match[1]) / 1024), swap: Math.floor(swap / 1024) }
 }
 
 const reserve = 640
-const initial = availableMiB()
+const initial = availableMiB().ram
 console.log(`Available before build: ${initial} MiB`)
 if (initial < reserve) throw new Error("Insufficient memory to start production build")
 
@@ -27,11 +29,13 @@ let lowest = initial
 let stopped = false
 let lowSamples = 0
 const monitor = setInterval(() => {
-  const available = availableMiB()
+  const { ram: available, swap } = availableMiB()
+  // Only allow lower physical headroom while at least 1 GiB of swap is free.
+  const buffered = swap >= 1024
   lowest = Math.min(lowest, available)
   // The compiler exits as the page worker starts. Allow a short overlap.
-  lowSamples = available < reserve ? lowSamples + 1 : 0
-  if (stopped || (available >= 512 && lowSamples < 5)) return
+  lowSamples = available < (buffered ? 256 : reserve) ? lowSamples + 1 : 0
+  if (stopped || (available >= (buffered ? 160 : 512) && lowSamples < 5)) return
   stopped = true
   console.error(`Stopping build to protect production: ${lowest} MiB available`)
   process.kill(-build.pid, "SIGKILL")
