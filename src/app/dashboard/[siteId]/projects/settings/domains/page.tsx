@@ -17,7 +17,7 @@ export default async function SettingsDomainsPage({ params }: { params: Promise<
                     <Ui text="Manage your custom domains and subdomains." />
                 </p>
             </div>
-            <DomainsSettings site={{id:team.id,subdomain:team.subdomain,url:team.url}} owner={team.userId===(await getAuthSession())?.user.id} configured={!!process.env.TENANT_ROUTING_SECRET} />
+            <DomainsSettings site={{id:team.id,subdomain:team.subdomain,url:team.url}} owner={team.userId===(await getAuthSession())?.user.id} configured={!!(process.env.TENANT_ROUTING_SECRET && process.env.TENANT_ORIGIN_IPV4)} />
         </div>
     )
 }

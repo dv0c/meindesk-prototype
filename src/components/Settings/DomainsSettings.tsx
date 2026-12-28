@@ -7,15 +7,21 @@ import { Button } from "@/components/ui/button"
 type Status = {
   active: boolean
   target: string
-  domain: null | {
+  primary?: string
+  events: { id: string; host: string; message: string; at: string }[]
+  domains: {
     host: string
     token: string
+    ssl: boolean
     txt: boolean
     address: boolean
-    conflict: boolean
-    ssl: boolean
-    checked: number
-  }
+    cloudflare: boolean
+    detail: string
+    checked: string | null
+    lastSuccess: string | null
+    certificateEnd: string | null
+    queued: boolean
+  }[]
 }
 
 function RecordValue({ value }: { value: string }) {
@@ -58,7 +64,8 @@ export function DomainsSettings({
   const [status, set] = useState<Status>()
   const [input, type] = useState("")
   const [busy, wait] = useState(false)
-  const [remove, confirm] = useState(false)
+  const [remove, confirm] = useState("")
+  const [pair, setPair] = useState(true)
   const [error, warn] = useState("")
   const sequence = useRef(0)
   const load = useCallback(
@@ -79,10 +86,10 @@ export function DomainsSettings({
         const next: Status = await response.json()
         if (id === sequence.current) {
           set(next)
-          warn("")
+          if (method !== "GET") warn("")
           if (method !== "GET") {
-            confirm(false)
-            type("")
+            confirm("")
+            if (method === "POST") type("")
           }
         }
       } catch (e) {
@@ -93,106 +100,110 @@ export function DomainsSettings({
     },
     [endpoint],
   )
-  const d = status?.domain
   useEffect(() => {
     if (!owner || !configured || busy) return
     void load()
-    const timer = setInterval(
-      () => {
-        if (!document.hidden) void load()
-      },
-      d?.ssl ? 60000 : 10000,
-    )
+    const timer = setInterval(() => {
+      if (!document.hidden) void load()
+    }, 15000)
     return () => {
       clearInterval(timer)
       sequence.current++
     }
-  }, [load, owner, configured, busy, d?.ssl])
+  }, [load, owner, configured, busy])
   const fallback = site.subdomain + ".meindesk.gr"
   return (
     <div className="space-y-4 text-sm">
-      <div className="flex items-center gap-3 rounded-2xl border bg-white p-5">
-        <Globe size={19} />
-        <a
-          className="break-all font-medium hover:underline"
-          href={"https://" + fallback}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {fallback} ↗
-        </a>
-        <span className="ml-auto text-xs text-zinc-500">Default</span>
-      </div>
-      <section className="space-y-5 rounded-2xl border bg-white p-5 sm:p-6">
-        <h4 className="flex items-center gap-2 font-semibold">
-          <LockKeyhole size={17} /> Custom domain
-        </h4>
+      <section className="space-y-4 rounded-2xl border bg-white p-5">
+        <div className="flex items-center gap-2">
+          <Globe size={18} />
+          <a
+            href={"https://" + fallback}
+            target="_blank"
+            rel="noreferrer"
+            className="break-all font-medium"
+          >
+            {fallback} ↗
+          </a>
+          <span className="ml-auto text-xs text-zinc-500">Default</span>
+        </div>
         {error && (
           <p role="alert" className="text-red-700">
-            {error}
+            {error}{" "}
+            <button
+              className="underline"
+              onClick={() => {
+                warn("")
+                void load()
+              }}
+            >
+              Dismiss
+            </button>
           </p>
         )}
         {!owner ? (
           <p>Only the website owner can manage domains.</p>
         ) : !configured ? (
-          <p>Domain routing is unavailable in this environment.</p>
+          <p>Domain routing is unavailable.</p>
         ) : !status ? (
-          <p>Checking domain settings…</p>
+          <p>Loading…</p>
+        ) : !status.active ? (
+          <p>Activate this website to enable routing.</p>
         ) : (
-          <>
-            {!status.active && <p>Activate your website to enable custom routing.</p>}
-            {!d ? (
-              <form
-                className="space-y-3"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  void load("POST", { domain: input })
-                }}
-              >
-                <p className="text-zinc-600">
-                  Connect one domain or subdomain. Your default address stays available.
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <input
-                    required
-                    aria-label="Domain name"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    placeholder="example.com"
-                    className="min-w-0 flex-1 rounded-lg border px-3 py-2"
-                    value={input}
-                    onChange={(e) => type(e.target.value)}
-                  />
-                  <Button disabled={busy || !status.active || !input.trim()}>Add domain</Button>
-                </div>
-              </form>
-            ) : (
-              <>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <strong className="break-all text-lg">{d.host}</strong>
-                  {d.ssl ? (
-                    <a
-                      className="text-emerald-700"
-                      href={"https://" + d.host}
-                      rel="noreferrer"
-                      target="_blank"
-                    >
-                      Visit site ↗
-                    </a>
-                  ) : (
-                    <span role="status">
-                      {d.conflict
-                        ? "Already connected elsewhere"
-                        : !status.active
-                          ? "Paused"
-                          : d.address && d.txt
-                            ? "Issuing SSL certificate"
-                            : "Awaiting DNS"}
-                    </span>
-                  )}
-                </div>
-                <div className="grid gap-2 sm:grid-cols-3">
-                  {["Ownership", "DNS routing", "SSL certificate"].map((label, i) => {
+          <form
+            className="space-y-3 border-t pt-4"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void load("POST", { domain: input, pair })
+            }}
+          >
+            <div className="flex flex-wrap gap-2">
+              <input
+                className="min-w-0 flex-1 rounded-lg border px-3 py-2"
+                required
+                aria-label="Domain name"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="example.com"
+                value={input}
+                onChange={(e) => type(e.target.value)}
+              />
+              <Button disabled={busy || !input.trim()}>Add domain</Button>
+            </div>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={pair} onChange={(e) => setPair(e.target.checked)} />
+              Connect both the root domain and www when applicable
+            </label>
+            <p className="text-xs text-zinc-600">
+              Verified aliases redirect to the primary domain with a permanent 301. Your default address
+              stays available.
+            </p>
+          </form>
+        )}
+      </section>
+      {owner &&
+        status?.domains.map((d) => {
+          const primary = status.primary === d.host
+          const expiring = d.certificateEnd && Date.parse(d.certificateEnd) < Date.now() + 14 * 86400000
+          return (
+            <section key={d.token} className="space-y-4 rounded-2xl border bg-white p-5">
+              <div className="flex flex-wrap items-center gap-2">
+                <LockKeyhole size={17} />
+                <strong className="break-all text-base">{d.host}</strong>
+                {d.ssl && (
+                  <a
+                    className="ml-auto text-emerald-700"
+                    href={"https://" + d.host}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {primary ? "Primary" : "Alias"} ↗
+                  </a>
+                )}
+              </div>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {["Ownership", d.cloudflare ? "Cloudflare" : "DNS routing", "SSL & website"].map(
+                  (label, i) => {
                     const done = [d.txt, d.address, d.ssl][i]
                     return (
                       <div
@@ -202,15 +213,30 @@ export function DomainsSettings({
                           (done ? "bg-emerald-50 text-emerald-800" : "bg-zinc-100")
                         }
                       >
-                        {done ? <Check size={15} /> : <LoaderCircle size={15} />}
+                        {done ? <Check size={14} /> : <LoaderCircle size={14} />}
                         {label} · {done ? "Ready" : "Pending"}
                       </div>
                     )
-                  })}
-                </div>
+                  },
+                )}
+              </div>
+              <p role="status" className={d.ssl && !expiring ? "text-emerald-800" : "text-amber-800"}>
+                {!status.active ? "Paused" : d.queued ? "Check queued · " + d.detail : d.detail}
+              </p>
+              <div className="space-y-1 text-xs text-zinc-600">
+                {d.checked && <p>Last attempt · {new Date(d.checked).toLocaleString()}</p>}
+                {d.lastSuccess && <p>Last verified · {new Date(d.lastSuccess).toLocaleString()}</p>}
+                {d.certificateEnd && (
+                  <p className={expiring ? "font-semibold text-red-700" : ""}>
+                    Certificate expires · {new Date(d.certificateEnd).toLocaleString()}
+                  </p>
+                )}
+              </div>
+              <details open={!d.ssl} className="space-y-3">
+                <summary className="cursor-pointer font-medium">DNS records</summary>
                 <p>
-                  Add both records at your DNS provider and keep them in place. Use DNS only. Remove
-                  conflicting A, AAAA or CNAME records for this hostname.
+                  Keep both records. For providers that append the zone, use @ and _meindesk at the root,
+                  or www and _meindesk.www for www.
                 </p>
                 <div className="divide-y rounded-xl border">
                   {[
@@ -231,39 +257,63 @@ export function DomainsSettings({
                   ))}
                 </div>
                 <p className="text-xs text-zinc-600">
-                  If your provider appends the zone, enter only the relative name. For the root domain
-                  use @ and _meindesk. Verification runs automatically, even after you leave this page.
+                  Cloudflare · Start with DNS only. After HTTPS is verified, use Full (strict) and enable
+                  proxying. Allow /.well-known/ paths through without redirects, challenges or caching.
                 </p>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
-                  <span className="text-xs text-zinc-500">
-                    {d.checked
-                      ? "Last check " + new Date(d.checked).toLocaleString()
-                      : "Waiting for first check"}
-                  </span>
-                  {remove ? (
-                    <>
-                      <Button variant="outline" onClick={() => confirm(false)}>
-                        Cancel
-                      </Button>
-                      <Button
-                        disabled={busy}
-                        variant="destructive"
-                        onClick={() => load("DELETE", { token: d.token })}
-                      >
-                        Confirm disconnect
-                      </Button>
-                    </>
-                  ) : (
-                    <Button disabled={busy} variant="outline" onClick={() => confirm(true)}>
-                      Disconnect
+              </details>
+              <div className="flex flex-wrap gap-2 border-t pt-4">
+                <Button
+                  variant="outline"
+                  disabled={busy || !status.active || d.queued}
+                  onClick={() => load("PATCH", { token: d.token, action: "retry" })}
+                >
+                  Retry verification
+                </Button>
+                {!primary && d.ssl && (
+                  <Button
+                    disabled={busy}
+                    onClick={() => load("PATCH", { token: d.token, action: "primary" })}
+                  >
+                    Make primary
+                  </Button>
+                )}
+                {remove === d.token ? (
+                  <>
+                    <Button variant="outline" onClick={() => confirm("")}>
+                      Cancel
                     </Button>
-                  )}
+                    <Button
+                      disabled={busy}
+                      variant="destructive"
+                      onClick={() => load("DELETE", { token: d.token })}
+                    >
+                      Confirm disconnect
+                    </Button>
+                  </>
+                ) : (
+                  <Button disabled={busy} variant="outline" onClick={() => confirm(d.token)}>
+                    Disconnect
+                  </Button>
+                )}
+              </div>
+            </section>
+          )
+        })}
+      {!!status?.events.length && (
+        <details className="rounded-2xl border bg-white p-5">
+          <summary className="cursor-pointer font-semibold">Domain activity</summary>
+          <ol className="mt-4 divide-y">
+            {status.events.map((e) => (
+              <li key={e.id} className="break-words py-3">
+                <div className="text-xs text-zinc-500">
+                  {new Date(e.at).toLocaleString()} · {e.host}
                 </div>
-              </>
-            )}
-          </>
-        )}
-      </section>
+                {e.message}
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
     </div>
   )
 }

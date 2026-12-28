@@ -30,7 +30,7 @@ export default function DomainDocsPage() {
                     <div className="space-y-8">
                         <h3 className="font-[var(--font-bebas)] text-3xl tracking-tight uppercase">2. Configure DNS</h3>
                         <p className="text-muted-foreground">
-                            Copy the unique TXT value from your dashboard to _meindesk.example.com or _meindesk.blog.example.com. Keep it in place. Add the matching A record below with DNS proxying disabled.
+                            Copy the unique TXT value from your dashboard to _meindesk.example.com or _meindesk.blog.example.com. Keep it in place. Add the matching A record below with DNS proxying disabled. For Cloudflare, enable proxying with Full (strict) after HTTPS is ready. Allow /.well-known/ requests through to the origin.
                         </p>
 
                         <div className="space-y-6 border border-white/10 p-6 bg-white/[0.02]">
@@ -44,7 +44,7 @@ export default function DomainDocsPage() {
                                 <div className="grid grid-cols-3 gap-4 text-sm font-mono text-foreground pt-2">
                                     <span>A</span>
                                     <span>@</span>
-                                    <span>135.125.106.47</span>
+                                    <span>IP shown in Domains</span>
                                 </div>
                             </div>
 
@@ -58,7 +58,7 @@ export default function DomainDocsPage() {
                                 <div className="grid grid-cols-3 gap-4 text-sm font-mono text-foreground pt-2">
                                     <span>A</span>
                                     <span>blog</span>
-                                    <span>135.125.106.47</span>
+                                    <span>IP shown in Domains</span>
                                 </div>
                             </div>
                         </div>

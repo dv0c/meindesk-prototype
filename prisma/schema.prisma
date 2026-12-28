@@ -957,3 +957,42 @@ model SiteDomain {
   checkedAt DateTime @default(now())
   expiresAt DateTime @default(now())
 }
+
+model DomainBinding {
+  id String @id @map("_id")
+  siteId String @db.ObjectId
+  ownerId String
+  host String
+  token String
+  claim String @unique
+  txt Boolean @default(false)
+  address Boolean @default(false)
+  ssl Boolean @default(false)
+  cloudflare Boolean @default(false)
+  detail String @default("Waiting for DNS verification")
+  checkedAt DateTime?
+  lastSuccess DateTime?
+  certificateEnd DateTime?
+  expiresAt DateTime @default(now())
+  nextAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  @@index([nextAt])
+  @@index([expiresAt])
+  @@index([siteId, ownerId])
+}
+
+model DomainPreference {
+  siteId String @id @map("_id") @db.ObjectId
+  ownerId String
+  host String
+}
+
+model DomainEvent {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  siteId String @db.ObjectId
+  ownerId String
+  host String
+  message String
+  at DateTime @default(now())
+  @@index([siteId, ownerId, at])
+}

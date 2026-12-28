@@ -9,6 +9,22 @@ Every 20 seconds the router polls the application and updates one Traefik file w
 The router is deployed separately from the Next.js application. Run `node ops/compose.mjs` to print the Coolify service definition. Keep the service on the shared Coolify network. Set the secret before starting. Confirm synchronization in the service logs and verify the HTTPS response for a newly created site.
 
 ## Custom domains
-Run Prisma generation and provision the MongoDB unique index before enabling connections with `db.SiteDomain.createIndex({claim:1},{unique:true,name:"SiteDomain_claim_key"})`. The app and router are separate deployments. Update the router compose definition when its script changes.
+Set TENANT_ORIGIN_IPV4 on the application to its public IPv4 address. Run ops/domain-indexes.js with mongosh on the app database before deployment. This release uses DomainBinding. Check that the legacy SiteDomain collection is empty before switching. Existing legacy domains would require re-verification. Router compose is unchanged.
 
-Each site has one independent custom hostname. Keep the TXT challenge at _meindesk.<host> and point the A record directly to 135.125.106.47. Remove any competing IPv6 route. Successful verification authorizes an exact-host route. The next polls check TLS against that IP with the hostname as SNI. Healthy domains are rechecked every 15 minutes. A negative DNS result drops the route, while resolver failures retain a previously valid claim for up to 24 hours. If the origin IP changes, update src/lib/domain-check.ts, the DNS records and documentation together.
+Keep a distinct TXT challenge at _meindesk.<host> and point the A record directly to the configured IP. Start in DNS only mode. Once verified, Cloudflare Full (strict) is supported. Exclude /.well-known/ from redirects, challenges and caching for ACME and routing checks. The application needs outbound HTTPS to the origin, Cloudflare edges and api.cloudflare.com/client/v4/ips.
+
+The router polls every 20 seconds. Each poll checks up to 12 due bindings using indexed queries. Healthy domains are checked every 15 minutes. A negative DNS result drops the route, while resolver failures retain a previously valid route for up to 24 hours and flag the failed attempt. Expiry warnings appear within 14 days. The dashboard displays the earliest observed expiry. Changing primary redirects verified aliases on GET/HEAD. The platform subdomain remains independent.
+
+## Local verification
+Use a disposable local replica set only, then generate the client and apply the Prisma schema locally. Run the following in a shell with DATABASE_URL set to mongodb://127.0.0.1:PORT/domains?directConnection=true&replicaSet=rs0 (replace PORT). Use OpenSSL 3.
+
+```sh
+node --test ops/*.test.mjs
+certdir=$(mktemp -d)
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj '/CN=example.org' -addext 'subjectAltName=DNS:example.org,DNS:www.example.org' -keyout "$certdir/key" -out "$certdir/cert"
+QA_KEY="$certdir/key" NODE_EXTRA_CA_CERTS="$certdir/cert" node --test ops/domains.integration.cjs
+rm "$certdir/key" "$certdir/cert"
+rmdir "$certdir"
+```
+
+The integration test substitutes session and DNS responses and uses a loopback HTTPS listener with the real domain handlers, proxy and MongoDB. For the dashboard browser test run a local production build on localhost with the disposable meincheck database, NEXTAUTH_URL, NEXTAUTH_SECRET, TENANT_ROUTING_SECRET and TENANT_ORIGIN_IPV4=127.0.0.1. Run node --test ops/domains.browser.cjs with the same environment.

@@ -94,9 +94,12 @@ export async function DELETE(
 
     // 5. Delete the site and any related records if necessary
     // Also triple-check if user owns the site
-    await db.site.delete({
-      where: { id: siteId, userId: session.user.id },
-    });
+    await db.$transaction([
+      db.site.delete({ where: { id: siteId, userId: session.user.id } }),
+      db.domainBinding.deleteMany({where:{siteId}}),
+      db.domainPreference.deleteMany({where:{siteId}}),
+      db.domainEvent.deleteMany({where:{siteId}}),
+    ]);
 
     return NextResponse.json({ message: "Site deleted successfully" });
   } catch (err: any) {
