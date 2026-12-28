@@ -8,6 +8,8 @@ import {
   WORK_SLUGS,
 } from "@/app/(studio)/data/studio-seo-pages"
 
+export const dynamic = "force-dynamic"
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = "https://www.meindesk.gr"
 

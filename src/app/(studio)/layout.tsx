@@ -98,7 +98,7 @@ export default async function StudioLayout({
 }>) {
   let studioSiteId: string | null = null
   try {
-    studioSiteId = await getActiveAnalyticsSite(process.env.STUDIO_ANALYTICS_SITE_ID || "")
+    studioSiteId = process.env.STUDIO_BUILD_SITE_ID || await getActiveAnalyticsSite(process.env.STUDIO_ANALYTICS_SITE_ID || "")
   } catch {
     // A failed analytics lookup must not prevent the studio from rendering.
   }

@@ -13,10 +13,9 @@ type Props = { params: Promise<{ slug: string }> }
 export const dynamic = "force-static"
 export const revalidate = 60
 
-export async function generateStaticParams() {
-  // Older articles are generated on first request and keep the same ISR interval.
-  const articles = await listPublishedStudioArticles(12)
-  return articles.map((a) => ({ slug: a.slug }))
+// Render on first visit, then use ISR without requiring database access at build time.
+export function generateStaticParams(): { slug: string }[] {
+  return []
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

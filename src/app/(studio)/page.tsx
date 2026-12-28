@@ -3,8 +3,7 @@ import { StudioHome } from "./components/StudioHome"
 import { listPublishedStudioArticles } from "./lib/studio-articles"
 import { STUDIO_DEFAULT_OG, studioPageMeta } from "./lib/studio-seo-meta"
 
-export const dynamic = "force-static"
-export const revalidate = 60
+export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = studioPageMeta({
   title:
