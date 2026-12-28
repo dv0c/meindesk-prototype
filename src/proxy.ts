@@ -13,6 +13,12 @@ const IGNORED_SUBDOMAINS = new Set(["demo"])
 export async function proxy(req: NextRequest) {
   const url = req.nextUrl.clone()
 
+  // The Sophia theme references these public files on both dashboard and tenant hosts.
+  // Pass only the bundled asset names through, preserving tenant pages under /sophia.
+  if (/^\/sophia\/(?:site\.css|[a-f0-9]{20}(?:-(?:640|828|1920))?\.(?:jpg|png|svg|webp|woff2))$/.test(url.pathname)) {
+    return NextResponse.next()
+  }
+
   // Protect Admin Routes
   if (url.pathname.startsWith("/admin/themes")) {
     const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET || process.env.AUTH_SECRET })
