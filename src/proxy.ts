@@ -15,7 +15,7 @@ export async function proxy(req: NextRequest) {
 
   // The Sophia theme references these public files on both dashboard and tenant hosts.
   // Pass only the bundled asset names through, preserving tenant pages under /sophia.
-  if (/^\/sophia\/(?:site\.css|[a-f0-9]{20}(?:-(?:640|828|1920))?\.(?:jpg|png|svg|webp|woff2))$/.test(url.pathname)) {
+  if (/^\/sophia\/(?:site\.css|[a-f0-9]{20}(?:-(?:640|828|1080|1920))?\.(?:jpg|png|svg|webp|woff2))$/.test(url.pathname)) {
     return NextResponse.next()
   }
 

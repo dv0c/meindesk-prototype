@@ -4,6 +4,7 @@ import {canShare,sharedLayers,localLayers,isBox,hiddenCSS} from "./siteLayers"
 import {cardGroups,type CardSlot,activePanel,hasPanels,panelKind} from "./panelLayers"
 import {linkedOverlays,overlayEvent} from "./overlayLinks"
 import {notify,readNotice} from "./notifications"
+import { unavailableSophiaMedia } from "./sophiaMedia"
 import { Coverflow } from "./Coverflow"
 import { siteWidths, MoreResults, semanticTag, activateControl } from "./responsiveSite"
 import {formFields,choices,fieldLimit,minimum,validateAnswers} from "./formFields"
@@ -834,7 +835,9 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
       case "Tabs":
       case "Slider":
         if(n.type==="Slider" && p.presentation==="coverflow" && n.children.length) {
-          return <Coverflow slides={n.children.map(slide=>({id:slide.id,content:child([slide])}))}/>
+          const slides = design ? n.children : n.children.filter(slide => !unavailableSophiaMedia.has(slide.p.src))
+          if (!slides.length) return null
+          return <Coverflow slides={slides.map(slide=>({id:slide.id,content:child([slide])}))}/>
         }
         return (
           <>
@@ -889,6 +892,9 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
     const tag = semanticTag(p.tag)
     const control = clickOverlay?"":p.control
     const url = tag === "iframe" ? (/^https:\/\/www\.youtube-nocookie\.com\/embed\/[\w-]+/.test(p.src) ? p.src : undefined) : safeURL(p.src) || undefined
+    if (!design && tag === "img" && url && unavailableSophiaMedia.has(url)) {
+      return <span role="img" aria-label={p.alt || record.title} className={p.classes} style={{ visibility: "hidden" }} />
+    }
     const currentPath=pathOf(c.page,docs)
     const active = tag==="a" && (href===currentPath || p.activePaths?.split(" ").includes(currentPath)) && p.classes?.split(" ").includes("nav-link")
     const styleText = n.styles.desktop && Object.keys(n.styles.desktop).length || n.styles.phone || n.styles.tablet
