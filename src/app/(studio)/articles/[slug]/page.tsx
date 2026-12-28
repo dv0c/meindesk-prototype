@@ -14,7 +14,8 @@ export const dynamic = "force-static"
 export const revalidate = 60
 
 export async function generateStaticParams() {
-  const articles = await listPublishedStudioArticles()
+  // Older articles are generated on first request and keep the same ISR interval.
+  const articles = await listPublishedStudioArticles(12)
   return articles.map((a) => ({ slug: a.slug }))
 }
 

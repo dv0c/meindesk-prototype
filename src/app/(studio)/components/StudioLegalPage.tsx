@@ -12,7 +12,7 @@ import { StudioSiteHeader } from "./StudioSiteHeader"
 import { StudioFooter } from "./sections/StudioFooter"
 import { StudioCookieBanner } from "./StudioCookieBanner"
 
-export function StudioLegalPage({ docKey }: { docKey: "privacy" | "cookies" | "terms" }) {
+export function StudioLegalPage({ docKey, controllerName }: { docKey: StudioLegalDoc["slug"]; controllerName?: string }) {
   const [lang, setLang] = useState<StudioLang>("el")
   const copy = STUDIO_CONTENT[lang]
   const doc: StudioLegalDoc = copy.legalPages[docKey]
@@ -48,7 +48,7 @@ export function StudioLegalPage({ docKey }: { docKey: "privacy" | "cookies" | "t
           </p>
 
           <div className="mt-12 space-y-10">
-            {doc.sections.map((section) => (
+            {doc.sections.map((section, index) => (
               <section key={section.heading}>
                 <h2 className="text-[18px] font-semibold tracking-tight text-[#121211]">
                   {section.heading}
@@ -60,6 +60,19 @@ export function StudioLegalPage({ docKey }: { docKey: "privacy" | "cookies" | "t
                     </p>
                   ))}
                 </div>
+                {docKey === "privacy" && index === 0 && controllerName && (
+                  <details className="mt-4 rounded-lg border border-[#DFDDD5] px-4 text-[15px] text-[#353430]">
+                    <summary className="cursor-pointer py-3 font-medium focus-visible:outline-offset-2">
+                      {lang === "el" ? "Στοιχεία υπευθύνου επεξεργασίας" : "Data controller details"}
+                    </summary>
+                    <div data-nosnippet="" className="pb-4">
+                      <p lang="el">{controllerName}</p>
+                      <a className="underline underline-offset-4" href={`mailto:${copy.contact.email}`}>
+                        {copy.contact.email}
+                      </a>
+                    </div>
+                  </details>
+                )}
               </section>
             ))}
           </div>

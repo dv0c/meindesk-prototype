@@ -20,6 +20,7 @@ const nextConfig: NextConfig = {
   trailingSlash: false, // avoid redirect /api/analytics/ -> /api/analytics
   experimental: {
     viewTransition: true,
+    turbopackFileSystemCacheForBuild: true,
   },
   images: {
     remotePatterns: imageHostAllowlist.map((hostname) => ({

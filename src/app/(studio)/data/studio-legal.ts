@@ -48,14 +48,14 @@ export const STUDIO_LEGAL_PAGES: Record<"el" | "en", StudioLegalPages> = {
       updatedLabel: "Τελευταία ενημέρωση",
       updatedDate: "28 Δεκεμβρίου 2026",
       intro:
-        "Η παρούσα πολιτική εξηγεί ποιος επεξεργάζεται τα δεδομένα σας όταν επικοινωνείτε μέσω meindesk.gr και πώς τα χρησιμοποιούμε.",
+        "Η παρούσα πολιτική εξηγεί πώς χρησιμοποιούμε τα δεδομένα σας όταν επισκέπτεστε το meindesk.gr ή επικοινωνείτε μαζί μας.",
       disclaimer:
         "Για θέματα απορρήτου επικοινωνήστε στο hello@meindesk.gr.",
       sections: [
         {
-          heading: "1. Ποιος είναι υπεύθυνος επεξεργασίας",
+          heading: "1. Επικοινωνία για θέματα απορρήτου",
           paragraphs: [
-            "Την επικοινωνία για το meindesk.gr διαχειρίζεται ο Αναστάσιος Μεϊντάνης. Για αιτήματα σχετικά με τα δεδομένα σας μπορείτε να γράψετε στο hello@meindesk.gr.",
+            "Για θέματα προσωπικών δεδομένων, επικοινωνήστε με το MEINDESK Studio στο hello@meindesk.gr.",
           ],
         },
         {
@@ -142,7 +142,7 @@ export const STUDIO_LEGAL_PAGES: Record<"el" | "en", StudioLegalPages> = {
       sections: [
         {
           heading: "1. Παρουσίαση έργων",
-          paragraphs: ["Το MEINDESK Studio είναι το προσωπικό portfolio του Αναστάσιου Μεϊντάνη. Δεν έχει γίνει έναρξη επιχειρηματικής δραστηριότητας. Μπορείτε να εξερευνήσετε τα έργα και να δοκιμάσετε το Prototype χωρίς χρέωση."],
+          paragraphs: ["Το MEINDESK Studio παρουσιάζει έργα σχεδιασμού και ανάπτυξης ιστοσελίδων. Δεν έχει γίνει έναρξη επιχειρηματικής δραστηριότητας. Μπορείτε να εξερευνήσετε τα έργα και να δοκιμάσετε το Prototype χωρίς χρέωση."],
         },
         {
           heading: "2. Εκδήλωση ενδιαφέροντος",
@@ -179,14 +179,14 @@ export const STUDIO_LEGAL_PAGES: Record<"el" | "en", StudioLegalPages> = {
       updatedLabel: "Last updated",
       updatedDate: "28 December 2026",
       intro:
-        "This policy explains who processes your data when you contact us via meindesk.gr and how it is used.",
+        "This policy explains how we use your data when you visit meindesk.gr or contact us.",
       disclaimer:
         "For privacy questions, email hello@meindesk.gr.",
       sections: [
         {
-          heading: "1. Data controller",
+          heading: "1. Privacy contact",
           paragraphs: [
-            "Anastasios Meintanis manages inquiries for meindesk.gr. For requests about your personal data, email hello@meindesk.gr.",
+            "For privacy requests, contact MEINDESK Studio at hello@meindesk.gr.",
           ],
         },
         {
@@ -273,7 +273,7 @@ export const STUDIO_LEGAL_PAGES: Record<"el" | "en", StudioLegalPages> = {
       sections: [
         {
           heading: "1. Portfolio",
-          paragraphs: ["MEINDESK Studio is the personal portfolio of Anastasios Meintanis. Business activity has not yet been registered. You can explore the work and try Prototype at no charge."],
+          paragraphs: ["MEINDESK Studio showcases web design and development projects. Business activity has not yet been registered. You can explore the work and try Prototype at no charge."],
         },
         {
           heading: "2. Getting in touch",

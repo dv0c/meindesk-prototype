@@ -1,6 +1,4 @@
-import LoadingBar from "@/components/LoadingBar";
 import SessionProvider from "@/components/Providers/sessionProvider";
-import { VersionProvider } from "@/components/Providers/VersionProvider";
 import { Toaster } from "@/components/ui/sonner";
 import { ScrollToTop } from "@/hooks/scrollToTop";
 import type { Metadata } from "next";
@@ -128,12 +126,8 @@ export default function RootLayout({
         >
           <SessionProvider>
             <Toaster />
-            <LoadingBar>
-              {/* <VersionProvider> */}
-              <ScrollToTop />
-              {children}
-              {/* </VersionProvider> */}
-            </LoadingBar>
+            <ScrollToTop />
+            {children}
           </SessionProvider>
         </ThemeProvider>
       </body>

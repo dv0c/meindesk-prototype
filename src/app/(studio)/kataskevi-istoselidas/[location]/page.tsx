@@ -6,7 +6,7 @@ import {
   buildLocationPageCopy,
 } from "../../data/studio-location-content"
 import {
-  LOCATION_SLUGS,
+  FEATURED_LOCATION_SLUGS,
   getStudioLocation,
   locationPath,
   resolveLocationSlug,
@@ -19,7 +19,7 @@ export const dynamic = "force-static"
 export const revalidate = false
 
 export function generateStaticParams() {
-  return LOCATION_SLUGS.map((location) => ({ location }))
+  return FEATURED_LOCATION_SLUGS.map((location) => ({ location }))
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

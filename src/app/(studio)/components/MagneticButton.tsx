@@ -36,7 +36,7 @@ export function MagneticButton({
 
   const reset = () => setOffset({ x: 0, y: 0 })
 
-  const sharedClass = `inline-flex items-center justify-center gap-2 rounded-[6px] bg-[#EA580C] hover:bg-[#C2410C] text-white px-6 py-3.5 text-[14px] font-medium transition-colors active:scale-[0.98] ${className}`
+  const sharedClass = `inline-flex items-center justify-center gap-2 rounded-[6px] bg-[#EA580C] hover:bg-[#C2410C] text-white px-6 py-3.5 text-[14px] font-medium transition-colors active:opacity-90 ${className}`
 
   if (href) {
     return (

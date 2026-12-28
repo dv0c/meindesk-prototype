@@ -39,11 +39,6 @@ export default async function ServiceFeaturePage({ params }: Props) {
           description: feature.metaDescription,
           applicationCategory: "BusinessApplication",
           operatingSystem: "Android, Web",
-          provider: {
-            "@type": "Person",
-            name: "Αναστάσιος Μεϊντάνης",
-            url: STUDIO_SITE_URL,
-          },
           areaServed: "GR",
           url: `${STUDIO_SITE_URL}/services/${slug}`,
         }
@@ -52,11 +47,6 @@ export default async function ServiceFeaturePage({ params }: Props) {
           "@type": "Service",
           name: feature.heading,
           description: feature.metaDescription,
-          provider: {
-            "@type": "Person",
-            name: "Αναστάσιος Μεϊντάνης",
-            url: STUDIO_SITE_URL,
-          },
           url: `${STUDIO_SITE_URL}/services/${slug}`,
         }
     : null

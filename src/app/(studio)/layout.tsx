@@ -31,10 +31,8 @@ export const metadata: Metadata = {
     "PDA παραγγελιοληψία",
     "POS καφέ",
     "web εφαρμογές",
-    "Anastasios Meintanis",
-    "Αναστάσιος Μεϊντάνης",
   ],
-  authors: [{ name: "Αναστάσιος Μεϊντάνης", url: STUDIO_SITE_URL }],
+  authors: [{ name: "MEINDESK Studio", url: STUDIO_SITE_URL }],
   alternates: { canonical: STUDIO_SITE_URL },
   openGraph: {
     title: "MEINDESK Studio — Κατασκευή ιστοσελίδας, E-shop & PDA",
@@ -78,7 +76,6 @@ const portfolioJsonLd = {
   "@id": `${STUDIO_SITE_URL}/#website`,
   name: "MEINDESK Studio",
   url: STUDIO_SITE_URL,
-  author: { "@type": "Person", name: "Αναστάσιος Μεϊντάνης", email: "hello@meindesk.gr" },
 }
 
 // Avoid sending events that ingestion will reject. The API still enforces the live quota.

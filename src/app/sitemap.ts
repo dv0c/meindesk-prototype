@@ -24,7 +24,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/hosting",
     "/kataskevi-istoselidas",
     "/articles",
-    "/privacy",
     "/cookies",
     "/terms",
   ]

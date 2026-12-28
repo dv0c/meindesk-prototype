@@ -81,7 +81,7 @@ export function GlobalHeader() {
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <Button variant="ghost" className="h-8 gap-2 px-2 text-sm font-normal">
-                            <span className="font-medium">{activeTeam ? activeTeam.title : "Tasos User"}</span>
+                            <span className="font-medium">{activeTeam ? activeTeam.title : "My account"}</span>
                             <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
                         </Button>
                     </DropdownMenuTrigger>
@@ -89,9 +89,9 @@ export function GlobalHeader() {
                         <DropdownMenuLabel className="text-xs text-muted-foreground">Personal Account</DropdownMenuLabel>
                         <DropdownMenuItem className="gap-2 cursor-pointer" onClick={() => router.push('/dashboard')}>
                             <Avatar className="h-5 w-5">
-                                <AvatarFallback>T</AvatarFallback>
+                                <AvatarFallback>M</AvatarFallback>
                             </Avatar>
-                            Tasos
+                            My account
                             <Check className={!activeTeam ? "ml-auto w-4 h-4" : "ml-auto w-4 h-4 opacity-0"} />
                         </DropdownMenuItem>
 

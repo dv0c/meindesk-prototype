@@ -19,7 +19,6 @@ export type DemoCategory =
   | "industry"
 
 export interface StudioContact {
-  person: string
   brand: string
   subBrand: string
   email: string
@@ -476,7 +475,6 @@ const DEMOS: StudioDemo[] = [
 export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
   el: {
     contact: {
-      person: "Αναστάσιος Μεϊντάνης",
       brand: "MEINDESK",
       subBrand: "Studio",
       email: "hello@meindesk.gr",
@@ -1222,7 +1220,6 @@ export const STUDIO_CONTENT: Record<StudioLang, StudioCopy> = {
 
   en: {
     contact: {
-      person: "Anastasios Meintanis",
       brand: "MEINDESK",
       subBrand: "Studio",
       email: "hello@meindesk.gr",

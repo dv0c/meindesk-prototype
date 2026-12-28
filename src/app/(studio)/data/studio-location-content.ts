@@ -352,12 +352,6 @@ export function buildLocationHubCopy() {
 
 export function buildLocationJsonLd(location: StudioLocation, copy: LocationPageCopy) {
   const url = `${STUDIO_SITE_URL}/kataskevi-istoselidas/${location.slug}`
-  const provider = {
-    "@type": "Person",
-    name: "Αναστάσιος Μεϊντάνης",
-    url: STUDIO_SITE_URL,
-    email: "hello@meindesk.gr",
-  }
 
   return {
     "@context": "https://schema.org",
@@ -394,7 +388,6 @@ export function buildLocationJsonLd(location: StudioLocation, copy: LocationPage
           "E-commerce",
           "Local SEO",
         ],
-        provider,
         areaServed: {
           "@type": "City",
           name: location.name,
