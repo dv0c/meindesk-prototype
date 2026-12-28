@@ -18,19 +18,24 @@ const build = spawn("npm", ["run", "build"], {
   stdio: "inherit",
   env: {
     ...process.env,
+    MALLOC_ARENA_MAX: "2",
     RAYON_NUM_THREADS: "2",
     NODE_OPTIONS: [process.env.NODE_OPTIONS, "--max-old-space-size=1536"].filter(Boolean).join(" "),
   },
 })
 let lowest = initial
 let stopped = false
+let lowSamples = 0
 const monitor = setInterval(() => {
-  lowest = Math.min(lowest, availableMiB())
-  if (lowest >= reserve || stopped) return
+  const available = availableMiB()
+  lowest = Math.min(lowest, available)
+  // The compiler exits as the page worker starts. Allow a short overlap.
+  lowSamples = available < reserve ? lowSamples + 1 : 0
+  if (stopped || (available >= 512 && lowSamples < 5)) return
   stopped = true
   console.error(`Stopping build to protect production: ${lowest} MiB available`)
   process.kill(-build.pid, "SIGKILL")
-}, 500)
+}, 250)
 build.on("exit", code => {
   clearInterval(monitor)
   console.log(`Lowest available memory during build: ${lowest} MiB`)
