@@ -1,0 +1,228 @@
+.pa-calendar,
+.pa-menu {
+  z-index: 11000;
+  background: #242424;
+  color: #fafafa;
+  border: 1px solid #333;
+  border-radius: 14px;
+  box-shadow: 0 6px 24px #0004;
+  padding: 5px;
+  font:
+    400 12.5px/1.35 Inter,
+    system-ui,
+    sans-serif;
+  max-height: var(--radix-dropdown-menu-content-available-height, 85vh);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.pa-menu {
+  min-width: 104px;
+  max-width: min(320px, 80vw);
+}
+.pa-menu [role="menuitem"],
+.pa-calendar button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  border: 0;
+  border-radius: 8px;
+  min-height: 30px;
+  padding: 0 10px;
+  cursor: pointer;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+.pa-menu [data-disabled],
+.pa-calendar button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.pa-menu svg,
+.pa-calendar svg {
+  width: 13px;
+  height: 13px;
+  color: #777;
+}
+.pa-menu [data-highlighted],
+.pa-menu [data-state="open"],
+.pa-calendar button:enabled:hover,
+.pa-calendar button:focus-visible,
+.pa-calendar button[aria-pressed="true"] {
+  background: #303030;
+  color: white;
+}
+.pa-calendar {
+  display: flex;
+  flex-wrap: wrap;
+  width: min(610px, calc(100vw - 16px));
+  padding: 9px;
+  gap: 10px;
+  background: #161616;
+  border-radius: 18px;
+  max-height: var(--radix-popover-content-available-height);
+}
+.pa-presets {
+  border-right: 1px solid #292929;
+  padding-right: 10px;
+  flex: 1;
+}
+.pa-presets button {
+  width: 100%;
+}
+.pa-month {
+  display: grid;
+  grid-template-columns: repeat(7, 30px);
+  grid-auto-rows: 30px;
+  text-align: center;
+  align-items: center;
+  align-content: start;
+  min-height: 240px;
+}
+.pa-month strong {
+  grid-column: span 5;
+  font-weight: 500;
+}
+.pa-month span {
+  color: #999;
+}
+.pa-month button {
+  justify-content: center;
+  padding: 0;
+  color: #888;
+  border-radius: 0;
+  min-height: 29px;
+}
+.pa-month button[aria-pressed="true"] {
+  color: #bbb;
+}
+.pa-month button[data-start="true"] {
+  border-radius: 8px 0 0 8px;
+}
+.pa-month button[data-end="true"] {
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
+}
+.pa-month button[data-edge="true"] {
+  font-weight: 600;
+  color: white;
+}
+.pa-calendar footer {
+  width: 100%;
+  border-top: 1px solid #282828;
+  padding-top: 10px;
+}
+.pa-calendar footer button {
+  background: #292929;
+  margin-left: auto;
+}
+.pp-shell .pa-tools {
+  flex-wrap: wrap;
+}
+.pp-shell .pa-tools .pa-filter {
+  border: 1px solid #292929;
+  color: #999;
+  background: transparent;
+}
+.pp-shell .pa-tools .pa-date {
+  margin-left: auto;
+}
+.pp-shell .pa-tools .pa-chip {
+  max-width: 230px;
+  white-space: normal;
+  text-align: left;
+}
+.pp-shell .pp-report .pp-groups {
+  padding: 0;
+}
+.pp-shell .pp-report .pp-groups section {
+  min-height: 245px;
+  margin: 20px 0;
+  min-width: 0;
+  position: relative;
+}
+.pp-shell .pp-groups section:nth-child(even) {
+  padding-right: 0;
+}
+.pp-shell .pp-groups section:nth-child(n + 3)::before {
+  position: absolute;
+  content: "";
+  height: 1px;
+  background: #262626;
+  left: 0;
+  right: 0;
+  top: -20px;
+}
+.pp-shell .pp-groups section:last-child {
+  border: 0;
+}
+.pp-shell .pp-groups section:last-child::before {
+  width: 200%;
+}
+.pp-shell .pp-groups section > .pp-row {
+  padding: 0 0 8px;
+  font-weight: 500;
+}
+.pp-shell .pp-groups .pa-switch {
+  font-weight: 400;
+  background: transparent;
+  color: #999;
+  padding: 0;
+  gap: 3px;
+}
+.pp-shell .pp-groups .pa-switch:hover {
+  color: white;
+}
+.pa-list {
+  max-height: 202px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.pp-shell .pa-list .pp-row {
+  padding: 0 3px 0 12px;
+}
+.pp-shell .pa-list .pp-row p {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  min-width: 0;
+  color: #ccc;
+  margin: 0;
+}
+.pa-list .pp-row p span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pp-shell .pa-list svg {
+  color: #999;
+}
+.pp-shell .pa-list > p {
+  margin: 80px auto 0;
+  text-align: center;
+  max-width: 180px;
+}
+@media (max-width: 620px) {
+  .pa-calendar {
+    justify-content: center;
+  }
+  .pa-presets {
+    flex: 1 0 100%;
+    display: flex;
+    flex-wrap: wrap;
+    border: 0;
+  }
+  .pa-presets button {
+    width: auto;
+  }
+  .pa-month {
+    min-height: 0;
+  }
+  .pp-shell .pp-groups section:last-child::before {
+    width: 100%;
+  }
+  .pp-shell .pp-report .pp-groups section {
+    border: 0;
+    padding: 0;
+  }
+}

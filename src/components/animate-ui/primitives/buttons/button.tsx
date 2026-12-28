@@ -13,8 +13,8 @@ type ButtonProps = WithAsChild<
 >;
 
 function Button({
-  hoverScale = 1.05,
-  tapScale = 0.95,
+  hoverScale = 1.01,
+  tapScale = 1,
   asChild = false,
   ...props
 }: ButtonProps) {
@@ -22,7 +22,7 @@ function Button({
 
   return (
     <Component
-      whileTap={{ scale: tapScale }}
+      whileTap={{ scale: tapScale, opacity: 0.9 }}
       whileHover={{ scale: hoverScale }}
       {...props}
     />

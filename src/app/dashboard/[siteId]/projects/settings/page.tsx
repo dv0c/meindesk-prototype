@@ -1,4 +1,5 @@
 
+import { db } from "@/lib/db"
 import {Ui} from "@/builder/Preferences"
 import { GeneralSettings } from "@/components/Settings/GeneralSettings"
 import { DeleteWebsite } from "@/components/Settings/DeleteSite"
@@ -14,7 +15,10 @@ export default async function SettingsGeneralPage({
   const team = await getActiveTeam(siteId)
   if (!team) return <div><Ui text="Site not found" /></div>
 
-  const session = await getAuthSession()
+  const [session, workspace] = await Promise.all([
+    getAuthSession(),
+    db.studioWorkspace.findUnique({ where: { siteId }, select: { siteId: true } }),
+  ])
   const isOwner = team.userId === session?.user?.id
 
   return (
@@ -26,6 +30,7 @@ export default async function SettingsGeneralPage({
         </p>
       </div>
 
+      {workspace && <a className="inline-flex text-sm underline underline-offset-4" href={`/dashboard/${siteId}?panel=settings`}>Site and page settings →</a>}
       <GeneralSettings
         site={{ id: team.id, title: team.title, description: team.description }}
         owner={isOwner}

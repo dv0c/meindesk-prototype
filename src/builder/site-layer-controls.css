@@ -1,0 +1,103 @@
+.ms .site-tools {
+  display: grid;
+  gap: 10px;
+  font-size: 12px;
+}
+.ms details.site-tools:not([open]) {
+  display: block;
+}
+.ms .site-tools summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.ms .site-tools label {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-width: 0;
+  font-size: 12px;
+}
+.ms .site-tools label input[type="checkbox"] {
+  appearance: auto;
+  width: 14px;
+  height: 14px;
+  accent-color: #199bfa;
+}
+.ms .site-tools input[type="color"] {
+  width: 32px;
+  padding: 2px;
+  margin-left: auto;
+}
+.ms .site-tools input[type="file"] {
+  min-width: 0;
+  max-width: 145px;
+  font-size: 10px;
+}
+.ms .site-tools small {
+  color: #aaaab1;
+  line-height: 1.55;
+}
+.ms .site-devices,
+.ms .site-icons,
+.ms .site-anchor {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.ms .site-devices button,
+.ms .site-icons button,
+.ms .site-anchor button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  min-width: 0;
+  height: auto;
+  font-size: 10px;
+  text-transform: capitalize;
+  color: #999aa3;
+  border-radius: 6px;
+  background: #ffffff09;
+}
+.ms .site-icons {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.ms .site-icons button {
+  height: 34px;
+  padding: 8px;
+  color: #ddd;
+}
+.ms .site-devices svg {
+  width: 15px;
+  height: 15px;
+}
+.ms .site-anchor {
+  width: 90px;
+  padding: 4px;
+  border: 1px solid #ffffff24;
+  border-radius: 9px;
+}
+.ms .site-anchor button {
+  height: 20px;
+  min-height: 0;
+  padding: 0;
+}
+.ms .site-anchor i {
+  width: 5px;
+  height: 5px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.ms :is(.site-icons, .site-devices, .site-anchor) button[aria-pressed="true"] {
+  color: #78c6ff;
+  background: #188ee429;
+}
+.ms .site-targets {
+  display: grid;
+  gap: 6px;
+  max-height: 160px;
+  overflow: auto;
+  scrollbar-width: none;
+}

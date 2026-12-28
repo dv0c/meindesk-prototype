@@ -23,6 +23,8 @@ import { createSite } from "@/lib/actions/site/create-site-action"
 import { type Library } from "./model"
 import { TemplateStore } from "./TemplateStore"
 import { recommended } from "./fullSites"
+import { marketId, marketSite, type MarketTemplate } from "./marketTemplate"
+import { useMarketTemplates } from "./useMarketTemplates"
 import { starter, starters } from "./starters"
 import { applyStyle, palettes, suggestedAddress, typefaces, type StyleChoice } from "./setup"
 import { studioPath, studios } from "./studios"
@@ -154,11 +156,31 @@ function SitePreview({
   )
 }
 
-export default function WebsiteSetup({ close, existing, storeFirst, preferred, guide }: Props) {
+export default function WebsiteSetup(props: Props) {
+  const id = props.preferred || ""
+  const enabled = !props.existing && marketId.test(id)
+  const { rows, error, loading } = useMarketTemplates(enabled, id)
+  if (enabled && !rows.length)
+    return (
+      <div className="setup">
+        {loading ? "Loading template…" : error || "Template unavailable."}
+        <button onClick={props.close}>Close</button>
+      </div>
+    )
+  return <SetupForm {...props} template={enabled ? rows[0].template : undefined} />
+}
+function SetupForm({
+  close,
+  existing,
+  storeFirst,
+  preferred,
+  guide,
+  template,
+}: Props & { template?: MarketTemplate }) {
   const el = usePreferences().lang === "el"
   const router = useRouter()
   const first = existing ? 1 : 0
-  const order = storeFirst && !existing ? [1, 0, 2] : [0, 1, 2]
+  const order = template ? [0, 2] : storeFirst && !existing ? [1, 0, 2] : [0, 1, 2]
   const [phone, device] = useState(false)
   const [position, go] = useState(first)
   const step = order[position]
@@ -167,7 +189,8 @@ export default function WebsiteSetup({ close, existing, storeFirst, preferred, g
   const [slug, address] = useState("")
   const manual = useRef(false)
   const [type, choose] = useState(
-    starters.find((t) => t.toLowerCase() === (existing?.preferred||preferred)?.toLowerCase()) ||
+    template?.name ||
+      starters.find((t) => t.toLowerCase() === (existing?.preferred || preferred)?.toLowerCase()) ||
       (storeFirst ? recommended[0].name : "Studio"),
   )
   const [destination, target] = useState<(typeof destinations)[number]["id"]>("builder")
@@ -179,11 +202,14 @@ export default function WebsiteSetup({ close, existing, storeFirst, preferred, g
   const current = useRef(false)
   const siteName = name.trim() || (storeFirst ? type : "Your website")
   const docs = useMemo(() => {
-    const value = starter(type, siteName)
+    const value = template ? marketSite(template, siteName) : starter(type, siteName)
     applyStyle(value.site.data, style)
     return value
-  }, [type, siteName, style])
-  const base = useMemo(() => starter(type, siteName).site.data, [type, siteName])
+  }, [type, siteName, style, template])
+  const base = useMemo(
+    () => (template ? marketSite(template, siteName).site.data : starter(type, siteName).site.data),
+    [type, siteName, template],
+  )
   const url = existing?.website?.replace(/^https?:\/\//i, "") || (slug || "your-site") + suffix
   useEffect(() => {
     if (location.hostname === "localhost") host(".localhost:" + location.port)
@@ -215,9 +241,9 @@ export default function WebsiteSetup({ close, existing, storeFirst, preferred, g
         title: name.trim(),
         subdomain: slug,
         url: (location.hostname === "localhost" ? "http://" : "https://") + slug + suffix,
-        type: type.toLowerCase(),
+        type: template ? "community" : type.toLowerCase(),
         mode: "builder",
-        starter: type,
+        starter: template ? preferred! : type,
         ...style,
       })) {
         if (v) payload.set(k, v)

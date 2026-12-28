@@ -1,3 +1,4 @@
+import { readScripts } from "./ExportScripts"
 import { strToU8, zipSync, type Zippable } from "fflate"
 import { createRoot } from "react-dom/client"
 import { flushSync } from "react-dom"
@@ -17,6 +18,13 @@ function escapeHTML(s: string) {
 export async function exportSite(input: Library, progress: (s: string) => void) {
   progress("Preparing site…")
   const docs = structuredClone(input)
+  const scripts = readScripts(docs.site.data.exportScripts)
+  delete docs.site.data.exportScripts
+  const includeScripts =
+    scripts.length > 0 &&
+    window.confirm(
+      "Include custom code in exported HTML? Only include scripts you trust. Cancel to export without scripts.",
+    )
   for (const d of Object.values(docs)) {
     delete d.data.file
     delete d.data.motionPresets
@@ -98,8 +106,15 @@ export async function exportSite(input: Library, progress: (s: string) => void) 
         const [path] = url.split(/[?#]/)
         if (Object.hasOwn(paths, path)) a.setAttribute("href", paths[path] + url.slice(path.length))
       }
+      const insert = (where: string) =>
+        includeScripts
+          ? scripts
+              .filter((s) => s.placement === where && (!s.page || s.page === page.id))
+              .map((s) => s.code)
+              .join("\n")
+          : ""
       pack[files[page.id]] = strToU8(
-        `<!doctype html><html lang="${escapeHTML(docs.site.data.language || "en")}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHTML(page.data.seoTitle || page.title)}</title><meta name="description" content="${escapeHTML(page.data.description || "")}"><link rel="stylesheet" href="website.css"></head><body data-page="${escapeHTML(page.id)}"><div id="site">${container.innerHTML}</div><script src="site-data.js"></script><script src="website.js"></script></body></html>`,
+        `<!doctype html><html lang="${escapeHTML(docs.site.data.language || "en")}"><head>${insert("Start of <head>")}<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>${escapeHTML(page.data.seo || page.data.seoTitle || page.title)}</title><meta name="description" content="${escapeHTML(page.data.description || "")}"><link rel="stylesheet" href="website.css">${insert("End of <head>")}</head><body data-page="${escapeHTML(page.id)}">${insert("Start of <body>")}<div id="site">${container.innerHTML}</div><script src="site-data.js"></script><script src="website.js"></script>${insert("End of <body>")}</body></html>`,
       )
     } finally {
       root.unmount()

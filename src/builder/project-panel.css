@@ -1,0 +1,457 @@
+.pp-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  grid-template-rows: 52px minmax(0, 1fr);
+  color: #fafafa;
+  background: #111;
+  font:
+    400 12.5px/1.35 Inter,
+    system-ui,
+    sans-serif;
+  color-scheme: dark;
+  letter-spacing: 0;
+}
+.pp-shell
+  :is(header, header > div, header > span, small, button, a, .pp-row, h2, .pp-image, .pp-search) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pp-shell svg:not(.recharts-surface) {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.55;
+  flex: none;
+}
+.pp-shell header {
+  grid-column: 1/-1;
+  border-bottom: 1px solid #252525;
+  padding: 10px;
+  justify-content: space-between;
+}
+.pp-shell header > span {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.pp-shell small {
+  font-size: 11px;
+  color: #999;
+  margin-left: auto;
+}
+.pp-shell header span small {
+  background: #202020;
+  padding: 2px 5px;
+  border-radius: 5px;
+}
+.pp-shell :is(button, a, input, textarea, select, :where(.pp-search)) {
+  background: #262626;
+  color: inherit;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  padding: 0 9px;
+  min-height: 30px;
+  text-decoration: none;
+}
+.pp-shell :is(button, a) {
+  cursor: pointer;
+  justify-content: center;
+  white-space: nowrap;
+  background: #202020;
+}
+.pp-shell :is(button, a):hover {
+  background: #303030;
+  color: white;
+}
+.pp-shell button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.pp-shell button.pp-primary,
+.pp-shell button[aria-checked="true"] {
+  background: #09f;
+}
+.pp-shell nav {
+  position: absolute;
+  top: 44px;
+  left: 10px;
+  z-index: 2;
+  width: 170px;
+  border: 1px solid #333;
+  background: #191919;
+  border-radius: 12px;
+  padding: 5px;
+  box-shadow: 0 10px 24px #0006;
+}
+.pp-shell :is(aside, main) {
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 10px;
+}
+.pp-shell aside {
+  border-right: 1px solid #252525;
+}
+.pp-shell :is(aside, nav) :is(button, a) {
+  width: 100%;
+  justify-content: flex-start;
+  background: none;
+  color: #999;
+  padding-left: 25px;
+  gap: 10px;
+}
+.pp-shell :is(aside, nav) :is(button[aria-pressed="true"], button:hover, a:hover) {
+  background: #202020;
+  color: white;
+}
+.pp-shell aside button:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+.pp-shell aside button:focus-visible {
+  outline: 1px solid #ff6900;
+  outline-offset: -1px;
+}
+.pp-shell aside button svg {
+  opacity: 0.88;
+}
+.pp-shell aside button[aria-pressed="true"] svg {
+  opacity: 1;
+}
+.pp-shell h4 {
+  font: inherit;
+  margin: 10px 0 0;
+  padding: 16px 5px;
+  border-top: 1px solid #252525;
+}
+.pp-shell aside h4:first-child {
+  margin: 0;
+  border: none;
+  padding-top: 6px;
+}
+.pp-shell article {
+  max-width: 720px;
+  margin: 29px auto 80px;
+}
+.pp-shell h2 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 13px 15px;
+  justify-content: space-between;
+}
+.pp-shell h2 button {
+  font: 400 12px system-ui;
+}
+.pp-shell h3 {
+  margin: 40px 13px 15px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.pp-shell h2 + h3 {
+  margin-top: 32px;
+}
+.pp-shell article section {
+  border: 1px solid #232323;
+  background: #191919;
+  border-radius: 16px;
+  padding: 0 12px;
+}
+.pp-shell article .pp-grid,
+.pp-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+  padding: 12px;
+}
+.pp-wide {
+  grid-column: 1/-1;
+}
+.pp-shell :is(input, textarea) {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+}
+.pp-shell textarea {
+  min-height: 57px;
+  padding: 9px;
+}
+.pp-shell .pp-row {
+  justify-content: space-between;
+  min-height: 56px;
+  padding: 11px 0;
+  border-bottom: 1px solid #262626;
+  overflow-wrap: anywhere;
+}
+.pp-shell .pp-row:last-child {
+  border: 0;
+}
+.pp-shell p {
+  color: #999;
+  margin: 2px 0 0;
+}
+.pp-shell article > p,
+.pp-shell aside p {
+  margin: 10px 13px;
+}
+.pp-shell button[role="switch"] {
+  background: #444;
+  min-height: 20px;
+  width: 30px;
+  flex: none;
+  border-radius: 12px;
+  padding: 2px;
+  justify-content: start;
+}
+.pp-shell button[aria-checked="true"] {
+  background: #09f;
+  justify-content: end;
+}
+.pp-shell button[role="switch"]:before {
+  content: "";
+  background: white;
+  border-radius: 100%;
+  width: 16px;
+  height: 16px;
+}
+.pp-image {
+  width: 55%;
+  flex-wrap: wrap;
+}
+.pp-image img {
+  width: 100%;
+  height: 130px;
+  object-fit: contain;
+  background: #252525;
+  border-radius: 9px;
+}
+.pp-image input {
+  margin: 0;
+  flex: 1;
+  min-width: 100px;
+}
+.pp-empty {
+  display: grid;
+  gap: 12px;
+  text-align: center;
+  max-width: 190px;
+  margin: 36vh auto 0;
+}
+.pp-search input {
+  background: none;
+  margin: 0;
+  padding: 0;
+}
+.pp-stats {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  padding: 20px 0;
+  border-bottom: 1px solid #262626;
+  color: #ccc;
+}
+.pp-stats strong {
+  display: block;
+  font-size: 17px;
+  font-weight: 400;
+  color: white;
+  margin-top: 8px;
+}
+.pp-shell .pp-report > .pp-row:first-child {
+  justify-content: flex-start;
+  padding-top: 0;
+  min-height: 40px;
+}
+.pp-shell .pp-groups {
+  padding: 10px 0;
+  gap: 0;
+}
+.pp-groups section {
+  min-height: 240px;
+  padding: 0 20px;
+  margin: 16px 0;
+}
+.pp-groups section:nth-child(odd) {
+  border-right: 1px solid #262626;
+  padding-left: 0;
+}
+.pp-shell .pp-groups .pp-row {
+  min-height: 35px;
+  padding: 6px 0;
+  border: 0;
+}
+@media (max-width: 850px) {
+  .pp-shell {
+    grid-template-columns: 175px minmax(0, 1fr);
+  }
+  .pp-shell aside button {
+    padding-left: 6px;
+  }
+  .pp-shell header > span {
+    display: none;
+  }
+  .pp-stats {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .pp-shell {
+    grid-template-columns: 100%;
+    grid-template-rows: 52px auto minmax(0, 1fr);
+  }
+  .pp-shell aside {
+    display: flex;
+    max-height: 54px;
+  }
+  .pp-shell aside button {
+    width: auto;
+    padding: 0 10px;
+  }
+  .pp-shell aside h4,
+  .pp-shell small {
+    display: none;
+  }
+  .pp-shell article .pp-grid,
+  .pp-shell .pp-groups {
+    grid-template-columns: 1fr;
+  }
+  .pp-shell .pp-row {
+    flex-wrap: wrap;
+  }
+  .pp-shell .pp-row > div:first-child {
+    max-width: 80%;
+  }
+  .pp-image {
+    width: 100%;
+  }
+}
+.pp-shell .pp-integrated :is(.bg-white, section, form) {
+  background: #191919;
+  color: white;
+  padding: 16px;
+  border: 1px solid #252525;
+  border-radius: 16px;
+}
+.pp-integrated form > * {
+  margin-bottom: 14px;
+  display: block;
+}
+.pp-script select {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+}
+.pp-script textarea {
+  font-family: monospace;
+}
+.pp-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  gap: 15px;
+}
+.pp-tabs > div > span,
+.pp-social {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1.75;
+  border-radius: 8px;
+  background: #252525;
+  width: 100%;
+  color: #999;
+  margin-bottom: 8px;
+}
+.pp-tabs > div > span {
+  background: linear-gradient(20deg, #0069df, #c3eaff 75%);
+  padding: 20px 0 0 20px;
+  overflow: hidden;
+}
+.pp-tabs .prototype-display {
+  width: 100%;
+  height: 100%;
+  padding: 12px 25%;
+  border-radius: 8px 0 0;
+  background: linear-gradient(#e9f4ff 40%, white 40%);
+}
+.pp-tabs > div:last-child .prototype-display {
+  background: linear-gradient(#253240 40%, black 40%);
+}
+
+.pp-dashboard .pp-sections {
+  display: none;
+}
+.pp-dashboard header [role="status"] {
+  max-width: 32vw;
+  max-height: 42px;
+  overflow: auto;
+  font-size: 11px;
+}
+@media (max-width: 767px) {
+  .pp-dashboard {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 52px 46px minmax(0, 1fr);
+  }
+  .pp-dashboard .pp-sections {
+    display: flex;
+    margin: 3px 10px;
+    justify-content: space-between;
+  }
+  .pp-dashboard > aside {
+    display: none;
+    grid-area: 3 / 1;
+    max-height: none;
+    background: #111;
+    z-index: 1;
+  }
+  .pp-dashboard[data-sections="true"] > aside {
+    display: block;
+  }
+  .pp-dashboard > main {
+    grid-area: 3 / 1;
+    min-width: 0;
+  }
+  .pp-dashboard[data-sections="true"] > main {
+    visibility: hidden;
+  }
+  .pp-dashboard aside h4, .pp-dashboard aside small {
+    display: flex;
+  }
+  .pp-dashboard > aside > button {
+    width: 100%;
+    min-height: 42px;
+  }
+  .pp-dashboard aside h4.study-heading {
+    margin: 12px 0;
+  }
+  .pp-dashboard :is(header,nav) button, .pp-dashboard nav a {
+    min-height: 38px;
+  }
+  .pp-dashboard article :is(input,textarea,select) {
+    max-width: 100%;
+    font-size: 16px;
+  }
+  .pp-dashboard article :is(label,.pp-row > div) {
+    min-width: 0;
+  }
+  .pp-dashboard .pp-groups section {
+    border-right: 0;
+    padding: 0;
+  }
+}
+@media (max-width: 480px) {
+  .pp-dashboard header, .pp-dashboard header > div { gap: 4px; }
+  .pp-dashboard header button { padding: 0 6px; gap: 4px; }
+  .pp-dashboard header [role="status"] {
+    position: absolute;
+    top: 100px;
+    right: 12px;
+    z-index: 3;
+    background: #222;
+    border-radius: 6px;
+    padding: 4px 8px;
+    max-width: 70vw;
+    pointer-events: none;
+  }
+}

@@ -1,9 +1,12 @@
+import { marketSite, type MarketTemplate } from "./marketTemplate"
 import { starter } from "./starters"
 import { uid, walk, slugify, type Library } from "./model"
 
 // Keep the site's identity and chrome. Namespace imported documents and local links.
-export function installedPages(name: string, current: Library) {
-  const source = starter(name, current.site.title)
+export function installedPages(name: string, current: Library, template?: MarketTemplate) {
+  const source = template
+    ? marketSite(template, current.site.title)
+    : starter(name, current.site.title)
   const docs = Object.values(source).filter((d) => !["site", "header", "footer"].includes(d.id))
   const ids = new Map(docs.map((d) => [d.id, uid()]))
   const paths = new Map<string, string>()

@@ -31,7 +31,7 @@ button.photo-launch,
   border: 1px solid #dcdce4;
   color: #222226;
   background: white;
-  border-radius: 9px;
+  border-radius: 5px;
   cursor: pointer;
   font: 500 13px system-ui;
 }

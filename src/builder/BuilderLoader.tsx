@@ -1,4 +1,5 @@
 "use client"
+import { VisualEditorGate } from "./VisualEditorGate"
 
 import { useEffect, useState } from "react"
 import { usePathname } from "next/navigation"
@@ -7,41 +8,50 @@ import "./builder-loader.css"
 
 import "./workspace.css"
 
+// The route fallback, local workspace and canvas can mount separate loaders
+// during one navigation. Continue the same stroke across those handoffs.
+let introStart = 0
+let lastUnmount = -Infinity
+function syncIntro(node: SVGTextElement | null) {
+  const now = performance.now()
+  if (!node) {
+    lastUnmount = now
+    return
+  }
+  if (now - lastUnmount > 200 && !document.querySelector(".pt-intro text[data-running]")) {
+    introStart = now
+  }
+  node.dataset.running = "true"
+  node.style.animationDelay = "-" + (now - introStart) + "ms"
+}
+
 function BuilderLoader({ leaving = false }: { leaving?: boolean }) {
   return (
     <div
       className="pt-loading"
       role="status"
+      aria-label="Loading PROTOTYPE"
       data-leaving={leaving}
       aria-hidden={leaving || undefined}
     >
-      <div>
-        <svg className="pt-intro" viewBox="0 0 96 92" fill="none" aria-hidden="true">
-          {["#683315", "#cc580c", "#ff780e"].map((fill, i) => (
-            <rect
-              key={fill}
-              x={12 + i * 9}
-              y={24 - i * 8}
-              width="54"
-              height="54"
-              rx="13"
-              fill={fill}
-            />
-          ))}
-          <path d="M50 49V21h10a9 9 0 0 1 0 18H50" stroke="white" strokeWidth="6" />
-          <path
-            d="M71 51l20 15-10 1-5 10z"
-            fill="#121215"
-            stroke="white"
-            strokeWidth="2"
-            strokeLinejoin="round"
-          />
-        </svg>
-        <div className="pt-loading-track">
-          <i />
-        </div>
-        <small>Opening Page Builder</small>
-      </div>
+      <svg className="pt-intro" viewBox="0 0 640 120" aria-hidden="true">
+        <text
+          ref={syncIntro}
+          x="320"
+          y="62"
+          textAnchor="middle"
+          dominantBaseline="middle"
+          fontSize="92"
+          fontWeight="bold"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          fill="currentColor"
+        >
+          PROTOTYPE
+        </text>
+      </svg>
     </div>
   )
 }
@@ -62,7 +72,8 @@ export function StudioEntrance() {
     const timeout = setTimeout(reveal, 1400)
     frame = requestAnimationFrame(() => {
       const image = document.querySelector<HTMLImageElement>(".fr-current .md-site img")
-      Promise.allSettled([document.fonts.ready, image?.decode?.()]).then(() => {
+      const drawing = document.querySelector(".pt-intro text")?.getAnimations()[0]
+      Promise.allSettled([document.fonts.ready, image?.decode?.(), drawing?.finished]).then(() => {
         if (cancelled) return
         frame = requestAnimationFrame(reveal)
       })
@@ -196,8 +207,11 @@ function WorkspaceSkeleton({ path }: { path: string }) {
 
 export default function StudioPending() {
   const path = usePathname()
-  return /^\/prototype\/[^/]+\/builder(?:\/|$)/.test(path) ? (
-    <BuilderLoader />
+  const site = /^\/prototype\/([^/]+)\/builder(?:\/|$)/.exec(path)?.[1]
+  return site ? (
+    <VisualEditorGate back={site === "try" ? "/prototype" : "/dashboard/" + site}>
+      <BuilderLoader />
+    </VisualEditorGate>
   ) : (
     <WorkspaceSkeleton path={path} />
   )

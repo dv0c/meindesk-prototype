@@ -14,7 +14,7 @@ export default function LocalEditor({ id }: { id: string }) {
     } catch {}
     if (old?.docs?.home && old.docs.site) {
       // Older local drafts can predate the demo article or its shared template.
-      const missing = ["milos", "articleTemplate"].filter(key => !old?.docs[key])
+      const missing = ["milos", "articleTemplate"].filter((key) => !old?.docs[key])
       if (missing.length) {
         const samples = starter("Studio", "Site")
         for (const key of missing) {
@@ -26,16 +26,18 @@ export default function LocalEditor({ id }: { id: string }) {
       return
     }
     const docs = starter("Studio", "Site")
-    set(
-      {
-        docs,
-        generation: 0,
-        draft: Object.fromEntries(Object.keys(docs).map((id) => [id, "1"])),
-        live: {},
-      },
-    )
+    const initial: Workspace = {
+      docs,
+      generation: 0,
+      draft: Object.fromEntries(Object.keys(docs).map((id) => [id, "1"])),
+      live: {},
+    }
+    // Keep generated layer IDs identical across tabs before the first edit.
+    try {
+      localStorage.setItem("prototype:try:1", JSON.stringify(initial))
+    } catch {}
+    set(initial)
   }, [])
-  if (!workspace)
-    return <StudioPending />
+  if (!workspace) return <StudioPending />
   return <Studio siteId="try" title="Site" initial={workspace} preferred="Studio" pageId={id} />
 }

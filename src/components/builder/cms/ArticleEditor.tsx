@@ -118,12 +118,15 @@ function Document({
     live = article.status === "PUBLISHED"
   const published = useRef(live)
   const key = "article-recovery:" + siteId + ":" + articleId
-  function edit(change: Partial<Draft>) {
-    back((items) => [...items.slice(-49), draft])
+  const lastGesture = useRef<symbol | undefined>(undefined)
+  function edit(change: Partial<Draft>, gesture?: symbol) {
+    if (!gesture || gesture !== lastGesture.current) back((items) => [...items.slice(-49), draft])
+    lastGesture.current = gesture
     forward([])
     set((value) => ({ ...value, ...change }))
   }
   function travel(reverse: boolean) {
+    lastGesture.current = undefined
     const stack = reverse ? past : future
     if (!stack.length) return
     ;(reverse ? back : forward)(stack.slice(0, -1))
@@ -293,15 +296,15 @@ function Document({
             : {}),
         }}
         parts={parts ?? (html ? [{ html: articleHTML(html) }] : [])}
-        change={(blocks) => {
+        change={(blocks, gesture) => {
           if (blocks.some((b) => b.layout)) {
             toast.error("Site layouts require Studio.")
             return false
           }
-          edit({ parts: blocks, html: blockHTML(blocks.map((b) => b.source).join("\n")) })
+          edit({ parts: blocks, html: blockHTML(blocks.map((b) => b.source).join("\n")) }, gesture)
           return true
         }}
-        rename={(title) => edit({ title, ...(draft.auto ? { slug: slugifyTitle(title) } : {}) })}
+        rename={(title, gesture) => edit({ title, ...(draft.auto ? { slug: slugifyTitle(title) } : {}) }, gesture)}
         canUndo={!!past.length}
         canRedo={!!future.length}
         travel={travel}

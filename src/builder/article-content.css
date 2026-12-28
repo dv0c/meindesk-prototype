@@ -61,6 +61,13 @@
   & :is(.wp-block-buttons, .wp-block-gallery) {
     flex-wrap: wrap;
   }
+  & .wp-block-group.is-layout-grid {
+    display: grid;
+    gap: 1em;
+  }
+  & .is-layout-grid > * {
+    min-width: 0;
+  }
   & .is-vertical {
     flex-direction: column;
   }

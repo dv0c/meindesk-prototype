@@ -553,7 +553,8 @@
   /* The keyed viewport animates independently so the toolbar stays interactive. */
   :is(.setup-page, .catalog-scroll, .pv-frame, .fx-screen):has(
     .md-site[data-play="preview"][data-cut]
-  ) {
+  ):not(:has([data-md-persistent])),
+  .md-site[data-play="preview"][data-cut]:has([data-md-persistent]) [data-doc]:not(:has([data-md-persistent])) {
     animation: var(--md-cut) var(--md-time) var(--md-curve) backwards;
   }
   :root:has(.md-site[data-play="site"][data-cut])::view-transition-new(root) {

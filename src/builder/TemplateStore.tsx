@@ -1,7 +1,8 @@
 "use client"
 
-import {useInstallations} from "./useInstallations"
-import {Ui,useText} from "./Preferences"
+import { marketSite, type MarketTemplate } from "./marketTemplate"
+import { useInstallations } from "./useInstallations"
+import { Ui, useText } from "./Preferences"
 import { BuilderSelect } from "./BuilderSelect"
 import { useLayoutEffect, useMemo, useRef, useState } from "react"
 import {
@@ -35,22 +36,25 @@ const categories: Record<string, string[]> = {
   Portfolio: ["Frame", "Studio", "Portfolio"],
   Editorial: ["Blog", "Directory"],
 }
-const filters = ["All","Installed", "Full sites", ...Object.keys(categories), "Starters"]
+const filters = ["All", "Installed", "Full sites", ...Object.keys(categories), "Starters"]
 const widths = [0, 768, 390]
 const devices = ["Desktop", "Tablet", "Phone"]
 const visible = (d: Doc) => !["site", "widget", "template"].includes(d.kind)
 export function LiveSite({
+  template,
   name,
   brand,
   style,
   close,
-  action="Use template",useTemplate,
+  action = "Use template",
+  useTemplate,
 }: {
+  template?: MarketTemplate
   name: string
   brand: string
   style: StyleChoice
   close: () => void
-  action?:string
+  action?: string
   useTemplate: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -60,10 +64,10 @@ export function LiveSite({
   const [id, open] = useState("home")
   const [revision, replay] = useState(0)
   const docs = useMemo(() => {
-    const library = starter(name, brand || name)
+    const library = template ? marketSite(template) : starter(name, brand || name)
     applyStyle(library.site.data, style)
     return library
-  }, [name, brand, style])
+  }, [name, brand, style, template])
   const pages = Object.values(docs).filter(visible)
   const page = docs[id] || docs.home
   useLayoutEffect(() => {
@@ -97,7 +101,11 @@ export function LiveSite({
           <ArrowLeft />
           <span>{name}</span>
         </button>
-        <BuilderSelect aria-label="Preview page" value={page.id} onChange={(e) => open(e.target.value)}>
+        <BuilderSelect
+          aria-label="Preview page"
+          value={page.id}
+          onChange={(e) => open(e.target.value)}
+        >
           {pages.map((d) => (
             <option key={d.id} value={d.id}>
               {d.kind === "page" ? "" : d.kind + " · "}
@@ -167,10 +175,10 @@ export function TemplateStore({
   brand: string
   style: StyleChoice
 }) {
-  const {ids}=useInstallations()
+  const { ids } = useInstallations()
   const [category, filter] = useState("All")
   const [query, search] = useState("")
-  const t=useText()
+  const t = useText()
   const [preview, show] = useState("")
   const area = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -179,7 +187,8 @@ export function TemplateStore({
     const site = recommended.find((entry) => entry.name === name)
     const groups = Object.keys(categories).filter((k) => categories[k].includes(name))
     return (
-      (category === "All" || (category==="Installed"&& ids.includes("template:"+name))||
+      (category === "All" ||
+        (category === "Installed" && ids.includes("template:" + name)) ||
         category === (site ? "Full sites" : "Starters") ||
         groups.includes(category)) &&
       [name, site?.category, ...groups].join(" ").toLowerCase().includes(query.trim().toLowerCase())
@@ -194,7 +203,7 @@ export function TemplateStore({
       <div className="catalog-tools">
         <div className="catalog-title">
           <h2 ref={heading} tabIndex={-1}>
-            <Ui text="Template Store"/>
+            <Ui text="Template Store" />
           </h2>
           <label>
             <Search />
@@ -221,7 +230,7 @@ export function TemplateStore({
                 area.current?.scrollTo(0, 0)
               }}
             >
-              <Ui text={f}/>
+              <Ui text={f} />
             </button>
           ))}
         </div>
@@ -277,7 +286,7 @@ export function TemplateStore({
                     aria-label={"Select " + name}
                     onClick={() => choose(name)}
                   >
-                    <Ui text={active ? "Selected" : "Select"}/>
+                    <Ui text={active ? "Selected" : "Select"} />
                   </button>
                 </div>
               </article>
@@ -286,7 +295,9 @@ export function TemplateStore({
         </div>
         {!items.length && (
           <div className="catalog-empty">
-            <strong><Ui text="No templates match your search"/></strong>
+            <strong>
+              <Ui text="No templates match your search" />
+            </strong>
             <button type="button" onClick={reset}>
               Clear filters <X />
             </button>
@@ -296,14 +307,14 @@ export function TemplateStore({
       <footer>
         {back && (
           <button type="button" onClick={back}>
-            <ArrowLeft /> <Ui text="Back"/>
+            <ArrowLeft /> <Ui text="Back" />
           </button>
         )}
         <button type="button" className="catalog-current" onClick={() => show(selected)}>
           <Eye /> {selected}
         </button>
         <button type="button" className="pt-primary" onClick={proceed}>
-          <Ui text="Continue"/> <ArrowRight />
+          <Ui text="Continue" /> <ArrowRight />
         </button>
       </footer>
       {preview && (

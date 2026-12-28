@@ -17,9 +17,9 @@ type SiteData = {
   url: string | null;
 };
 
-import { AnalyticsTracker } from "@/components/AnalyticsTracker";
+
 import { TenantDbErrorFallback } from "@/components/TenantDbErrorFallback";
-import { createAnalyticsIngestToken } from "@/lib/security/analytics-ingest-token";
+
 
 // --- Main Layout Component ---
 
@@ -59,7 +59,7 @@ export default async function TenantLayout({ children }: { children: React.React
     return notFound();
   }
 
-  return <>{children}<AnalyticsTracker siteId={site.id} dedupeKey={site.url} ingestToken={createAnalyticsIngestToken(site.id)} /></>
+  return <>{children}</>
 }
 
 // Export metadata for SEO

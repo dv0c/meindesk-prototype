@@ -1,10 +1,20 @@
+import {broadcast} from "@/builder/canvasRoom"
 import {
   requireAuth,
   requireSiteAccess,
   requireSiteOwnership,
   createErrorResponse,
 } from "@/lib/security/route-auth"
-import { mediaLibrary, uploadMedia, updateMedia, deleteMedia } from "@/builder/mediaStore"
+import {
+  createMediaFolder,
+  copyMedia,
+  editMediaFolder,
+  moveMedia,
+  mediaLibrary,
+  uploadMedia,
+  updateMedia,
+  deleteMedia,
+} from "@/builder/mediaStore"
 import { previewToken } from "@/builder/access"
 import { db } from "@/lib/db"
 import { change, history, workspace, materialize, conflict } from "@/builder/repository"
@@ -83,6 +93,8 @@ export async function POST(req: Request, { params }: Params) {
             file,
             String(data.get("alt") || ""),
             String(data.get("caption") || ""),
+            undefined,
+            data.get("folder"),
           ),
         )
       return Response.json(
@@ -101,10 +113,19 @@ export async function POST(req: Request, { params }: Params) {
     if (!req.headers.get("content-type")?.includes("application/json"))
       return new Response(null, { status: 415 })
     const input = await req.json()
+    if (input.op === "mediaFolder")
+      return Response.json(await createMediaFolder(siteId, input.name, input.parent))
+    if (["mediaFolderRename", "mediaFolderMove", "mediaFolderDelete"].includes(input.op)) {
+      if (input.op === "mediaFolderDelete") await requireSiteOwnership(siteId, user.id)
+      return Response.json(await editMediaFolder(siteId, input))
+    }
+    if (input.op === "mediaCopy") return Response.json(await copyMedia(siteId, input))
+    if (input.op === "mediaMove")
+      return Response.json(await moveMedia(siteId, input.ids, input.folder))
     if (input.op === "mediaUpdate") return Response.json(await updateMedia(siteId, input))
     if (input.op === "mediaDelete") {
       await requireSiteOwnership(siteId, user.id)
-      return Response.json(await deleteMedia(siteId, input.id))
+      return Response.json(await deleteMedia(siteId, input.ids ?? input.id))
     }
     if (input.op === "preview")
       return Response.json(
@@ -119,6 +140,7 @@ export async function POST(req: Request, { params }: Params) {
       await requireSiteOwnership(siteId, user.id)
     if (input.op === "manage") return Response.json(await manage(siteId, input))
     const result = await change(siteId, user.id, input)
+    broadcast(siteId,{type:"sync",generation:result.generation})
     if (["publish", "unpublishArticle", "rollback"].includes(input.op)) {
       revalidatePath("/(tenant)/[tenantId]", "layout")
       await triggerFrontendRevalidate(siteId)

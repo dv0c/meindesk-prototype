@@ -25,7 +25,7 @@ export async function GET(
     if (!session.user) throw new Error("Unauthorized")
     await requireSiteAccess(siteId, session.user.id)
 
-    const funnel = FUNNELS[funnelId]
+    const funnel = Object.hasOwn(FUNNELS,funnelId) ? FUNNELS[funnelId] : undefined
     if (!funnel) {
       return NextResponse.json({ error: "Unknown funnel" }, { status: 400 })
     }
@@ -34,15 +34,17 @@ export async function GET(
     const range = resolveDateRange(filters.preset, filters.from, filters.to)
     const events = await fetchEventsForRange(siteId, range.from, range.to)
 
-    const byVisitor: Record<string, string[]> = {}
+    const byVisitor = new Map<string,string[]>()
+    events.sort((a,b)=>a.createdAt.getTime()-b.createdAt.getTime())
     for (const e of events.filter((ev) => !ev.isBot)) {
-      const vid = e.visitorId || e.ipAddress || "unknown"
-      if (!byVisitor[vid]) byVisitor[vid] = []
-      byVisitor[vid].push(e.eventType || "page_view")
+      const vid = e.visitorId || e.sessionId || e.ipAddress
+      if(!vid || vid==="unknown") continue
+      if (!byVisitor.has(vid)) byVisitor.set(vid,[])
+      byVisitor.get(vid)!.push(e.eventType || "page_view")
     }
 
     const stepCounts = funnel.steps.map(() => 0)
-    for (const sequence of Object.values(byVisitor)) {
+    for (const sequence of byVisitor.values()) {
       let stepIdx = 0
       for (const evt of sequence) {
         if (evt === funnel.steps[stepIdx]) {

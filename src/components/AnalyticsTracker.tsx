@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation"
 interface AnalyticsTrackerProps {
     siteId: string
     dedupeKey?: string | null
+    pagePath?: string
+    exposure?: {testId:string,variant:string,seed?:string,experiments?:Record<string,string>}
     ingestToken?: string | null
 }
 
@@ -24,10 +26,10 @@ function setCookie(name: string, value: string, days: number) {
     document.cookie = `${name}=${encodeURIComponent(value)}; expires=${d.toUTCString()}; path=/; SameSite=Lax`
 }
 
-function getVisitorId(): string {
+function getVisitorId(seed?:string): string {
     const existing = getCookie(VISITOR_COOKIE)
     if (existing) return existing
-    const id = `v_${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`
+    const id = seed || `v_${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`
     setCookie(VISITOR_COOKIE, id, 365)
     return id
 }
@@ -42,6 +44,14 @@ function getSessionId(): string | null {
     } catch {
         return null
     }
+}
+
+function campaignTags() {
+    const params = new URLSearchParams(window.location.search)
+    return Object.fromEntries(["utm_campaign","utm_source","utm_content","utm_term","utm_medium"].flatMap(key => {
+        const value = params.get(key)?.trim().slice(0,200)
+        return value ? [[key, value]] : []
+    }))
 }
 
 function detectArticleSlug(pathname: string): string | null {
@@ -78,14 +88,44 @@ function detectContentType(pathname: string): { contentType?: string; contentId?
     return {}
 }
 
-export function AnalyticsTracker({ siteId, dedupeKey, ingestToken }: AnalyticsTrackerProps) {
-    const pathname = usePathname()
-    const tracked = useRef<Set<string>>(new Set())
+export function AnalyticsTracker({ siteId, dedupeKey, ingestToken, pagePath, exposure }: AnalyticsTrackerProps) {
+    const currentPath = usePathname()
+    const pathname = pagePath || currentPath
+    const tracked = useRef("")
+    useEffect(() => {
+        function record(eventType: string, trackingId?:string) {
+            void fetch("/api/analytics", {
+                method: "POST", keepalive: true,
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({siteId, path: pathname, eventType, ingestToken,
+                    visitorId: getVisitorId(), sessionId: getSessionId(), userAgent: navigator.userAgent,
+                    metadata: {...campaignTags(),trackingId}})
+            }).catch(() => {})
+        }
+        const form = (e:Event) => {
+            if(e.target instanceof HTMLFormElement)record("form_submit",e.target.dataset.trackingId)
+        }
+        const click = (e:MouseEvent) => {
+            if (!(e.target instanceof Element)) return
+            const button=e.target.closest<HTMLElement>(".md-site .md-Button[data-tracking-id]")
+            const node=e.target.closest(".md-site a, .md-site button") || button
+            if (!node) return
+            const href=node.getAttribute("href")||""
+            record(href.startsWith("tel:")?"phone_click":href.startsWith("mailto:")?"contact_click":"click",button?.dataset.trackingId)
+        }
+        document.addEventListener("prototype:form-success", form)
+        document.addEventListener("click", click, true)
+        return () => {
+            document.removeEventListener("prototype:form-success", form)
+            document.removeEventListener("click", click, true)
+        }
+    },[siteId,pathname,ingestToken])
 
     useEffect(() => {
         const key = `${siteId}:${dedupeKey ?? ""}:${pathname}`
-        if (tracked.current.has(key)) return
-        tracked.current.add(key)
+        if (tracked.current===key) return
+        tracked.current=key
+
 
         const articleSlug = detectArticleSlug(pathname)
         const content = detectContentType(pathname)
@@ -94,6 +134,7 @@ export function AnalyticsTracker({ siteId, dedupeKey, ingestToken }: AnalyticsTr
             try {
                 await fetch("/api/analytics", {
                     method: "POST",
+                    keepalive: true,
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
                         siteId,
@@ -101,7 +142,8 @@ export function AnalyticsTracker({ siteId, dedupeKey, ingestToken }: AnalyticsTr
                         referrer: typeof document !== "undefined" ? document.referrer : null,
                         userAgent: typeof navigator !== "undefined" ? navigator.userAgent : null,
                         eventType: "page_view",
-                        visitorId: getVisitorId(),
+                        metadata: {...campaignTags(), testId:exposure?.testId, variant:exposure?.variant, experiments:exposure?.experiments},
+                        visitorId: getVisitorId(exposure?.seed),
                         sessionId: getSessionId(),
                         articleSlug,
                         contentType: content.contentType,
@@ -115,7 +157,7 @@ export function AnalyticsTracker({ siteId, dedupeKey, ingestToken }: AnalyticsTr
         }
 
         trackPageView()
-    }, [siteId, dedupeKey, pathname, ingestToken])
+    }, [siteId, dedupeKey, pathname, ingestToken, exposure])
 
     return null
 }
@@ -139,7 +181,7 @@ export async function trackAnalyticsEvent(
                 eventType,
                 visitorId: getVisitorId(),
                 sessionId: getSessionId(),
-                metadata,
+                metadata: { ...campaignTags(), ...metadata },
             }),
         })
     } catch {

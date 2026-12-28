@@ -22,11 +22,14 @@ function isStaleClient(client: PrismaClient): boolean {
     typeof c.studioInquiry?.create !== "function" ||
     typeof c.studioArticle?.findUnique !== "function" ||
     typeof c.studioWorkspace?.findUnique !== "function" ||
+    !client.studioMarketTemplate?.fields?.visualGeneration ||
     !client.studioInstallation?.findUnique ||
     !client.studioMotionFollow?.findUnique ||
     !client.studioMotionPost?.findUnique ||
     !client.studioMotionLibrary?.findUnique ||
+    !client.studioCanvasNote?.findMany ||
     !client.studioTourProgress?.findUnique ||
+    !client.studioVersion?.fields?.previewOpens ||
     !client.studioAsset?.fields?.alt
   )
 }

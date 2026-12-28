@@ -1,0 +1,285 @@
+.md-bot {
+  display: inline-block;
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  perspective: 100px;
+  vertical-align: middle;
+  pointer-events: none;
+}
+.agent-side .agent-welcome > .md-bot {
+  width: 58px;
+  height: 58px;
+  margin-left: 4px;
+  perspective: 180px;
+}
+.agent-side header .md-bot {
+  margin-right: 2px;
+}
+.md-bot i {
+  display: block;
+  position: absolute;
+  box-sizing: border-box;
+}
+.bot-float,
+.bot-head {
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.bot-head {
+  transform: rotateX(-8deg) rotateY(-12deg) rotateZ(-5deg);
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.bot-shell {
+  inset: 19% 7% 9%;
+  border-radius: 48% 48% 44% 44% / 56% 56% 44% 44%;
+  background: radial-gradient(
+    ellipse at 32% 9%,
+    white 2%,
+    #fff8ed 25%,
+    #dbdbe1 49%,
+    #888998 73%,
+    #525463 85%,
+    #d1d2dd 96%
+  );
+  box-shadow:
+    inset 0 -1px 2px #15152566,
+    0 3px 4px #0005;
+}
+.bot-head::before,
+.bot-head::after {
+  content: "";
+  position: absolute;
+  top: 41%;
+  width: 21%;
+  height: 34%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 36% 24%, #fff1c6, #ff9a4e 32%, #ff651c 60%, #9e3510 90%);
+  transform: translateZ(-2px);
+}
+.bot-head::before {
+  left: 1%;
+}
+.bot-head::after {
+  right: 1%;
+}
+.bot-antenna {
+  width: 5%;
+  height: 20%;
+  top: 9%;
+  left: 48%;
+  background: #c9c7d5;
+  transform: rotate(12deg);
+  transform-origin: bottom;
+}
+.bot-antenna::before {
+  content: "";
+  position: absolute;
+  width: 270%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  left: -85%;
+  top: -20%;
+  background: radial-gradient(circle at 30% 20%, #fff9c6, #ff8948 45%, #da440b);
+  box-shadow: 0 0 6px #ff793c80;
+}
+.bot-visor {
+  inset: 32% 16% 21%;
+  transform: translateZ(4px);
+  border-radius: 45% 45% 42% 42% / 54% 54% 46% 46%;
+  background: radial-gradient(ellipse at 37% 0%, #505263, #191924 44%, #080810 84%);
+  box-shadow:
+    0 1px 1px #fff9,
+    inset 0 1px 1px #03030a;
+}
+.bot-eyes {
+  inset: 29% 24% 26%;
+  color: #ff994e;
+  transition:
+    color 0.25s,
+    transform 0.28s;
+}
+.bot-eyes::before,
+.bot-eyes::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 23%;
+  height: 100%;
+  border-radius: 99px;
+  background: currentColor;
+  box-shadow:
+    0 0 4px currentColor,
+    inset 0 1px #fffc;
+}
+.bot-eyes::before {
+  left: 0;
+}
+.bot-eyes::after {
+  right: 0;
+}
+.md-bot[data-mood="working"] .bot-eyes {
+  color: #8edfff;
+}
+.md-bot[data-mood="review"] .bot-head {
+  transform: rotateZ(13deg) rotateX(-12deg);
+}
+.md-bot[data-mood="done"] .bot-eyes {
+  color: #89f1c1;
+}
+.agent-launch:hover .bot-head {
+  transform: rotateY(15deg) rotateX(10deg) rotateZ(9deg);
+}
+.agent-pulse {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-right: 3px;
+}
+.agent-pulse i {
+  height: 4px;
+  width: 4px;
+  border-radius: 50%;
+  background: #ff985d;
+}
+.agent-progress[data-waiting="true"] {
+  color: #ffb381;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bot-float {
+    animation: bot-hover 4.8s ease-in-out infinite;
+  }
+  .bot-eyes {
+    animation: bot-blink 5.3s infinite;
+  }
+  .md-bot[data-mood="working"] .bot-head {
+    animation: bot-look 2.2s ease-in-out infinite;
+  }
+  .md-bot[data-mood="done"] .bot-head {
+    animation: bot-nod 0.65s ease-in-out;
+  }
+  .agent-pulse i {
+    animation: agent-dot 1.15s ease-in-out infinite;
+  }
+  .agent-pulse i:nth-child(2) {
+    animation-delay: 0.14s;
+  }
+  .agent-pulse i:nth-child(3) {
+    animation-delay: 0.28s;
+  }
+  .agent-side
+    :is(
+      .agent-msg,
+      .agent-step,
+      .agent-review,
+      .agent-progress > span:last-child,
+      .agent-suggestions,
+      .agent-quote,
+      .agent-reply-button,
+      .agent-config
+    ) {
+    animation: agent-arrive 0.22s ease-out both;
+  }
+  .agent-side .agent-welcome button {
+    animation: agent-arrive 0.32s ease-out backwards;
+  }
+  .agent-welcome button:nth-of-type(2) {
+    animation-delay: 55ms;
+  }
+  .agent-welcome button:nth-of-type(3) {
+    animation-delay: 110ms;
+  }
+  .agent-welcome button svg:last-child,
+  .agent-compose button svg {
+    transition: transform 0.2s ease;
+  }
+  .agent-welcome button:hover svg:last-child {
+    transform: translate(2px, -2px);
+  }
+  .agent-compose button[title="Send"]:enabled:hover svg {
+    transform: translateY(-2px);
+  }
+  .agent-side .agent-step svg {
+    stroke-dasharray: 24;
+    animation: agent-check 0.38s ease-out;
+  }
+  .agent-side .agent-compose {
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s;
+  }
+  .agent-side .agent-compose:focus-within {
+    box-shadow: 0 0 0 2px #ffffff08;
+  }
+}
+@keyframes bot-hover {
+  0%,
+  100% {
+    transform: translateY(1%);
+  }
+  50% {
+    transform: translateY(-5%) rotateZ(4deg);
+  }
+}
+@keyframes bot-blink {
+  0%,
+  39%,
+  43%,
+  82%,
+  86%,
+  100% {
+    transform: scaleY(1);
+  }
+  41%,
+  84% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes bot-look {
+  0%,
+  100% {
+    transform: rotateY(-18deg);
+  }
+  50% {
+    transform: rotateY(18deg) rotateZ(6deg);
+  }
+}
+@keyframes bot-nod {
+  40% {
+    transform: rotateX(-28deg);
+  }
+  75% {
+    transform: rotateX(10deg);
+  }
+}
+@keyframes agent-arrive {
+  from {
+    opacity: 0;
+    translate: 0 5px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes agent-dot {
+  0%,
+  65%,
+  100% {
+    opacity: 0.42;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+@keyframes agent-check {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}

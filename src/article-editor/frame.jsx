@@ -1,4 +1,4 @@
-import { useCanvas, apple, ShortcutHelp } from "./writing"
+import { useCanvas, useTypingGesture, apple, ShortcutHelp } from "./writing"
 import { InlineNotices, SnackbarNotices } from "@wordpress/notices"
 import { serialize, parse, createBlock } from "@wordpress/blocks"
 import { createRoot } from "react-dom/client"
@@ -32,6 +32,7 @@ import { close, check } from "@wordpress/icons"
 import {
   Trash2,
   ChevronLeft,
+  ChevronRight,
   Plus,
   X,
   Undo2,
@@ -57,6 +58,7 @@ import {
   Command,
   Blocks,
   LayoutTemplate,
+  Search,
   Settings2,
 } from "lucide-react"
 import "@fontsource/bebas-neue/latin-400.css"
@@ -147,9 +149,10 @@ function Editor(props) {
     }),
     [fixed, compact, quiet, spot, !!props.upload],
   )
+  const typingGesture = useTypingGesture()
   function commit(next) {
     if (next === blocks) return
-    if (!host.change(write(next))) {
+    if (!host.change(write(next), typingGesture())) {
       set(read(host.parts))
       return
     }
@@ -159,14 +162,78 @@ function Editor(props) {
     <SlotFillProvider>
       <BlockEditorProvider value={blocks} onInput={commit} onChange={commit} settings={config}>
         <Workspace
-          {...{ ...props, commit, blocks, compact, fixed, pin, quiet, hide, spot, light }}
+          {...{
+            ...props,
+            commit,
+            typingGesture,
+            blocks,
+            compact,
+            fixed,
+            pin,
+            quiet,
+            hide,
+            spot,
+            light,
+          }}
         />
         <Popover.Slot />
       </BlockEditorProvider>
     </SlotFillProvider>
   )
 }
+function FixedToolbar() {
+  const strip = useRef(null)
+  const [edges, setEdges] = useState({ left: false, right: false })
+  useEffect(() => {
+    const el = strip.current
+    const measure = () => {
+      const left = el.scrollLeft > 1
+      const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
+      setEdges((prev) => (prev.left === left && prev.right === right ? prev : { left, right }))
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    observer.observe(el.firstElementChild)
+    el.addEventListener("scroll", measure)
+    return () => {
+      observer.disconnect()
+      el.removeEventListener("scroll", measure)
+    }
+  }, [])
+  function slide(direction) {
+    strip.current.scrollBy({ left: direction * strip.current.clientWidth * 0.75 })
+  }
+  return (
+    <div className="fixed">
+      {edges.left && (
+        <button
+          className="toolbar-scroll previous"
+          aria-label="Show previous tools"
+          onClick={() => slide(-1)}
+        >
+          <ChevronLeft size={17} />
+        </button>
+      )}
+      <div className="toolbar-strip" ref={strip}>
+        <div>
+          <BlockToolbar />
+        </div>
+      </div>
+      {edges.right && (
+        <button
+          className="toolbar-scroll next"
+          aria-label="Show more tools"
+          onClick={() => slide(1)}
+        >
+          <ChevronRight size={17} />
+        </button>
+      )}
+    </div>
+  )
+}
+
 function Workspace({
+  typingGesture,
   commit,
   title,
   status,
@@ -315,7 +382,7 @@ function Workspace({
     },
     ...actions,
     ...(reusable ? { "Create synced pattern": () => host.sync(write([current])[0].id) } : {}),
-    "Keyboard shortcuts": () => show("help"),
+    "Keyboard shortcuts": () => openPalette("help"),
   }
   const commands = {
     "Block inserter": () => toggle("insert"),
@@ -333,7 +400,61 @@ function Workspace({
     ...Object.fromEntries(Object.entries(view).map(([k, v]) => [k, v[1]])),
     ...tools,
   }
-  const matches = Object.keys(commands).filter((k) => k.toLowerCase().includes(query.toLowerCase()))
+  const primaryKey = apple ? "⌘" : "Ctrl"
+  const accessKeys = apple ? "Ctrl Alt" : "Shift Alt"
+  const commandKeys = {
+    [saveLabel]: primaryKey + " S",
+    "Document overview": accessKeys + " O",
+    "Toggle settings": primaryKey + " Shift ,",
+    "Duplicate block": primaryKey + " Shift D",
+    "Delete block": accessKeys + " Z",
+    "Keyboard shortcuts": accessKeys + " H",
+    "Zoom out": primaryKey + " Shift 0",
+    "Distraction free": primaryKey + " Shift \\",
+    "Fullscreen mode": primaryKey + " Shift Alt F",
+    "Code editor": primaryKey + " Shift Alt M",
+  }
+  const returnCaret = useRef(null)
+  function openPalette(name) {
+    // Capture before the focus trap moves the browser selection to its search box.
+    if (!document.querySelector(".command-dialog")) {
+      const selection = window.getSelection()
+      const range = selection?.rangeCount ? selection.getRangeAt(0) : null
+      const title = scroll.current.querySelector(".paper > textarea")
+      returnCaret.current =
+        document.activeElement === title
+          ? { title }
+          : range && scroll.current.contains(range.commonAncestorContainer)
+            ? { range: range.cloneRange() }
+            : null
+    }
+    show(name)
+  }
+  const restoreFocus = useRef(false)
+  function dismissPalette() {
+    restoreFocus.current = true
+    show("")
+    search("")
+  }
+  useEffect(() => {
+    if (modal || !restoreFocus.current) return
+    restoreFocus.current = false
+    const saved = returnCaret.current
+    returnCaret.current = null
+    if (!saved) return
+    if (saved.title) return saved.title.focus({ preventScroll: true })
+    const { range } = saved
+    const target = document.getElementById("block-" + data.getSelectedBlockClientId())
+    if (!target || !scroll.current?.contains(target)) return
+    target.focus({ preventScroll: true })
+    if (!target.contains(range.commonAncestorContainer)) return
+    const selection = window.getSelection()
+    selection.removeAllRanges()
+    selection.addRange(range)
+  }, [modal])
+  const matches = Object.keys(commands).filter((k) =>
+    k.toLowerCase().includes(query.trim().toLowerCase()),
+  )
   function run(key) {
     show("")
     search("")
@@ -351,7 +472,7 @@ function Workspace({
   }, [query, modal])
   useEffect(() => {
     document.querySelector(".commands .active")?.scrollIntoView({ block: "nearest" })
-  }, [active])
+  }, [active, query])
   useEffect(() => {
     function exitZoom(e) {
       if (
@@ -386,7 +507,7 @@ function Workspace({
         }
         return
       }
-      if (access && code === "KeyH") show("help")
+      if (access && code === "KeyH") openPalette("help")
       else if (access && code === "KeyO") toggle("list")
       else if ((access && ["KeyN", "KeyP"].includes(code)) || (mod && code === "Backquote")) {
         const regions = Array.from(document.querySelectorAll(".top,.left,main,.right,footer"))
@@ -400,9 +521,10 @@ function Workspace({
       else if (shift && code === "Comma") settingsPanel()
       else if (shift && code === "Digit0") scale(!zoom)
       else if (shift && code === "Backslash") hide(!quiet)
-      else if (shift && code === "Slash") show("help")
+      else if (shift && code === "Slash") openPalette("help")
       else if (code === "KeyS") host.save()
-      else if (code === "KeyK" && !shift && !window.getSelection()?.toString()) show("commands")
+      else if (code === "KeyK" && !shift && !window.getSelection()?.toString())
+        openPalette("commands")
       else if (e.target.closest("input,textarea,select") && !e.target.matches(".paper>textarea"))
         return
       else if (!alt && (code === "KeyZ" || code === "KeyY")) host.travel(code === "KeyZ" && !shift)
@@ -488,7 +610,7 @@ function Workspace({
         <button
           className="palette"
           title={apple ? "Command palette (⌘ K)" : "Command palette (Ctrl K)"}
-          onClick={() => show("commands")}
+          onClick={() => openPalette("commands")}
         >
           <FileText size={16} />
           <span>{title || "Untitled article"}</span>
@@ -545,7 +667,7 @@ function Workspace({
                 <MenuItem
                   onClick={() => {
                     onClose()
-                    show("commands")
+                    openPalette("commands")
                   }}
                 >
                   <Command className="menu-glyph" size={16} aria-hidden="true" />
@@ -556,11 +678,7 @@ function Workspace({
           )}
         </DropdownMenu>
       </header>
-      {(fixed || compact) && !quiet && ids.length > 0 && (
-        <div className="fixed">
-          <BlockToolbar />
-        </div>
-      )}
+      {(fixed || compact) && !quiet && ids.length > 0 && <FixedToolbar />}
       <InlineNotices />
       <SnackbarNotices />
       <div className="work">
@@ -623,7 +741,7 @@ function Workspace({
                       clearSelectedBlock()
                       if (right) side("post")
                     }}
-                    onChange={(e) => host.rename(e.target.value)}
+                    onChange={(e) => host.rename(e.target.value, typingGesture())}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
                         e.preventDefault()
@@ -677,42 +795,81 @@ function Workspace({
       {["commands", "help"].includes(modal) && (
         <Modal
           title={modal === "commands" ? "Command palette" : "Keyboard shortcuts"}
-          onRequestClose={() => {
-            show("")
-            search("")
-          }}
+          className="command-dialog"
+          __experimentalHideHeader
+          onRequestClose={dismissPalette}
         >
           {modal === "commands" ? (
             <div className="commands">
-              <input
-                autoFocus
-                placeholder="Search commands"
-                value={query}
-                onChange={(e) => search(e.target.value)}
-                onKeyDown={(e) => {
-                  if (["ArrowUp", "ArrowDown"].includes(e.key) && matches.length) {
-                    e.preventDefault()
-                    highlight(
-                      (active + (e.key === "ArrowUp" ? -1 : 1) + matches.length) % matches.length,
-                    )
-                  }
-                  if (e.key === "Enter" && matches[active]) {
-                    e.preventDefault()
-                    e.stopPropagation()
-                    run(matches[active])
-                  }
-                }}
-              />
-              {!matches.length && <p>No results found.</p>}
-              {matches.map((k, i) => (
-                <Button className={i === active ? "active" : ""} key={k} onClick={() => run(k)}>
-                  <MenuGlyph name={k} />
-                  {k}
-                </Button>
-              ))}
+              <div className="command-search">
+                <Search aria-hidden="true" />
+                <input
+                  autoFocus
+                  role="combobox"
+                  aria-label="Search commands"
+                  aria-expanded="true"
+                  aria-controls="command-results"
+                  aria-activedescendant={matches[active] ? "command-" + active : undefined}
+                  placeholder="Search commands"
+                  value={query}
+                  onChange={(e) => search(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (["ArrowUp", "ArrowDown"].includes(e.key) && matches.length) {
+                      e.preventDefault()
+                      highlight(
+                        (active + (e.key === "ArrowUp" ? -1 : 1) + matches.length) % matches.length,
+                      )
+                    }
+                    if (e.key === "Enter" && matches[active]) {
+                      e.preventDefault()
+                      e.stopPropagation()
+                      run(matches[active])
+                    }
+                  }}
+                />
+                <button type="button" onClick={dismissPalette} aria-label="Close command palette">
+                  Esc
+                </button>
+              </div>
+              <div
+                className="command-results"
+                id="command-results"
+                role="listbox"
+                aria-label="Commands"
+              >
+                {matches.map((k, i) => (
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={i === active}
+                    tabIndex={-1}
+                    id={"command-" + i}
+                    className={i === active ? "active" : ""}
+                    key={k}
+                    onClick={() => run(k)}
+                  >
+                    <MenuGlyph name={k} />
+                    <span>{k}</span>
+                    {commandKeys[k] && <kbd>{commandKeys[k]}</kbd>}
+                  </button>
+                ))}
+              </div>
+              {!matches.length && <p role="status">No matching commands</p>}
+              <div className="command-hints">
+                <span>
+                  <kbd>↑</kbd>
+                  <kbd>↓</kbd> Navigate
+                </span>
+                <span>
+                  <kbd>↵</kbd> Run
+                </span>
+                <span>
+                  {matches.length} {matches.length === 1 ? "command" : "commands"}
+                </span>
+              </div>
             </div>
           ) : (
-            <ShortcutHelp canEditSource={canEditSource} />
+            <ShortcutHelp canEditSource={canEditSource} close={dismissPalette} />
           )}
         </Modal>
       )}

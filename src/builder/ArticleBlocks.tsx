@@ -74,7 +74,7 @@ type Props = Omit<ComponentProps<typeof ArticleFrame>, "parts" | "change" | "tit
   url: string
   owner: boolean
   siteId: string
-  update: (fn: (doc: Doc) => void) => void
+  update: (fn: (doc: Doc) => void, gesture?: symbol) => void
   warn: (msg: string) => void
 }
 export function ArticleBlocks({ owner, doc, docs, url, siteId, update, warn, ...props }: Props) {
@@ -82,7 +82,7 @@ export function ArticleBlocks({ owner, doc, docs, url, siteId, update, warn, ...
   const local = siteId === "try"
   const parts = useMemo(() => doc.nodes.map((b) => fromNode(b, docs)), [doc.nodes])
   const stats = articleStats(doc)
-  function change(items: Part[]) {
+  function change(items: Part[], gesture?: symbol) {
     const old = new Map(doc.nodes.map((b) => [b.id, b]))
     const protectedIds = parts.filter((p) => "layout" in p).map((p) => p.id)
     if (
@@ -103,7 +103,7 @@ export function ArticleBlocks({ owner, doc, docs, url, siteId, update, warn, ...
     })
     update((x) => {
       x.nodes = nodes
-    })
+    }, gesture)
     return true
   }
   const kind = picker?.allowedTypes?.length === 1 ? picker.allowedTypes[0] : undefined
@@ -129,10 +129,10 @@ export function ArticleBlocks({ owner, doc, docs, url, siteId, update, warn, ...
         links={Object.values(docs)
           .map((d) => ({ title: d.title, url: pathOf(d, docs) }))
           .filter((l) => l.url)}
-        rename={(title) =>
+        rename={(title, gesture) =>
           update((x) => {
             x.title = title
-          })
+          }, gesture)
         }
         pick={local ? undefined : pick}
         media={

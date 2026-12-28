@@ -1,3 +1,5 @@
+import {marketSite,marketSchema} from "@/builder/marketTemplate"
+import {visualDraft} from "@/builder/visualTemplate"
 import { publishedSiteUrl } from "@/builder/workspaceAccount"
 import { workspaceAccount } from "@/builder/workspaceAccount"
 import Studio from "@/builder/Studio"
@@ -9,29 +11,43 @@ import { notFound, redirect } from "next/navigation"
 import { studioPath, studios, type StudioName } from "@/builder/studios"
 type Props = {
   params: Promise<{ siteId: string; studio: StudioName; document?: string[] }>
-  searchParams: Promise<{ panel?: string }>
+  searchParams: Promise<{ panel?: string; preview?: string }>
 }
 export async function generateMetadata({ params }: Props) {
   return { title: studios[(await params).studio] || "Studio" }
 }
 export default async function Page({ params, searchParams }: Props) {
   const { siteId, studio, document } = await params
+  const template = studio === "builder" && /^market-[a-f0-9-]{36}$/.test(siteId)
   if (
     !Object.hasOwn(studios, studio) ||
-    !/^[a-f0-9]{24}$/i.test(siteId) ||
+    (!template && !/^[a-f0-9]{24}$/i.test(siteId)) ||
     (document?.length || 0) > 1
   )
     notFound()
-  const { panel } = await searchParams
+  const { panel, preview } = await searchParams
   const session = await getAuthSession()
   if (!session?.user?.id)
     redirect(
       "/login?callbackUrl=" +
         encodeURIComponent(
           studioPath(siteId, studio, document?.[0]) +
-            (panel ? "?panel=" + encodeURIComponent(panel) : ""),
+            (panel ? "?panel=" + encodeURIComponent(panel) : preview === "1" ? "?preview=1" : ""),
         ),
     )
+  if (template) {
+    const row = await db.studioMarketTemplate.findFirst({
+      where: { id: siteId.replace(/^market-/, "community:"), owner: session.user.id },
+    })
+    if (!row) notFound()
+    const t = marketSchema.parse(JSON.parse(row.draftBlueprint ?? row.blueprint))
+    const docs = row.visualDraft ? visualDraft.parse(JSON.parse(row.visualDraft)) : marketSite(t)
+    const pageId = document?.[0] || "home"
+    if (!Object.hasOwn(docs, pageId)) notFound()
+    return <Studio key={siteId} siteId={siteId} title={t.name} preferred="Blank" pageId={pageId}
+      market={{revision: row.revision ?? 0, unpublished: !!row.unpublished}}
+      initial={{docs, generation: row.visualGeneration ?? 0, draft: {}, live: {}}} />
+  }
   try {
     await requireSiteAccess(siteId, session.user.id)
   } catch {

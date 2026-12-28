@@ -1,4 +1,5 @@
 export type MediaItem = {
+  folder?: string | null
   id: string
   name: string
   alt: string
@@ -9,6 +10,7 @@ export type MediaItem = {
   src: string
 }
 export type MediaLibrary = {
+  folders: string[]
   items: MediaItem[]
   used: number
   limit: number

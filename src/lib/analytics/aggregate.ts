@@ -110,7 +110,8 @@ export function aggregateEvents(
   events: AnalyticsEventRow[],
   prevEvents: AnalyticsEventRow[],
   filters: AnalyticsFilterState,
-  returningVisitorIds: Set<string>
+  returningVisitorIds: Set<string>,
+  dayFormat = "MMM d"
 ): AnalyticsQueryResult {
   const filtered = events.filter((e) => matchesFilters(e, filters))
   const prevFiltered = prevEvents.filter((e) => matchesFilters(e, filters))
@@ -126,7 +127,7 @@ export function aggregateEvents(
 
   const dailyStats: Record<string, { views: number; visitors: Set<string>; sessions: Set<string> }> = {}
   for (const e of pageViews) {
-    const day = format(e.createdAt, "MMM d")
+    const day = format(e.createdAt, dayFormat)
     if (!dailyStats[day]) dailyStats[day] = { views: 0, visitors: new Set(), sessions: new Set() }
     dailyStats[day].views++
     dailyStats[day].visitors.add(visitorKey(e))

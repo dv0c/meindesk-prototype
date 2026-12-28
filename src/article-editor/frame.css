@@ -279,28 +279,6 @@ footer {
   background: #f0f0f0;
   color: #1e1e1e;
 }
-.shortcuts {
-  width: min(580px, 70vw);
-}
-.shortcuts section > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-top: 1px solid #eee;
-  min-height: 42px;
-  gap: 12px;
-}
-.shortcuts h3 {
-  margin-top: 24px;
-}
-.shortcuts kbd {
-  font: 13px system-ui;
-  display: inline-block;
-  padding: 3px 6px;
-  border-radius: 3px;
-  background: #f0f0f0;
-  margin: 2px;
-}
 .zoom .editor-styles-wrapper {
   background: #ddd;
 }
@@ -472,12 +450,36 @@ footer {
 }
 .fixed {
   max-width: 100%;
+  position: relative;
+}
+.toolbar-strip {
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  justify-content: safe center;
+  scrollbar-width: none;
+  width: 100%;
+  min-width: 0;
 }
-.fixed > * {
-  flex-shrink: 0;
+.toolbar-strip > div {
+  width: max-content;
+  margin-inline: auto;
+}
+.fixed .toolbar-scroll {
+  background: #f7f7f8;
+  color: #983d00;
+  border: 0;
+  padding: 0;
+  width: 30px;
+  min-height: 46px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.fixed .toolbar-scroll.next {
+  border-left: 1px solid #dedee2;
+}
+.fixed .toolbar-scroll.previous {
+  border-right: 1px solid #dedee2;
 }
 @media (max-width: 600px) {
   .block-editor-block-contextual-toolbar {
@@ -490,4 +492,10 @@ footer {
   .fixed .block-editor-block-toolbar {
     width: max-content;
   }
+}
+/* One scroll container owns both the touch gesture and the overflow buttons. */
+.fixed .toolbar-strip .block-editor-block-contextual-toolbar {
+  max-width: none;
+  width: max-content;
+  overflow: visible;
 }

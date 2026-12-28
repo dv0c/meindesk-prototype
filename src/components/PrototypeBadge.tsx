@@ -32,7 +32,7 @@ export function PrototypeBadge({
           border border-white/5
           shadow-[0_8px_32px_rgba(0,0,0,0.12)]
           hover:shadow-[0_8px_32px_rgba(99,102,241,0.15)] 
-          hover:scale-[1.02] active:scale-[0.98]
+          hover:scale-[1.02] active:opacity-90
           transition-all duration-300 ease-out
           cursor-pointer
         "

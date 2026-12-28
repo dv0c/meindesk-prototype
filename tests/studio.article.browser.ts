@@ -91,7 +91,9 @@ test("Gutenberg article creation, block editing and publish", { timeout: 200000 
       const f = await editor()
       // The first-run tour can cover the floating formatting toolbar.
       const skipTour = await p
-        .waitForSelector('[aria-label="article tour"] header button:first-of-type', { timeout: 3000 })
+        .waitForSelector('[aria-label="article tour"] header button:first-of-type', {
+          timeout: 3000,
+        })
         .catch((error) => {
           if (error.name !== "TimeoutError") throw error
           return null
@@ -110,6 +112,14 @@ test("Gutenberg article creation, block editing and publish", { timeout: 200000 
       )
       await f.evaluate(() => document.fonts.ready.then(() => true))
       await snapshot("text")
+      await f.click('[aria-label="Undo"]')
+      await f.waitForFunction(
+        () => !document.querySelectorAll("p.wp-block")[1]?.textContent?.trim(),
+      )
+      await f.click('[aria-label="Redo"]')
+      await f.waitForFunction(
+        () => document.querySelectorAll("p.wp-block")[1]?.textContent === "Second paragraph",
+      )
       await f.click('[aria-label="Block inserter"]')
       await f.waitForSelector(".left input")
       await f.waitForFunction(() =>
@@ -263,12 +273,198 @@ test("Gutenberg article creation, block editing and publish", { timeout: 200000 
       }
       await p.click(".article-post .bucket-launch")
       await p.waitForSelector(".mb-tiles button img")
+      const sources = () =>
+        p.$$eval(".mb-tiles img", (imgs) => imgs.map((img) => (img as HTMLImageElement).src))
+      const initialSources = await sources()
+      await p.click('.mb-mode [aria-label="List view"]')
+      await p.waitForSelector('.mb-tiles[data-list="true"]')
+      assert.deepEqual(await sources(), initialSources)
+      await p.click('.mb-mode [aria-label="Grid view"]')
+      await p.waitForSelector('.mb-tiles[data-list="false"]')
+      await p.click(".mb-create")
+      await p.type(".mb-new input", "Coast")
+      await p.click(".mb-new button[type=submit]")
+      await p.waitForSelector(".mb-folders [aria-label=Coast][aria-pressed=true]")
+      await p.click(".mb-folders > button:first-child")
+      await p.click(".mb-layout nav button:last-child")
+      await p.click(".mb-tiles button:first-child")
+      await p.click(".mb-tiles button:nth-child(2)")
+      await snapshot("folders")
+      const dragTo = async (selector: string) => {
+        const { x, y } = await p.$eval(selector, (el) => {
+          const r = el.getBoundingClientRect()
+          return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+        })
+        await p.mouse.move(x, y, { steps: 15 })
+      }
+      await dragTo(".mb-tiles button:first-child")
+      await p.mouse.down()
+      await dragTo(".mb-folders [aria-label=Coast]")
+      await p.mouse.up()
+      await p.waitForFunction(() =>
+        document.querySelector(".mb-layout footer")?.textContent?.includes("moved to Coast"),
+      )
+      await p.click('[aria-label="Close Media Bucket"]')
+      await p.click(".article-post .bucket-launch")
+      await p.waitForSelector(".mb-folders [aria-label=Coast]")
+      await p.click(".mb-folders [aria-label=Coast]")
+      assert.deepEqual(await sources(), initialSources)
+      const folderButton = (name: string) => '.mb-folders [aria-label="' + name + '"]'
+      const createFolder = async (name: string, path: string) => {
+        await p.click(".mb-create")
+        await p.type(".mb-new input", name)
+        await p.click(".mb-new button[type=submit]")
+        await p.waitForSelector(folderButton(path) + "[aria-pressed=true]")
+      }
+      const menuAction = async (label: string) => {
+        const item = await p.waitForSelector(".mb-context [role=menuitem]::-p-text(" + label + ")")
+        await item!.click()
+      }
+      const contextBlank = async () => {
+        const area = await p.$eval(".mb-body > section", (el) => {
+          const r = el.getBoundingClientRect()
+          return { x: r.right - 35, y: r.bottom - 30 }
+        })
+        await p.mouse.click(area.x, area.y, { button: "right" })
+        await p.waitForSelector('.mb-context[aria-label="Library actions"]')
+      }
+      await p.click(folderButton("Actions for Coast"))
+      await p.waitForSelector('.mb-context[aria-label="Coast"]')
+      await p.keyboard.press("Escape")
+      await p.waitForSelector(".mb-context", { hidden: true })
+      await createFolder("Summer", "Coast/Summer")
+      await p.click(folderButton("All files"))
+      await contextBlank()
+      await menuAction("New folder")
+      await p.type(".mb-new input", "Archive")
+      await p.click(".mb-new button[type=submit]")
+      await p.waitForSelector(folderButton("Archive") + "[aria-pressed=true]")
+      await dragTo(folderButton("Coast"))
+      await p.mouse.down()
+      await dragTo(folderButton("Archive"))
+      await p.mouse.up()
+      await p.waitForSelector(folderButton("Archive/Coast/Summer"))
+      assert.deepEqual(await sources(), initialSources)
+      const context = async (selector: string) => {
+        await p.click(selector, { button: "right" })
+        await p.waitForSelector(".mb-context [role=menuitem]")
+      }
+      await p.click(folderButton("Collapse Archive"))
+      assert.equal(await p.$(folderButton("Archive/Coast")), null)
+      assert.deepEqual(await sources(), initialSources)
+      await p.click(folderButton("Expand Archive"))
+      await p.waitForSelector(folderButton("Archive/Coast/Summer"))
+      await context(folderButton("Archive"))
+      await snapshot("folder-menu")
+      await menuAction("Rename")
+      await p.waitForSelector(".mb-new input")
+      await p.click(".mb-new input", { clickCount: 3 })
+      await p.keyboard.type("Travel")
+      await p.click(".mb-new button[type=submit]")
+      await p.waitForSelector(folderButton("Travel/Coast/Summer"))
+      await p.click(folderButton("Travel/Coast"))
+      assert.deepEqual(await sources(), initialSources)
+      await p.mouse.move(10, 10)
+      await snapshot("nested-folders")
+      await context(folderButton("Travel/Coast"))
+      await p.hover('.mb-context [aria-haspopup="menu"]')
+      await menuAction("Top level")
+      await p.waitForSelector(folderButton("Coast/Summer"))
+      await dragTo(folderButton("Coast"))
+      await p.mouse.down()
+      await dragTo(folderButton("Travel"))
+      await p.mouse.up()
+      await p.waitForSelector(folderButton("Travel/Coast/Summer"))
+      await context(folderButton("Travel"))
+      await menuAction("Delete folder")
+      await p.waitForSelector(".mb-folder-tools[role=alert]")
+      await p.click(".mb-folder-tools .mb-delete")
+      await p.waitForSelector(folderButton("Coast/Summer"))
+      await p.click(folderButton("Coast"))
+      assert.deepEqual(await sources(), initialSources)
+      await p.click(".mb-layout nav button:last-child")
+      await p.click(".mb-batch button:first-child")
+      await p.click('.mb-batch [aria-label="Move to"]')
+      await p.waitForSelector('.bd-option[data-value=""]')
+      await p.click('.bd-option[data-value=""]')
+      await p.waitForSelector(".mb-empty")
+      await p.click(".mb-folders > button:nth-child(2)")
+      assert.deepEqual(await sources(), initialSources)
+      await p.click(".mb-folders [aria-label=Coast]")
+      await context(folderButton("Coast/Summer"))
+      await menuAction("Copy")
+      await contextBlank()
+      await menuAction("Paste")
+      await p.waitForSelector(folderButton("Coast/Summer copy"))
+      await p.click(folderButton("Coast/Summer copy"))
+      await chord("x", "Control")
+      await p.waitForSelector(folderButton("Coast/Summer copy") + '[data-cut="true"]')
+      await p.click(folderButton("All files"))
+      await chord("v", "Control")
+      await p.waitForSelector(folderButton("Summer copy"))
+      await p.click(folderButton("Coast"))
+      await contextBlank()
+      await snapshot("blank-menu")
+      const [uploadPicker] = await Promise.all([p.waitForFileChooser(), menuAction("Upload files")])
+      await uploadPicker.accept([
+        "public/images/templates/blue.webp",
+        "public/images/templates/cream.webp",
+      ])
+      await p.waitForSelector(".mb-tiles button:nth-child(2)")
+      await context(".mb-tiles button:first-child")
+      await snapshot("image-menu")
+      await menuAction("Rename")
+      await p.waitForSelector(".mb-filename:focus")
+      await p.keyboard.type("Travel.webp")
+      await p.click(".mb-body aside button.mb-primary")
+      await p.waitForSelector('.mb-tiles [aria-label="Travel.webp"]')
+      await click("Clear")
+      const originals = await sources()
+      await p.click('.mb-tiles [aria-label="Travel.webp"]')
+      await chord("c", "Control")
+      await chord("v", "Control")
+      await p.waitForSelector('.mb-tiles [aria-label="Travel copy.webp"]')
+      const copySrc = (await sources()).find((src) => !originals.includes(src))
+      assert.ok(copySrc)
+      await context('.mb-tiles [aria-label="Travel copy.webp"]')
+      await menuAction("Cut")
+      await p.click(folderButton("Coast/Summer"))
+      await contextBlank()
+      await snapshot("paste-menu")
+      await menuAction("Paste")
+      await p.waitForSelector('.mb-tiles [aria-label="Travel copy.webp"]')
+      assert.deepEqual(await sources(), [copySrc])
+      await context(".mb-tiles button:first-child")
+      await menuAction("Delete")
+      await p.waitForSelector(".mb-body aside .mb-delete")
+      await p.click(".mb-body aside .mb-delete")
+      await p.waitForSelector(".mb-empty")
+      await p.click(folderButton("Coast"))
+      assert.deepEqual(await sources(), originals)
+      await p.keyboard.down("Meta")
+      await p.click(".mb-tiles button:first-child")
+      await p.keyboard.up("Meta")
+      await p.keyboard.down("Shift")
+      await p.click(".mb-tiles button:nth-child(2)")
+      await p.keyboard.up("Shift")
+      await p.waitForFunction(
+        () => document.querySelectorAll(".mb-tiles [aria-pressed=true]").length === 2,
+      )
+      await snapshot("folder-selection")
+      await context(".mb-tiles button:first-child")
+      await menuAction("Delete 2 files")
+      await p.waitForSelector(".mb-batch strong")
+      await p.click(".mb-batch .mb-delete")
+      await p.waitForSelector(".mb-empty")
+      await p.click(".mb-folders > button:first-child")
+      assert.deepEqual(await sources(), initialSources)
       await p.click(".mb-tiles button")
       const selectedSrc = () =>
         p.$eval(".media-bucket aside img", (el) => (el as HTMLImageElement).src)
       const before = await selectedSrc()
       const countImages = await p.$$eval(".mb-tiles img", (imgs) => imgs.length)
-      await p.click(".media-bucket .photo-launch")
+      await context(".mb-tiles button:first-child")
+      await menuAction("Image Studio")
       const replaceDialog = await p.waitForSelector("dialog.photo-host iframe")
       const replaceFrame = await replaceDialog!.contentFrame()
       await replaceFrame!.waitForSelector(".image-studio a[download]")
@@ -305,7 +501,14 @@ test("Gutenberg article creation, block editing and publish", { timeout: 200000 
         })
         await writeFile(path, Buffer.from(jpeg, "base64"))
         for (const cancel of [true, false]) {
-          const [picker] = await Promise.all([p.waitForFileChooser(), p.click(".mb-replace")])
+          if (!cancel) {
+            await p.click(".mb-tiles button:nth-child(2)")
+            await context(".mb-tiles button:first-child")
+          }
+          const [picker] = await Promise.all([
+            p.waitForFileChooser(),
+            cancel ? p.click(".mb-replace") : menuAction("Replace from computer"),
+          ])
           await picker.accept([path])
           await p.waitForSelector(".mb-replacement button:last-child:enabled")
           await snapshot("replace-computer")
@@ -370,7 +573,8 @@ test("Gutenberg article creation, block editing and publish", { timeout: 200000 
           "text/html",
           `<!-- wp:list --><ul class="wp-block-list"><!-- wp:list-item --><li>Walk</li><!-- /wp:list-item --></ul><!-- /wp:list -->
 <!-- wp:list {"ordered":true} --><ol class="wp-block-list"><!-- wp:list-item --><li>Sail</li><!-- /wp:list-item --></ol><!-- /wp:list -->
-<!-- wp:columns --><div class="wp-block-columns"><!-- wp:column --><div class="wp-block-column"><!-- wp:group --><div class="wp-block-group"><!-- wp:paragraph --><p>Inside</p><!-- /wp:paragraph --></div><!-- /wp:group --></div><!-- /wp:column --></div><!-- /wp:columns -->`,
+<!-- wp:columns --><div class="wp-block-columns"><!-- wp:column --><div class="wp-block-column"><!-- wp:group {"layout":{"type":"grid","columnCount":2},"style":{"spacing":{"blockGap":"14px"}}} --><div class="wp-block-group"><!-- wp:paragraph --><p>Inside</p><!-- /wp:paragraph -->
+<!-- wp:paragraph --><p><a href="/news" target="_blank" rel="noreferrer noopener">Read more</a></p><!-- /wp:paragraph --></div><!-- /wp:group --></div><!-- /wp:column --></div><!-- /wp:columns -->`,
         )
         document.activeElement!.dispatchEvent(
           new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
@@ -441,6 +645,17 @@ test("Gutenberg article creation, block editing and publish", { timeout: 200000 
       await reloaded.waitForSelector("ul.wp-block-list")
       await reloaded.waitForSelector('img[alt="Harbour at dawn"]')
       assert.equal(await reloaded.$eval("h2.wp-block", (el) => el.textContent), "Heading text")
+      assert.equal(await reloaded.$eval("figcaption", (el) => el.textContent), "Island notes")
+      assert.equal(
+        await reloaded.$eval(".paper > textarea", (el) => (el as HTMLTextAreaElement).value),
+        draft.title,
+      )
+      assert.deepEqual(
+        await reloaded.$$eval(".is-root-container > [data-block]", (nodes) =>
+          nodes.map((el) => el.getAttribute("data-type")),
+        ),
+        draft.nodes.map((n) => "core/" + n.p.gutenberg.match(/<!-- wp:([^ ]+)/)![1]),
+      )
       await reloaded.evaluate(() =>
         Array.from(document.querySelectorAll("button"))
           .find((b) => b.innerText === "Publish")
@@ -451,6 +666,33 @@ test("Gutenberg article creation, block editing and publish", { timeout: 200000 
         () => document.querySelector(".save")?.textContent === "Published",
       )
       assert.ok((await workspace(site.id))?.live[draft.id])
+      const publicTab = await browser.newPage()
+      try {
+        await publicTab.goto(site.url + "/article/" + draft.slug, { timeout: 60000 })
+        await publicTab.waitForSelector(".article-blocks .wp-block-group.is-layout-grid", {
+          timeout: 8000,
+        })
+        for (const width of [1280, 390]) {
+          await publicTab.setViewport({ width, height: 800 })
+          const result = await publicTab.$eval(
+            ".article-blocks .wp-block-group.is-layout-grid",
+            (el) => {
+              const style = getComputedStyle(el)
+              const a = el.querySelector("a")
+              return [
+                style.display,
+                style.gap,
+                style.gridTemplateColumns.split(" ").length,
+                a?.target,
+                a?.relList.contains("noopener"),
+              ]
+            },
+          )
+          assert.deepEqual(result, ["grid", "14px", 2, "_blank", true])
+        }
+      } finally {
+        await publicTab.close()
+      }
       await p.reload()
       const live = await editor()
       await live.click("p.wp-block")
@@ -490,8 +732,20 @@ test("Gutenberg article creation, block editing and publish", { timeout: 200000 
       )
       await chord("h", mac ? "Control" : "Shift", "Alt")
       await live.waitForSelector(".shortcuts")
+      await live.type(".shortcuts input", "ctrl+s")
+      assert.deepEqual(
+        await live.$$eval(".shortcut-results section > div", (rows) =>
+          rows.map((row) => row.firstChild?.textContent),
+        ),
+        ["Save changes"],
+      )
       await p.keyboard.press("Escape")
       await live.waitForSelector(".shortcuts", { hidden: true })
+      await live.waitForFunction(() => document.activeElement?.closest(".editor-styles-wrapper"))
+      await p.keyboard.type("!")
+      await live.waitForFunction(
+        () => document.querySelector("h2.wp-block + p")?.textContent === "Inserted after heading!",
+      )
       await chord(",", "Control", "Shift")
       await live.waitForSelector(".right", { hidden: true })
       await chord(",", "Control", "Shift")
@@ -511,6 +765,13 @@ test("Gutenberg article creation, block editing and publish", { timeout: 200000 
       await live.waitForFunction(() => document.body.scrollWidth === 375)
       assert.equal(await live.evaluate(() => document.body.scrollWidth), 375)
       await snapshot("mobile")
+      await p.setViewport({ width: 320, height: 720 })
+      await live.waitForSelector('[aria-label="Show more tools"]', { visible: true })
+      await live.click('[aria-label="Show more tools"]')
+      await live.waitForFunction(() => document.querySelector(".toolbar-strip")!.scrollLeft > 0)
+      await live.waitForSelector('[aria-label="Show previous tools"]', { visible: true })
+      await live.click('[aria-label="Show previous tools"]')
+      await live.waitForFunction(() => document.querySelector(".toolbar-strip")!.scrollLeft === 0)
       await p.setViewport({ width: 1280, height: 800 })
       const oldSite = await db.site.create({
         data: {

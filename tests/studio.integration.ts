@@ -1,11 +1,16 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { prismaClient as db } from "../src/lib/prisma-client"
+import { makePreview, listPreviews, recordPreviewOpen, removePreview } from "../src/builder/sharedPreview"
 import { change, workspace, published, history } from "../src/builder/repository"
 import { confirmPayment, expire, reserve, priceKey } from "../src/builder/commerce"
 import { quote } from "../src/builder/cart"
 import {
   checkMediaLimit,
+  createMediaFolder,
+  copyMedia,
+  editMediaFolder,
+  moveMedia,
   uploadMedia,
   mediaLibrary,
   deleteMedia,
@@ -49,6 +54,19 @@ test("private drafts, atomic releases, conflict detection, tenant isolation and 
       await change(site.id, user.id, { op: "publish", generation: 0, ids: Object.keys(state.docs) })
     }
     const siteId = a.site.id
+    const preview = (await makePreview(siteId, a.user.id, 1))!
+    await recordPreviewOpen(preview, a.user.id)
+    await recordPreviewOpen(preview + "invalid")
+    const [unopened] = await listPreviews(siteId, a.user.id)
+    assert.equal(unopened.opens, 0)
+    assert.equal(unopened.lastOpened, null)
+    await Promise.all([recordPreviewOpen(preview), recordPreviewOpen(preview)])
+    const [opened] = await listPreviews(siteId, a.user.id)
+    assert.equal(opened.opens, 2)
+    assert.ok(opened.lastOpened)
+    await removePreview(siteId, a.user.id, opened.id)
+    await recordPreviewOpen(preview)
+    assert.deepEqual(await listPreviews(siteId, a.user.id), [])
     const bytes = await readFile("public/images/templates/blue.webp")
     const file = new File([new Uint8Array(bytes)], "image.webp", { type: "image/webp" })
     await assert.rejects(
@@ -80,7 +98,62 @@ test("private drafts, atomic releases, conflict detection, tenant isolation and 
     await assert.rejects(
       updateMedia(b.site.id, { id: image.id, name: "wrong site", alt: "", caption: "" }),
     )
-    await deleteMedia(siteId, duplicate.id)
+    await createMediaFolder(siteId, "Coast")
+    await assert.rejects(createMediaFolder(siteId, "coast"))
+    const ids = [image.id, duplicate.id]
+    await moveMedia(siteId, ids, "Coast")
+    const moved = await mediaLibrary(siteId, a.user.id)
+    assert.deepEqual(moved.folders, ["Coast"])
+    assert.deepEqual(
+      moved.items.map((i) => i.src),
+      library.items.map((i) => i.src),
+    )
+    assert.ok(moved.items.every((i) => i.folder === "Coast"))
+    await assert.rejects(moveMedia(b.site.id, ids, null))
+    await assert.rejects(moveMedia(siteId, ids, "Missing"))
+    await createMediaFolder(siteId, "North", "Coast")
+    await createMediaFolder(siteId, "Harbour", "Coast/North")
+    await moveMedia(siteId, [image.id], "Coast/North/Harbour")
+    await createMediaFolder(siteId, "Archive")
+    await assert.rejects(copyMedia(siteId, { source: "Coast", destination: "Coast/North" }))
+    await assert.rejects(copyMedia(b.site.id, { source: ids, destination: null }))
+    const treeCopy = await copyMedia(siteId, { source: "Coast", destination: null })
+    assert.equal(treeCopy.root, "Coast copy")
+    const copied = await mediaLibrary(siteId, a.user.id)
+    assert.equal(copied.used, library.used * 2)
+    assert.ok(
+      copied.items.some((i) => i.folder === "Coast copy/North/Harbour" && i.src !== image.src),
+    )
+    assert.ok(copied.items.some((i) => i.folder === "Coast copy" && i.src !== duplicate.src))
+    await deleteMedia(siteId, treeCopy.ids)
+    const moveFolder = (source: string, parent: string | null) =>
+      editMediaFolder(siteId, { op: "mediaFolderMove", source, parent })
+    await assert.rejects(moveFolder("Coast", "Coast/North/Harbour"), /itself/)
+    await assert.rejects(moveFolder("Coast", "Missing"))
+    await moveFolder("Coast", "Archive")
+    await editMediaFolder(siteId, { op: "mediaFolderRename", source: "Archive/Coast", name: "Sea" })
+    await createMediaFolder(siteId, "North", "Archive")
+    const deleteFolder = (source: string) =>
+      editMediaFolder(siteId, { op: "mediaFolderDelete", source })
+    await assert.rejects(deleteFolder("Archive/Sea"), /already exists/)
+    await deleteFolder("Archive/North")
+    await deleteFolder("Archive/Sea")
+    const promoted = await mediaLibrary(siteId, a.user.id)
+    assert.equal(promoted.items.find((i) => i.id === image.id)?.folder, "Archive/North/Harbour")
+    assert.equal(promoted.items.find((i) => i.id === duplicate.id)?.folder, "Archive")
+    assert.deepEqual(
+      promoted.items.map((i) => i.src),
+      library.items.map((i) => i.src),
+    )
+    await deleteFolder("Archive")
+    await createMediaFolder(siteId, "Coast")
+    await moveMedia(siteId, ids, null)
+    const extra = await uploadMedia(siteId, file, "", "", undefined, "Coast")
+    await assert.rejects(deleteMedia(siteId, [extra.id, b.site.id]))
+    await db.article.updateMany({ where: { siteId }, data: { cover: duplicate.src } })
+    await assert.rejects(deleteMedia(siteId, [extra.id, duplicate.id]), /Used by/)
+    await db.article.updateMany({ where: { siteId }, data: { cover: null } })
+    await deleteMedia(siteId, [duplicate.id, extra.id])
     assert.equal((await mediaLibrary(siteId, a.user.id)).used, bytes.length)
     const run = (input: unknown) => change(siteId, a.user.id, input)
     const first = (await workspace(siteId))!,

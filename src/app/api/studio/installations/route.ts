@@ -1,3 +1,4 @@
+import { marketId } from "@/builder/marketTemplate"
 import { getAuthSession } from "@/lib/auth"
 import { prismaClient as db } from "@/lib/prisma-client"
 import { catalog } from "@/builder/marketplaceCatalog"
@@ -26,9 +27,20 @@ export async function POST(request: Request) {
   const account = (await getAuthSession())?.user?.id
   if (!account) return new Response(null, { status: 401 })
   const result = action.safeParse(await request.json().catch(() => null))
-  if (!result.success || !catalog.some((item) => item.id === result.data.asset))
-    return new Response(null, { status: 400 })
+  if (!result.success) return new Response(null, { status: 400 })
   const { asset, install } = result.data
+  if (
+    !catalog.some((item) => item.id === asset) &&
+    !(
+      marketId.test(asset) &&
+      (!install ||
+        (await db.studioMarketTemplate.findFirst({
+          where: { id: asset, OR: [{ unpublished: false }, { unpublished: { isSet: false } }] },
+          select: { id: true },
+        })))
+    )
+  )
+    return new Response(null, { status: 400 })
   const id = JSON.stringify([account, asset])
   if (install)
     await db.studioInstallation.upsert({

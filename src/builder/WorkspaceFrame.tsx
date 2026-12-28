@@ -1,4 +1,5 @@
 "use client"
+import { DashboardAgent } from "./DashboardAgent"
 import { WorkspaceSearch } from "./WorkspaceSearch"
 import {Promotions} from "./Promotions"
 import { Ui, useText, usePreferences, PreferenceControls } from "@/builder/Preferences"
@@ -31,6 +32,7 @@ import {
   PanelLeftOpen,
   PenLine,
   Search,
+  ChartNoAxesColumn,
   Settings,
   Store,
   X,
@@ -108,9 +110,11 @@ export function WorkspaceFrame({
   const { lang, dark } = usePreferences()
   const t = useText()
   const [dialog, open] = useState<"search" | "account" | "switch" | "nav" | null>(null)
+  const [inAgent,setInAgent]=useState(false)
   const [compact, collapse] = useState(false)
   React.useLayoutEffect(() => {
     try {
+      setInAgent(window.parent!==window && window.name==="meindesk-agent-preview")
       collapse(localStorage.getItem("prototype:compact-nav") === "1")
     } catch {}
   }, [])
@@ -158,6 +162,8 @@ export function WorkspaceFrame({
               href: studioPath(site.id, k),
               icon: tools[k],
             })),
+          { label: "Analytics", href: base+"?panel=analytics", icon: ChartNoAxesColumn },
+          { label: "Settings", href: base+"?panel=settings", icon: Settings },
           { label: "Website settings", href: base + "/projects/settings", icon: Settings },
           ...["Domains", "Team", "Webhooks"].map((label) => ({
             label,
@@ -216,7 +222,7 @@ export function WorkspaceFrame({
     const path = routeLink(e)
     if (path) start(() => router.push(path))
   }
-  const link = (k: Section, path: string, name: string, Icon: typeof Home) => (
+  const link = (k: Section | "analytics", path: string, name: string, Icon: typeof Home) => (
     <a
       key={k}
       aria-label={t(name)}
@@ -366,6 +372,7 @@ export function WorkspaceFrame({
                   .map((k) => link(k, studioPath(site.id, k), studios[k], tools[k]))}
               </React.Fragment>
             ))}
+            {link("analytics", base + "?panel=analytics", "Analytics", ChartNoAxesColumn)}
             {link("settings", base + "/projects/settings", "Website settings", Settings)}
           </>
         )}
@@ -481,6 +488,7 @@ export function WorkspaceFrame({
       className={global ? "ws ws-global" : "ws"}
       lang={lang}
       data-mode={dark ? "dark" : "light"}
+      data-agent-preview={inAgent || undefined}
       data-compact={compact}
       onClick={follow}
       data-loading={busy || pending}
@@ -517,6 +525,7 @@ export function WorkspaceFrame({
             </kbd>
           </button>
         )}
+        <DashboardAgent siteId={site?.id} beforeLeave={onLeave} />
         {actions}
         <button
           className="ws-avatar"

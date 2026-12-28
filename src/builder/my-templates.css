@@ -1,0 +1,177 @@
+.mt-bar,
+.mt-actions,
+.mt-confirm,
+.mt-info,
+.mt-stats,
+.mt-stats span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mt-bar h2,
+.mt-edit h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 auto 0 0;
+}
+.mt-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding: 20px 0;
+}
+.mt-row:first-of-type {
+  margin-top: 22px;
+}
+.mt-info {
+  flex: 1 1 330px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  gap: 16px;
+}
+.mt-thumb {
+  flex: none;
+  width: 76px;
+  height: 76px;
+  border-radius: 12px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+}
+.mt-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mt-info small {
+  color: var(--subtle);
+}
+.mt-info small[data-live="true"] {
+  color: #159569;
+}
+.mt-stats {
+  gap: 20px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.mt-actions,
+.mt-confirm {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mt-confirm,
+.mt-save p {
+  flex-basis: 100%;
+}
+.mt-confirm p {
+  margin-right: auto !important;
+}
+.market .my-templates button.mt-primary {
+  background: var(--ink);
+  color: var(--paper);
+}
+.mt-edit {
+  max-width: 740px;
+  margin: auto;
+}
+.mt-edit fieldset {
+  margin: 18px 0;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}
+.mt-edit label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 12px 0;
+  font-size: 13px;
+  text-transform: capitalize;
+}
+.mt-edit :is(input, textarea, button.bd-choice) {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  min-width: 0;
+  width: 100%;
+  padding: 10px;
+  box-sizing: border-box;
+  font: inherit;
+  text-transform: none;
+}
+.mt-edit input[type="color"] {
+  height: 38px;
+  width: 78px;
+  padding: 4px;
+}
+.mt-edit textarea {
+  min-height: 84px;
+  resize: vertical;
+}
+.mt-edit details {
+  border-top: 1px solid var(--line);
+  padding: 15px 0;
+}
+.mt-edit summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 550;
+}
+.mt-section {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 12px 0;
+}
+.mt-pair {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.mt-save {
+  position: sticky;
+  bottom: 0;
+  background: var(--paper);
+  padding: 12px 0;
+  justify-content: flex-end;
+}
+.market .my-templates p[role="alert"] {
+  color: #dc6143;
+}
+@media (max-width: 600px) {
+  .mt-row {
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .mt-info,
+  .mt-stats {
+    flex-basis: 100%;
+  }
+  .mt-thumb {
+    width: 50px;
+    height: 50px;
+  }
+  .market .my-templates .mt-actions button {
+    padding: 9px;
+  }
+  .mt-pair {
+    display: block;
+  }
+}
+.market .my-templates .mt-actions a {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:0 12px;
+  min-height:32px;
+  background:#262626;
+  color:inherit;
+  text-decoration:none;
+  border-radius:8px;
+  font-size:12px;
+}
+.market .my-templates .mt-actions a:hover {background:#353535}

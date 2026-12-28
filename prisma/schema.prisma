@@ -811,6 +811,7 @@ model StudioWorkspace {
   siteId String @unique @db.ObjectId
   generation Int @default(0)
   mediaRevision Int @default(0)
+  mediaFolders String[] @default([])
   draft Json
   live Json
   release String?
@@ -822,6 +823,8 @@ model StudioVersion {
   author String @db.ObjectId
   kind String
   label String
+  previewOpens Int?
+  previewLastOpenedAt DateTime?
   snapshot Json
   createdAt DateTime @default(now())
   @@index([siteId, kind, createdAt])
@@ -854,6 +857,7 @@ model StudioOrder {
 }
 
 model StudioAsset {
+  folder String?
   id String @id @default(auto()) @map("_id") @db.ObjectId
   siteId String @db.ObjectId
   private Boolean
@@ -945,6 +949,21 @@ model StudioInstallation {
   @@index([account])
 }
 
+model StudioCanvasNote {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  siteId String @db.ObjectId
+  authorId String @db.ObjectId
+  name String
+  page String
+  device String
+  body String
+  thread String?
+  x Float?
+  y Float?
+  createdAt DateTime @default(now())
+  @@index([siteId, createdAt])
+}
+
 model SiteDomain {
   siteId String @id @map("_id") @db.ObjectId
   ownerId String
@@ -995,4 +1014,18 @@ model DomainEvent {
   message String
   at DateTime @default(now())
   @@index([siteId, ownerId, at])
+}
+
+model StudioMarketTemplate {
+  visualDraft String?
+  visualGeneration Int? @default(0)
+  unpublished Boolean? @default(false)
+  draftBlueprint String?
+  views Int @default(0)
+  revision Int? @default(0)
+  id String @id @map("_id")
+  owner String
+  blueprint String
+  createdAt DateTime @default(now())
+  @@index([createdAt])
 }

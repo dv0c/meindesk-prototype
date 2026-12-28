@@ -1,0 +1,122 @@
+.layout-picker {
+  z-index: 10000;
+  min-width: 166px;
+  background: #242424;
+  color: #fafafa;
+  border: 1px solid #373737;
+  padding: 6px;
+  border-radius: 14px;
+  box-shadow: 0 10px 24px #0004;
+  font: 13px system-ui;
+}
+.layout-picker [role="menuitem"] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  outline: none;
+}
+.layout-picker :is(svg, kbd) {
+  color: #999;
+}
+.layout-picker kbd {
+  margin-left: auto;
+  font: inherit;
+}
+.layout-picker [role="menuitem"]:nth-child(5) {
+  margin-top: 11px;
+  position: relative;
+}
+.layout-picker [role="menuitem"]:nth-child(5)::before {
+  position: absolute;
+  content: "";
+  inset: -6px 0 auto;
+  background: #ffffff16;
+  height: 1px;
+}
+.layout-picker [data-highlighted] {
+  background: #087ada;
+}
+.layout-picker [data-highlighted] :is(svg, kbd) {
+  color: white;
+}
+.ms.fr .layout-trigger:is([aria-pressed="true"], [data-state="open"]) {
+  background: #087ada;
+  color: white;
+}
+.ms.fr .ms-canvas[data-drawing] .fr-current .ms-sheet * {
+  cursor: crosshair !important;
+  user-select: none;
+}
+.ms.fr .fr-current .md-edit .md-layer:hover:not(.md-picked) {
+  outline: none;
+}
+.ms.fr .fr-current .md-edit .md-layer:hover:not(:has(.md-layer:hover)) {
+  outline: 2px solid #09f;
+}
+.ms.fr .fr-current .md-edit .md-layer:hover:has(> .md-layer:hover:not(:has(.md-layer:hover))),
+.ms.fr .ms-canvas [data-drawing-parent] {
+  outline: 2px dashed #09f !important;
+}
+.layout-drawing,
+.layout-rotation {
+  pointer-events: none;
+  position: absolute;
+  z-index: 105;
+  border: 1px solid #09f;
+}
+.layout-drawing {
+  background: #09f22;
+}
+.layout-drawing::after,
+.layout-rotation span {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font: 11px system-ui;
+  background: #09f;
+  color: white;
+  padding: 3px 6px;
+  border-radius: 5px;
+  content: attr(data-size);
+}
+.ms.fr .layout-rotation button {
+  pointer-events: auto;
+  position: absolute;
+  top: -23px;
+  right: -20px;
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  background: #09f;
+  color: white;
+  padding: 0;
+  border-radius: 50%;
+  touch-action: none;
+}
+.ms.fr .layout-rotation button:active {
+  cursor: grabbing;
+}
+.layout-rotation::before,
+.layout-rotation::after {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #09f;
+}
+.layout-rotation::after {
+  top: auto;
+  bottom: -4px;
+}
+.ms.fr .ms-canvas[data-drawing] .ms-empty {pointer-events:none}
+.ms.fr .ms-canvas[data-drawing] .fr-current .ms-sheet{cursor:crosshair}

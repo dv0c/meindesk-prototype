@@ -1,0 +1,192 @@
+dialog.canvas-actions {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 5px;
+  width: min(254px, 96vw);
+  max-height: calc(100dvh - 12px);
+  overflow: auto;
+  background: #202023;
+  color: #fafafa;
+  border: 1px solid #414145;
+  border-radius: 11px;
+  box-shadow: 0 10px 32px #0006;
+  font: 13px/1.35 system-ui;
+}
+dialog.canvas-actions::backdrop {
+  background: transparent;
+}
+.canvas-actions strong {
+  display: block;
+  padding: 7px 10px;
+  border-bottom: 1px solid #ffffff19;
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #b8bbc4;
+  font-size: 12px;
+}
+.canvas-actions button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 6px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+}
+.canvas-actions button:is(:hover, :focus-visible) {
+  background: #076cda;
+  outline: none;
+}
+.canvas-actions kbd {
+  font: 11px system-ui;
+  opacity: 0.76;
+}
+.ms-canvas .snap-guide {
+  position: absolute;
+  pointer-events: none;
+  background: #ff4496;
+  z-index: 100;
+  inset: 0;
+}
+.canvas-reference {
+  border-bottom: 1px solid #ffffff19;
+  padding: 6px 10px;
+}
+.canvas-reference div {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  font-size: 12px;
+}
+.selection-band,
+.measure-root {
+  position: absolute;
+  pointer-events: none;
+  z-index: 110;
+}
+.selection-band {
+  border: 1px solid #009aff;
+  background: #009aff20;
+}
+.measure-root {
+  inset: 0;
+  overflow: hidden;
+}
+.measure-gap {
+  position: absolute;
+  background: #ff335e;
+}
+.measure-gap b {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  padding: 2px 5px;
+  background: #ed2650;
+  color: white;
+  border-radius: 4px;
+  font: 500 11px system-ui;
+}
+.ms-canvas [data-band] {
+  outline: 2px solid #09f !important;
+}
+dialog.canvas-actions {
+  background: #242424;
+  border-color: #393939;
+  border-radius: 14px;
+  width: min(226px, 95vw);
+  padding: 6px;
+  scrollbar-width: thin;
+}
+.canvas-actions label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #999;
+  padding: 8px 10px 12px;
+  border-bottom: 1px solid #ffffff15;
+  margin-bottom: 5px;
+}
+.canvas-actions label input {
+  background: none;
+  outline: none;
+  border: none;
+  color: white;
+  width: 85%;
+  font-size: 13px;
+}
+.canvas-actions
+  button:is(
+    [data-command="Rename"],
+    [data-command="Move up"],
+    [data-command="Insert block"],
+    [data-command="Preview"]
+  ) {
+  margin-top: 11px;
+  position: relative;
+}
+.canvas-actions
+  button:is(
+    [data-command="Rename"],
+    [data-command="Move up"],
+    [data-command="Insert block"],
+    [data-command="Preview"]
+  )::before {
+  content: "";
+  position: absolute;
+  inset: -6px 0 auto;
+  height: 1px;
+  background: #ffffff14;
+}
+.ms.fr .ms-left .ms-scroll[data-panel="Layers"] .ms-row {
+  min-height: 30px;
+  font-size: 12px;
+  border-radius: 7px;
+  padding-right: 10px;
+  gap: 7px;
+}
+.ms.fr .ms-left .ms-scroll[data-panel="Layers"] .ms-row.active {
+  background: #009aff;
+  color: white;
+}
+.ms.fr .ms-left .ms-scroll[data-panel="Layers"] .ws-choice {
+  border: 1px solid #333;
+  background: #202020;
+  height: 31px;
+  border-radius: 8px;
+}
+.ms.fr .ms-right .fr-inspect :is(section, details) {
+  padding: 14px 8px;
+  border-color: #242424;
+}
+.ms.fr .ms-right .fr-inspect :is(summary, strong) {
+  font-size: 12px;
+  font-weight: 500;
+  color: #fafafa;
+}
+.ms.fr .ms-right .fr-inspect .fr-field {
+  min-height: 30px;
+  gap: 7px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: #ccc;
+}
+.ms.fr
+  .ms-right
+  .fr-field
+  :is(input:not([type="range"], [type="checkbox"], [type="color"]), button.bd-choice, .fr-pill) {
+  background: #202020;
+  border: 0;
+  border-radius: 8px;
+  min-height: 30px;
+  color: #fafafa;
+}
+.ms.fr .ms-right .fr-field > span:first-child {
+  padding-left: 6px;
+}

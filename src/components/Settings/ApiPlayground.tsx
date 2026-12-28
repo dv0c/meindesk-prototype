@@ -1,15 +1,13 @@
 "use client"
 
 import { WorkspaceSelect } from "@/builder/WorkspaceSelect"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { cn } from "@/lib/utils"
-import { AlertCircle, Clock, Copy, Loader2, Play } from "lucide-react"
+import { BookOpen, Braces, Copy, Loader2, Play, Terminal } from "lucide-react"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
+import { endpoints, hints } from "./contentApi"
 
 export function ApiPlayground({
   siteId,
@@ -22,246 +20,216 @@ export function ApiPlayground({
 }) {
   const [origin, setOrigin] = useState("")
   useEffect(() => setOrigin(window.location.origin), [])
-  const [endpoint, setEndpoint] = useState("render")
-  const [response, setResponse] = useState<any>(null)
-  const [loading, setLoading] = useState(false)
-  const [status, setStatus] = useState<number | null>(null)
-  const [time, setTime] = useState<number | null>(null)
-  const [queryParams, setQueryParams] = useState<Record<string, string>>({})
+  const [index, select] = useState("0")
+  const [path, , description, query] = endpoints[Number(index)]
+  const [values, set] = useState<Record<string, string>>({})
+  const [loading, busy] = useState(false)
+  const [tab, view] = useState("Response")
+  const [result, show] = useState<{
+    body: string
+    status: number
+    time: number
+    headers: string
+  } | null>(null)
+  const params = path
+    .split("/")
+    .filter((x) => x.startsWith(":"))
+    .map((x) => x.slice(1))
+  const fields = query.split(" ").filter(Boolean)
+  const search = new URLSearchParams()
+  for (const key of fields) if (values[key]?.trim()) search.set(key, values[key].trim())
+  const url =
+    origin +
+    "/api/v1/" +
+    siteId +
+    "/" +
+    path.replace(
+      /:(\w+)/g,
+      (match, key) => encodeURIComponent(values[key]?.trim() || "") || match,
+    ) +
+    (search.size ? "?" + search : "")
+  const invalid =
+    params.some((k) => !values[k]?.trim() || /^\.{1,2}$/.test(values[k].trim())) ||
+    fields.some((k) => k.startsWith("rel") && !values[k]?.trim())
+  const code =
+    tab === "cURL"
+      ? "curl -H 'Accept: application/json' '" + url.replaceAll("'", "%27") + "'"
+      : tab === "JavaScript"
+        ? "const response = await fetch(" +
+          JSON.stringify(url) +
+          ")\nif (!response.ok) throw Error(String(response.status))\nconst data = await response.json()"
+        : tab === "Headers"
+          ? result?.headers
+          : result?.body
 
-  const handleEndpointChange = (val: string) => {
-    setEndpoint(val)
-    setQueryParams({})
-    setResponse(null)
-    setStatus(null)
-    setTime(null)
-  }
-
-  const updateQueryParam = (key: string, value: string) => {
-    setQueryParams((prev) => {
-      const next = { ...prev }
-      if (!value) {
-        delete next[key]
-      } else {
-        next[key] = value
-      }
-      return next
-    })
-  }
-
-  const fetchEndpoint = async () => {
-    setLoading(true)
-    setResponse(null)
-    setStatus(null)
-    setTime(null)
-
-    const startTime = performance.now()
-
-    const qs = new URLSearchParams(queryParams).toString()
-    const url = `/api/v1/${siteId}/${endpoint}${qs ? `?${qs}` : ""}`
-
+  async function send() {
+    if (loading || invalid) return
+    busy(true)
+    show(null)
+    view("Response")
+    const start = performance.now()
     try {
-      const res = await fetch(url, { headers: { Accept: "application/json" } })
-      const endTime = performance.now()
-      setTime(Math.round(endTime - startTime))
-      setStatus(res.status)
-
-      const data = await res.json()
-      setResponse(data)
-    } catch (error) {
-      setStatus(500)
-      setResponse({ error: "Network Error" })
+      const res = await fetch(url, {
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(30000),
+      })
+      const raw = await res.text()
+      let body = raw || "Empty response"
+      try {
+        body = JSON.stringify(JSON.parse(raw), null, 2)
+      } catch {
+        /* Display plain text errors verbatim. */
+      }
+      show({
+        body,
+        status: res.status,
+        time: Math.round(performance.now() - start),
+        headers: Array.from(res.headers, ([k, v]) => k + ": " + v).join("\n"),
+      })
+    } catch {
+      show({
+        status: 0,
+        time: Math.round(performance.now() - start),
+        body: "Request failed or timed out. Check your connection and try again.",
+        headers: "No headers received.",
+      })
     } finally {
-      setLoading(false)
+      busy(false)
     }
   }
-
-  const copyResponse = () => {
-    if (!response) return
-    navigator.clipboard.writeText(JSON.stringify(response, null, 2))
-    toast.success("Response copied to clipboard")
+  async function copy(value: string) {
+    try {
+      await navigator.clipboard.writeText(value)
+      toast.success("Copied")
+    } catch {
+      toast.error("Clipboard unavailable. Select the text to copy it.")
+    }
   }
-
-  const qs = new URLSearchParams(queryParams).toString()
-  const fullUrl = `${origin}/api/v1/${siteId}/${endpoint}${qs ? `?${qs}` : ""}`
-
   return (
-    <Card className={cn("flex flex-col h-full shadow-md border-border/50", className)}>
-      {!hideHeader && (
-        <CardHeader className="pb-4 border-b bg-muted/30">
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="text-lg font-bold flex items-center gap-2">
-                API Console
-              </CardTitle>
-              <CardDescription className="font-mono text-xs mt-1">{siteId}</CardDescription>
-            </div>
-            {status !== null && (
-              <div className="flex items-center gap-2 text-xs font-mono">
-                <Badge
-                  variant={status >= 200 && status < 300 ? "default" : "destructive"}
-                  className="h-6"
-                >
-                  {status} {status === 200 ? "OK" : "ERROR"}
-                </Badge>
-                <Badge variant="outline" className="h-6 gap-1">
-                  <Clock className="w-3 h-3" />
-                  {time}ms
-                </Badge>
-              </div>
-            )}
-          </div>
-        </CardHeader>
+    <section
+      data-slot="card"
+      className={cn(
+        "min-w-0 overflow-hidden rounded-xl border bg-card text-card-foreground",
+        className,
       )}
-      <CardContent className="p-0 flex flex-col md:flex-row flex-1 min-h-0">
-        {/* Sidebar / Controls */}
-        <div className="w-full md:w-[360px] border-b md:border-b-0 md:border-r p-5 space-y-6 bg-muted/10 shrink-0 overflow-y-auto">
-          <div className="space-y-3">
-            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-              <span className="w-1 h-3 bg-primary rounded-full"></span>
-              Request Method
-            </label>
-            <div className="flex gap-2">
-              <code className="rounded border bg-muted px-4 py-2">GET</code>
-              <Button
-                className="flex-1 h-10 font-semibold shadow-sm"
-                onClick={fetchEndpoint}
-                disabled={loading}
-              >
-                {loading ? (
-                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                ) : (
-                  <Play className="w-4 h-4 mr-2 fill-current" />
-                )}
-                Send Request
-              </Button>
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-              <span className="w-1 h-3 bg-primary rounded-full"></span>
-              Target Endpoint
-            </label>
-            <div className="relative group">
-              <WorkspaceSelect
-                label="Endpoint"
-                value={endpoint}
-                change={handleEndpointChange}
-                options={{
-                  render: "Published website",
-                  pages: "Pages",
-                  articles: "Articles",
-                  categories: "Categories",
-                  authors: "Authors",
-                  collections: "Collections",
-                }}
-                disabled={loading}
-              />
-            </div>
-            <div className="text-xs text-muted-foreground border rounded bg-muted/30 p-2 break-all font-mono leading-relaxed select-all">
-              <span className="opacity-50 select-none">GET </span>
-              {fullUrl}
-            </div>
-          </div>
-
-          <div className="pt-2">
-            <Tabs defaultValue="params" className="w-full">
-              <TabsList className="w-full grid grid-cols-2 h-9 p-1 bg-muted/50">
-                <TabsTrigger value="params" className="text-xs font-medium">
-                  Parameters
-                </TabsTrigger>
-                <TabsTrigger value="headers" className="text-xs font-medium">
-                  Headers
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent
-                value="params"
-                className="mt-4 border rounded-md border-dashed bg-muted/10 p-3"
-              >
-                {endpoint === "articles" ? (
-                  <div className="space-y-3">
-                    <div className="space-y-1">
-                      <label className="text-[10px] font-medium uppercase text-muted-foreground">
-                        Limit
-                      </label>
-                      <Input
-                        className="h-8 text-xs bg-background"
-                        placeholder="e.g. 10"
-                        value={queryParams.limit || ""}
-                        onChange={(e) => updateQueryParam("limit", e.target.value)}
-                        type="number"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-[10px] font-medium uppercase text-muted-foreground">
-                        Category names
-                      </label>
-                      <Input
-                        className="h-8 text-xs bg-background"
-                        placeholder="Travel, Culture"
-                        value={queryParams.categories || ""}
-                        onChange={(e) => updateQueryParam("categories", e.target.value)}
-                      />
-                    </div>
-                  </div>
-                ) : (
-                  <div className="text-xs text-muted-foreground text-center py-4 italic">
-                    No query parameters available
-                  </div>
-                )}
-              </TabsContent>
-              <TabsContent
-                value="headers"
-                className="mt-4 space-y-2 border rounded-md p-3 bg-background"
-              >
-                <div className="flex justify-between items-center text-xs font-mono border-b pb-2 last:border-0 last:pb-0">
-                  <span className="text-muted-foreground">Accept</span>
-                  <span className="bg-muted px-1.5 py-0.5 rounded text-foreground">
-                    application/json
-                  </span>
-                </div>
-              </TabsContent>
-            </Tabs>
-          </div>
+    >
+      <header className="flex items-center justify-between gap-2 border-b px-5 py-4">
+        <h3 className="flex items-center gap-2 text-sm font-semibold">
+          <Terminal size={17} />
+          {hideHeader ? "Request" : "API Console"}
+        </h3>
+        <a
+          className="flex items-center gap-2 text-xs font-medium hover:underline"
+          href={"/prototype/docs?site=" + siteId}
+        >
+          <BookOpen size={15} />
+          API docs
+        </a>
+      </header>
+      <form
+        className="grid gap-4 p-5"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void send()
+        }}
+      >
+        <div className="flex flex-wrap items-center gap-3">
+          <WorkspaceSelect
+            label="Endpoint"
+            value={index}
+            change={(v) => {
+              select(v)
+              set({})
+              show(null)
+            }}
+            options={Object.fromEntries(endpoints.map((e, i) => [i, e[1]]))}
+            disabled={loading}
+          />
+          <Button type="submit" className="ml-auto" disabled={loading || invalid}>
+            {loading ? <Loader2 className="animate-spin" /> : <Play />}
+            {loading ? "Sending…" : "Send request"}
+          </Button>
         </div>
-
-        {/* Response Area */}
-        <div className="flex-1 flex flex-col min-h-56 min-w-0 bg-zinc-950 dark:bg-black/50">
-          <div className="flex items-center justify-between px-4 py-2 border-b border-white/10 bg-zinc-900/50">
-            <span className="text-xs font-medium text-zinc-400">Response Body</span>
-            <div className="flex gap-2">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-6 w-6 text-zinc-400 hover:text-white hover:bg-white/10"
-                aria-label="Copy response"
-                onClick={copyResponse}
-                disabled={!response}
-              >
-                <Copy className="w-3 h-3" />
-              </Button>
-            </div>
-          </div>
-          <div className="flex-1 overflow-auto p-4 custom-scrollbar">
-            {response ? (
-              <pre className="font-mono text-xs text-green-400 leading-relaxed">
-                {JSON.stringify(response, null, 2)}
-              </pre>
-            ) : (
-              <div className="flex flex-col items-center justify-center h-full text-zinc-400 space-y-3">
-                <div className="w-12 h-12 rounded-full border border-zinc-700 flex items-center justify-center bg-zinc-900">
-                  <AlertCircle className="w-6 h-6" />
-                </div>
-                <p className="text-sm font-medium">No response yet</p>
-                <p className="text-xs max-w-[200px] text-center">
-                  Send a request to inspect the response.
-                </p>
-              </div>
-            )}
-          </div>
+        <div className="flex min-w-0 items-center gap-3 rounded-lg border bg-muted/40 px-3 py-2">
+          <strong className="font-mono text-xs text-emerald-700 dark:text-emerald-400">GET</strong>
+          <code className="min-w-0 flex-1 select-all break-all text-xs leading-5">{url}</code>
+          <button type="button" aria-label="Copy URL" onClick={() => copy(url)}>
+            <Copy size={15} />
+          </button>
         </div>
-      </CardContent>
-    </Card>
+        <p className="text-xs leading-5 text-muted-foreground">{description}</p>
+        {params.length + fields.length > 0 && (
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(150px,100%),1fr))] gap-3">
+            {[...params, ...fields].map((k) => (
+              <label key={k} className="grid gap-1 text-xs">
+                {k}
+                {params.includes(k) || k.startsWith("rel") ? " *" : ""}
+                <Input
+                  disabled={loading}
+                  placeholder={hints[k] || "ID or slug"}
+                  type={["limit", "page"].includes(k) ? "number" : "text"}
+                  min={1}
+                  max={k === "limit" ? 500 : undefined}
+                  value={values[k] || ""}
+                  onChange={(e) => {
+                    set({ ...values, [k]: e.target.value })
+                    show(null)
+                  }}
+                />
+              </label>
+            ))}
+          </div>
+        )}
+      </form>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-y bg-muted/30 px-5 py-2 text-xs">
+        {["Response", "Headers", "cURL", "JavaScript"].map((t) => (
+          <button
+            key={t}
+            aria-pressed={tab === t}
+            className="py-2 text-muted-foreground aria-pressed:font-semibold aria-pressed:text-foreground"
+            onClick={() => view(t)}
+          >
+            {t}
+          </button>
+        ))}
+        <span className="ml-auto font-mono" role="status">
+          {result && (
+            <>
+              <b
+                className={
+                  result.status >= 200 && result.status < 300 ? "text-emerald-600" : "text-red-600"
+                }
+              >
+                {result.status || "Network error"}
+              </b>{" "}
+              · {result.time} ms
+            </>
+          )}
+        </span>
+        <button
+          disabled={!code}
+          className="disabled:opacity-40"
+          aria-label={"Copy " + tab}
+          onClick={() => code && copy(code)}
+        >
+          <Copy size={15} />
+        </button>
+      </div>
+      {code ? (
+        <pre className="max-h-[55vh] min-h-56 overflow-auto bg-[#191a1e] p-5 font-mono text-xs leading-6 text-zinc-100">
+          {code}
+        </pre>
+      ) : (
+        <div className="flex min-h-56 flex-col items-center justify-center gap-2 p-5 text-center text-sm">
+          <Braces className="mb-1 text-muted-foreground" />
+          <strong>{loading ? "Waiting for response…" : "Ready to send"}</strong>
+          <p className="text-xs text-muted-foreground">
+            {invalid
+              ? "Fill in the required fields above."
+              : "Send a request to inspect the response body and headers."}
+          </p>
+        </div>
+      )}
+    </section>
   )
 }

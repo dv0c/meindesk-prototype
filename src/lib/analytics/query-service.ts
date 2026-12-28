@@ -1,3 +1,4 @@
+import { breakdown, matches } from "./breakdown"
 import { db } from "@/lib/db"
 import { format, startOfDay } from "date-fns"
 import type { AnalyticsFilterState, AnalyticsQueryResult } from "./types"
@@ -303,7 +304,7 @@ export function parseFiltersFromSearchParams(
   }
 }
 
-export async function runAnalyticsQuery(siteId: string, filters: AnalyticsFilterState) {
+export async function runAnalyticsQuery(siteId: string, filters: AnalyticsFilterState, selection?: Record<string,string>) {
   const range = resolveDateRange(filters.preset, filters.from, filters.to)
   const comparison = resolveComparisonRange(
     filters.compareMode ?? "previous_period",
@@ -313,7 +314,7 @@ export async function runAnalyticsQuery(siteId: string, filters: AnalyticsFilter
   )
 
   const todayStart = startOfDay(new Date())
-  const useRollups =
+  const useRollups = !selection &&
     rollupsAvailable() &&
     shouldUseRollups(range.from, range.to) &&
     !hasDimensionFilters(filters)
@@ -383,7 +384,15 @@ export async function runAnalyticsQuery(siteId: string, filters: AnalyticsFilter
   ]
 
   const returningIds = await fetchReturningVisitorIds(siteId, visitorKeys, range.from)
-  const result = aggregateEvents(events, prevEvents, filters, returningIds)
+  const selected = selection ? events.filter(e=>matches(e,selection)) : events
+  const result = aggregateEvents(
+    selected,
+    selection ? prevEvents.filter(e => matches(e, selection)) : prevEvents,
+    filters,
+    returningIds,
+    selection ? "yyyy-MM-dd" : undefined
+  )
+  if(selection) Object.assign(result,{breakdown:breakdown(events,selected)})
 
   return {
     range,

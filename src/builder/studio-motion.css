@@ -177,8 +177,7 @@
       background-color 0.14s,
       color 0.14s,
       border-color 0.16s,
-      opacity 0.14s,
-      scale 0.14s;
+      opacity 0.14s;
   }
   .ms
     :is(
@@ -190,7 +189,7 @@
       .ps-table button,
       .ms-dialog button
     ):active:not(:disabled, .md-site *) {
-    scale: 0.97;
+    opacity: 0.88;
   }
   .ms .ms-grid button svg {
     transition: translate 0.18s ease-out;

@@ -151,6 +151,7 @@
     "uuid": "^13.0.0",
     "vaul": "^1.1.2",
     "xml2js": "^0.6.2",
+    "yet-another-react-lightbox": "3.23.3",
     "zod": "^3.25.76",
     "zustand": "^5.0.8"
   },

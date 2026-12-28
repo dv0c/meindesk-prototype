@@ -49,10 +49,10 @@
 }
 .ms.wp .writer-side button:hover:enabled {
   color: #224ac8;
-  background: #f0f3ff;
+  background: #f1f1f3;
 }
 .ms.wp .writer-side button:focus-visible {
-  outline: 2px solid #3056ef;
+  outline: 2px solid #ba4c06;
   outline-offset: -2px;
 }
 .ms.wp .writer-side header button {
@@ -148,7 +148,7 @@
   padding-right: 4px;
 }
 .ms.wp .writer-side .writer-list > div[data-active="true"] {
-  background: #e8efff;
+  background: #ffeddf;
   color: #163da0;
 }
 .ms.wp .writer-side .writer-list button:first-child,
@@ -318,7 +318,7 @@
   min-height: 0;
   height: 15px;
   border-radius: 2px;
-  accent-color: #3056ef;
+  accent-color: #ba4c06;
 }
 .ms .post-tags {
   display: flex;
@@ -375,7 +375,7 @@
   width: 22px;
   height: 22px;
   padding: 2px;
-  background: #3258df;
+  background: #27272b;
   color: white;
   border: 0;
   border-radius: 3px;
@@ -392,7 +392,7 @@
   position: absolute;
   height: 1px;
   width: min(22vw, 220px);
-  background: #3258df;
+  background: #27272b;
   top: 50%;
   pointer-events: none;
 }
@@ -541,17 +541,17 @@
   border-left: 2px solid transparent;
 }
 .ms.wp .ms-written.focused:not(:has(.ms-protected))::before {
-  border-color: #4764ec;
-  background-color: #4764ec09;
+  border-color: #f47721;
+  background-color: #f4772109;
 }
 @property --writer-highlight {
   syntax: "<color>";
   inherits: true;
-  initial-value: #bcd4ff;
+  initial-value: #ffdbbc;
 }
 .ms.wp .ms-writing ::selection {
   color: inherit;
-  background-color: var(--writer-highlight, #bcd4ff);
+  background-color: var(--writer-highlight, #ffdbbc);
 }
 .ms.wp .ms-protected .md-site {
   outline: 1.5px solid transparent;
@@ -561,17 +561,17 @@
   outline-color: var(--blue);
 }
 .ms.wp .ms-written.focused .wp-lock {
-  color: #2341b9;
-  border-color: #879eff;
-  background-color: #f5f7ff;
+  color: #a53c00;
+  border-color: #f2b37f;
+  background-color: #fff7ef;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .ms.wp .ms-writing {
-    --writer-highlight: #e2ebff;
+    --writer-highlight: #fff0e2;
   }
   .ms.wp .ms-writing[data-highlight] {
-    --writer-highlight: #a9c8ff;
+    --writer-highlight: #ffc799;
     transition: --writer-highlight 160ms ease-out;
   }
   @keyframes writer-reveal {
@@ -663,5 +663,178 @@
   .media-bucket * {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* Layout fields editor. Keep the document's own typography and colors intact. */
+.ms.wp {
+  --line: #e4e4e7;
+  font-family: var(--font-geist-sans, system-ui), sans-serif;
+}
+.ms.wp .ms-top {
+  background: var(--writer-ink);
+  color: white;
+  border-bottom: 0;
+}
+.ms.wp .ms-top > div > button,
+.ms.wp .ms-top .wp-menu summary {
+  color: #f4f4f5;
+  border-radius: 5px;
+}
+.ms.wp .ms-top > div > button:enabled:hover,
+.ms.wp .ms-top .wp-menu summary:hover,
+.ms.wp .ms-top > div > button[aria-pressed="true"] {
+  background: #414145;
+  color: white;
+}
+.ms.wp .ms-top > div > button.ms-blue {
+  color: #211306;
+  background: var(--writer-accent);
+  font-weight: 600;
+}
+.ms.wp .ms-top > div > button.ms-blue:hover:enabled {
+  background: #ff9353;
+  color: #211306;
+}
+.ms.wp .ms-top .wp-menu nav {
+  color: #202023;
+  border-radius: 8px;
+  box-shadow: 0 10px 32px #0002;
+}
+.ms.wp .ms-right .ms-tabs {
+  gap: 4px;
+  padding-inline: 12px;
+  height: 54px;
+  background: #f7f7f8;
+}
+.ms.wp .ms-right .ms-tabs button {
+  height: 32px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: none;
+  color: #54545b;
+  font-weight: 550;
+}
+.ms.wp .ms-right .ms-tabs button.active {
+  background: var(--writer-ink);
+  color: white;
+}
+.ms.wp .wp-info strong svg { color: var(--blue); }
+.ms.wp .wp-info section > div { padding: 0; }
+.ms.wp .wp-info summary { font-weight: 600; }
+.ms.wp .wp-bar > button:hover:enabled:not([aria-pressed="true"]),
+.ms.wp .wp-more button:hover:enabled { background: #f0f0f2; color: var(--writer-ink); }
+.ms.wp .wp-demo { background: #f7f7f8; }
+.ms.wp .wp-demo button:not([aria-pressed="true"]) { border-color: transparent; background: transparent; }
+.ms.wp .wp-demo button:hover:enabled:not([aria-pressed="true"]) { background: #e6e6e9; }
+
+/* Exposed widget fields in the article canvas */
+.ms.wp .ms-protected.writer-fields {
+  --field-gutter: clamp(12px, 2vw, 20px);
+  border: 1px solid #dcdce1;
+  border-radius: 9px;
+  font: 400 13px/1.45 var(--font-geist-sans, system-ui), sans-serif;
+  container-type: inline-size;
+}
+.ms.wp .writer-fields > button.wp-lock {
+  width: 100%;
+  height: auto;
+  min-height: 48px;
+  justify-content: flex-start;
+  margin: 0;
+  padding: 10px var(--field-gutter);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 8px 8px 0 0;
+  color: #242428;
+  background: #f7f7f8;
+  text-align: left;
+  white-space: normal;
+  gap: 10px;
+}
+.ms.wp .writer-fields > button.wp-lock:hover {
+  background: #efeff1;
+}
+.writer-fields .wp-lock strong {
+  font: 600 14px/1.4 var(--font-geist-sans, system-ui), sans-serif;
+  overflow-wrap: anywhere;
+}
+.writer-fields .wp-lock svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: #62626b;
+}
+.writer-fields .wp-lock > svg:first-child {
+  color: #be4c07;
+}
+.ms.wp .writer-fields .wp-lock span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  border: none;
+  color: #64646c;
+  font-size: 12px;
+}
+.writer-fields .wp-lock span svg {
+  width: 13px;
+  height: 13px;
+}
+.writer-fields .wp-lock > svg:last-child {
+  border-left: 1px solid #dcdce1;
+  padding-left: 12px;
+  box-sizing: content-box;
+}
+.ms.wp .writer-fields > .ms-field {
+  display: grid;
+  gap: 6px;
+  margin: 15px var(--field-gutter);
+}
+.ms.wp .writer-fields > .ms-field:last-child {
+  margin-bottom: var(--field-gutter);
+}
+.ms.wp .writer-fields > .ms-field > span {
+  width: auto;
+  margin: 0;
+  color: #45454d;
+  font-weight: 550;
+}
+.ms.wp .writer-fields > .ms-field > :is(input, textarea) {
+  background: white;
+  border: 1px solid #d6d6db;
+  border-radius: 5px;
+  padding: 9px 11px;
+  color: #202023;
+  font: inherit;
+  font-size: 14px;
+}
+.ms.wp .writer-fields > .ms-field > :is(input, textarea):hover {
+  border-color: #a4a4ab;
+}
+.ms.wp .writer-fields > .ms-field > :is(input, textarea):focus {
+  outline: 2px solid #fa78262b;
+  border-color: #d65b0c;
+}
+.ms.wp .writer-fields > .ms-field > textarea {
+  field-sizing: content;
+  min-height: 62px;
+  max-height: 40vh;
+  resize: vertical;
+}
+@container (max-width: 380px) {
+  .ms.wp .writer-fields > button.wp-lock {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    row-gap: 3px;
+  }
+  .ms.wp .writer-fields .wp-lock span {
+    grid-column: 2;
+    margin: 0;
+    padding: 0;
+  }
+  .writer-fields .wp-lock > svg:last-child {
+    grid-column: 3;
+    grid-row: 1 / 3;
   }
 }

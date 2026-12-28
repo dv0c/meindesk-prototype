@@ -1,9 +1,28 @@
 "use client"
+import {cardSection,enablePanels,hasPanels,newPanel,panelKind} from "./panelLayers"
+import { VisualEditorGate } from "./VisualEditorGate"
+import {uid as canvasTabId} from "./model"
+import {useCanvasCamera} from "./useCanvasCamera"
+import {LayerTest} from "./LayerTest"
+import {LiveCanvas} from "./LiveCanvas"
+import {ProjectPanel} from "./ProjectPanel"
+import {CanvasNavigation,type Entry} from "./CanvasNavigation"
+import {LayoutTool,Rotation,layoutKey,drawLayout,type Tool} from "./LayoutTool"
+import {CanvasSelection,marquee,targets} from "./CanvasSelection"
+import {snapAxis} from "./canvasSnap"
+import {CanvasMenu,type CanvasCommand} from "./CanvasMenu"
 import {InstalledTemplates} from "./InstalledTemplates"
+import {createDocsPage, docsPage} from "./docsTemplate"
 import {installedPages} from "./installedPages"
 import { StudioNotice } from "./StudioNotice"
 import { toast } from "sonner"
 import { BuilderSelect } from "./BuilderSelect"
+import { place, pointerPlacement, trackInsertion } from "./trackInsertion"
+import { AgentStudio } from "./AgentStudio"
+import { SiteMedia } from "./SiteMedia"
+import { AssetShelf } from "./AssetShelf"
+import {connectOverlay,overlayEvent,linkedOverlays,editingOverlay} from "./overlayLinks"
+import {noticeTarget} from "./notificationTarget"
 import { InsertLibrary } from "./InsertLibrary"
 import { library } from "./BlockLibrary"
 import { WorkspaceSelect } from "./WorkspaceSelect"
@@ -149,6 +168,7 @@ const writeTypes: Type[] = [
 ]
 const panels = ["Pages", "Layers", "Assets"]
 type StudioProps = {
+  market?: {revision:number; unpublished:boolean}
   siteId: string
   pageId: string
   initial: Workspace | null
@@ -160,18 +180,22 @@ type StudioProps = {
   owner?: boolean
 }
 export default function Studio(props: StudioProps) {
-  const workspace = useWorkspace(props.siteId, props.initial)
+  const workspace = useWorkspace(props.siteId, props.initial, props.market?.revision)
   const tour = useState<number|null>(null)
+  const [tab]=useState(()=>canvasTabId())
+  const [following,follow]=useState("")
   const motionMode = useState(false)
   const browsing = useState(false)
-  const navigation = useStudioNavigation(props.siteId, workspace.beforeLeave)
-  return (
+  const nav = useStudioNavigation(props.siteId, workspace.beforeLeave)
+  const navigation = props.market ? {...nav,returnTo:"/dashboard/marketplace?mine=1",returnLabel:"My templates"} : nav
+  useEffect(()=>{if(navigation.studio!=="builder")follow("")},[navigation.studio])
+  const editor = (
     <>
       {workspace.w && navigation.studio === "builder" && <StudioEntrance />}
       <EditorView
         key={navigation.path}
         {...props}
-        workspace={workspace}
+        workspace={workspace} {...{tab,following,follow}}
         navigation={navigation}
         tour={tour}
         motionMode={motionMode}
@@ -179,23 +203,30 @@ export default function Studio(props: StudioProps) {
       />
     </>
   )
+  return navigation.studio === "builder" ? (
+    <VisualEditorGate back={navigation.returnTo} onBack={() => navigation.visit(navigation.returnTo)}>
+      {editor}
+    </VisualEditorGate>
+  ) : editor
 }
 
 function EditorView({
+  market,
   siteId,
   pageId: entry,
-  title,
+  title: initialTitle,
   preferred,
   website,
   members: initialMembers = [],
   owner = true,
   account,
-  workspace,
+  workspace,tab,following,follow,
   navigation,
   tour: [tourStep,setTourStep],
   motionMode: [motionTab, showMotion],
   browsing,
 }: StudioProps & {
+  tab:string;following:string;follow:(id:string)=>void
   tour: [number|null,(value:number)=>void]
   motionMode: [boolean, (value: boolean) => void]
   browsing: [boolean, (value: boolean) => void]
@@ -218,6 +249,7 @@ function EditorView({
     beforeLeave,
   } = workspace
   const { studio, hub, id, visit, followLink, returnTo, returnLabel, query: params } = navigation
+  const avatars=useRef<HTMLDivElement>(null)
   const write = studio === "articles"
   const [fieldEditor, showFields] = useState(false)
   const pageId =
@@ -234,11 +266,31 @@ function EditorView({
   }, [hub, owner, params, w])
   const [articleTour,replayArticleTour]=useState(0)
   const tourLanguage=usePreferences().lang
-  const local = siteId === "try"
-  const back = local ? "/prototype" : "/dashboard/" + siteId
+  const [renamed,renameProject]=useState<string>()
+  const title=renamed||initialTitle
+  const [activeB,setActiveB]=useState("")
+  const [layerTest,setLayerTest]=useState("")
+  const [projectPanel,setProjectPanel]=useState("")
+  useEffect(()=>{
+    function readPanel(){
+      setProjectPanel(studio==="builder" && ["#settings","#analytics"].includes(location.hash)?location.hash.slice(1):"")
+    }
+    readPanel()
+    window.addEventListener("hashchange",readPanel)
+    return ()=>window.removeEventListener("hashchange",readPanel)
+  },[studio])
+  function showPanel(name:string,token=""){
+    setLayerTest(token)
+    window.history.replaceState(window.history.state,"",location.pathname+location.search+(name?"#"+name:""))
+    setProjectPanel(name)
+  }
+  const local = siteId === "try" || !!market
+  const updateLabel = market?.unpublished ? "Save template" : "Update template"
+  const back = market ? returnTo : local ? "/prototype" : "/dashboard/" + siteId
   const [members, setMembers] = useState(initialMembers)
   const [timeline, setTimeline] = useState(false)
   const [replayMotion, replay] = useState(0)
+  const [noticeEditor, openNoticeEditor] = useState({id:"",version:0})
   const [contentTab, showContent] = useState(false)
   const { confirmation, deleteDocument } = useDocumentActions(docs, w, change)
   const { ask, inputDialog } = useEditDialog()
@@ -325,8 +377,8 @@ function EditorView({
   const [publishTarget, targetRelease] = useState("")
   const [ids, pick] = useState<string[]>([]),
     [live, publicDocs] = useState<Library>({}),
-    [preview, display] = useState<Library | null>(null),
-    [viewId, show] = useState("")
+    [preview, display] = useState<Library | null>(() => params.get("preview") === "1" && docs[pageId] ? docs : null),
+    [viewId, show] = useState(pageId)
   const [bucketVersion, refreshMedia] = useState(0)
   useEffect(() => {
     const refresh = () => refreshMedia((v) => v + 1)
@@ -337,13 +389,13 @@ function EditorView({
       { id: string; kind: string; label: string; createdAt: string }[]
     >([]),
     [assets, files] = useState<{ id: string; name: string; url?: string; alt?: string }[]>([]),
-    [browsed, setBrowsed] = useState(false)
+    [siteMediaOpen, setSiteMediaOpen] = useState(false)
   useEffect(() => {
     if (local || (panel !== "Assets" && !(write && outline && writerPanel === "insert"))) return
     let active = true
     request(url + "?get=assets")
       .then((list) => {
-        if (active) files((previous) => [...list, ...previous.filter((a) => a.url)])
+        if (active) files(list)
       })
       .catch((error) => {
         if (active) warn(error.message)
@@ -352,23 +404,22 @@ function EditorView({
       active = false
     }
   }, [url, panel, local, warn, write, outline, writerPanel, bucketVersion])
-  const [fold, collapse] = useState<Dict>(() =>
-      Object.fromEntries(
-        walk(docs[pageId]?.nodes || [])
-          .filter((b) => b.children.length && !["Main", "Top Bar", "Hero"].includes(b.name))
-          .map((b) => [b.id, "1"]),
-      ),
-    ),
+  const [fold, collapse] = useState<Dict>({}),
     [query, filter] = useState(""),
     [area, measure] = useState(800)
   const [box, bounds] = useState<Pick<
     DOMRect,
     "left" | "top" | "right" | "bottom" | "width"
   > | null>(null)
+  const stopPlacement=useRef<(() => void)|undefined>(undefined)
+  const [dragPage,setDragPage]=useState<Doc>()
+  const insertion=useRef<ReturnType<typeof trackInsertion>|undefined>(undefined)
   const canvas = useRef<HTMLDivElement>(null),
     paper = useRef<HTMLDivElement>(null),
     clip = useRef<Block | null>(null)
   const d = docs[pageId] || docs.home
+  const canvasPage = React.useMemo(()=>activeB && d ? {...d,activeB} : d,[d,activeB])
+  useEffect(()=>setActiveB(""),[pageId])
   useEffect(() => {
     if (!hub)
       document.title = [d?.title, write ? "Article Editor" : "Canvas", title, "Prototype"]
@@ -380,26 +431,39 @@ function EditorView({
       ? website + pathOf(d, docs)
       : ""
   const all = Object.values(docs).sort(byOrder)
-  const layers = d ? layout(d, docs) : [],
+  useEffect(()=>()=>{stopPlacement.current?.();insertion.current?.cancel();insertion.current=undefined},[d?.id,device])
+  const layers = d ? layout(canvasPage, docs) : [],
     n = find(layers, selected)
+  const surface = editingOverlay(layers, selected)
   const stats = write && d ? articleStats(d) : undefined
   const design = !write,
     viewWidth = width || [1200, 900, 390][devices.indexOf(device)],
     factor = zoom || Math.min(1, Math.max(0.12, (area * (area > 500 ? 0.8156 : 0.9)) / viewWidth))
+  const camera = useCanvasCamera({...offset,zoom:factor,auto:!zoom},panTo,scale)
+  const previousCanvas = useRef<{page:string;view:ReturnType<typeof camera.target>} | null>(null)
+  useEffect(()=>{
+    if(surface){
+      if(!previousCanvas.current) previousCanvas.current={page:d.id,view:camera.target()}
+      camera.aim({x:0,y:0,zoom:factor,auto:!zoom})
+    }else if(previousCanvas.current){
+      if(previousCanvas.current.page===d?.id)camera.aim(previousCanvas.current.view)
+      previousCanvas.current=null
+    }
+  },[surface?.id,d?.id])
   function fit(k: Device = device) {
     resize(k)
     size(0)
-    scale(0)
-    panTo({ x: 0, y: 0 })
+    const w = [1200,900,390][devices.indexOf(k)]
+    camera.aim({x:0,y:0,zoom:Math.min(1,Math.max(0.12,area*(area>500?0.8156:0.9)/w)),auto:true})
   }
   function magnify(ratio: number, clientX?: number, clientY?: number) {
     const bounds = canvas.current?.getBoundingClientRect()
     if (!bounds) return
     const x = (clientX ?? bounds.left + bounds.width / 2) - bounds.left - bounds.width / 2
     const y = (clientY ?? bounds.top + bounds.height / 2) - bounds.top - 54
-    const target = Math.max(0.08, Math.min(4, factor * ratio))
-    panTo({ x: x - ((x - offset.x) * target) / factor, y: y - ((y - offset.y) * target) / factor })
-    scale(target)
+    const from = camera.target()
+    const target = Math.max(0.08, Math.min(4, from.zoom * ratio))
+    camera.aim({ x: x - ((x - from.x) * target) / from.zoom, y: y - ((y - from.y) * target) / from.zoom, zoom:target })
   }
   function open(id: string, created?: Doc) {
     const source = created || docs[id]
@@ -407,7 +471,7 @@ function EditorView({
     visit(
       studioPath(
         siteId,
-        source.kind === "article"
+        market ? "builder" : source.kind === "article"
           ? "articles"
           : source.kind === "widget"
             ? "widgets"
@@ -419,8 +483,8 @@ function EditorView({
     )
   }
   const sliderGesture = useRef<symbol | undefined>(undefined)
-  const update = (fn: (x: Doc) => void) =>
-    change((next) => fn(next[d.id]), d.id, sliderGesture.current)
+  const update = (fn: (x: Doc) => void, gesture = sliderGesture.current) =>
+    change((next) => fn(next[d.id]), d.id, gesture)
   const editor = { docs, d, update, open, url, warn }
   const scene = d?.kind === "site" ? docs.home : d
   function patch(id: string, delta: Patch) {
@@ -459,10 +523,12 @@ function EditorView({
     if (!find(d.nodes, id)) return warn("Change this layer in its shared template.")
     update((x) => {
       const list = parent(x.nodes, id)?.children || x.nodes
+      const removed = new Set(walk([find(x.nodes,id)!]).map(n=>n.id))
       list.splice(
         list.findIndex((b) => b.id === id),
         1,
       )
+      x.nodes = x.nodes.filter(item=>!removed.has(item.p.abOriginal))
     })
     select("")
   }
@@ -481,15 +547,29 @@ function EditorView({
         el.top > view.bottom - 90 || el.bottom < view.top + 12
           ? view.top + Math.max(42, (view.height - el.height - 36) / 2) - el.top
           : 0
-      if (x || y) panTo((p) => ({ x: p.x + x, y: p.y + y }))
+      if (x || y) camera.aim({ x: offset.x+x, y: offset.y+y, zoom:factor, auto:!zoom })
+    })
+  }
+  function addPanel(id:string){
+    const owner=find(d.nodes,id)
+    if(!owner)return warn("Edit this component in its template.")
+    const item=newPanel(panelKind(owner)+" "+(owner.children.length+1))
+    update(x=>find(x.nodes,id)!.children.push(item))
+    select(item.id)
+    revealLayer(item.id)
+  }
+  function upgradePanels(id:string){
+    update(x=>{
+      const owner=find(x.nodes,id)
+      if(owner)enablePanels(owner)
     })
   }
   function insert(b: Block, at?: string, inside = false) {
-    const target = at || selected
+    const target = b.p.globalScope ? "" : at || selected
     update((x) => {
       const dest = find(x.nodes, target)
       const group =
-        dest && inside && containers.includes(dest.type)
+        dest && inside && (containers.includes(dest.type) || overlayEvent(dest))
           ? dest.children
           : parent(x.nodes, target)?.children || x.nodes
       const i = group.findIndex((b) => b.id === target)
@@ -534,8 +614,37 @@ function EditorView({
     })
     select("")
   }
+  function startPlacement(e: React.PointerEvent, block: Block, fresh=false) {
+    const sheet=paper.current, surface=canvas.current
+    if(!sheet || !surface || e.button!==0 || !e.isPrimary || (!fresh && block.p.locked))return
+    e.preventDefault()
+    stopPlacement.current?.()
+    stopPlacement.current=pointerPlacement(e.nativeEvent,()=>{
+      camera.stop()
+      return trackInsertion(surface,sheet,d,block,block.name||block.type,setDragPage)
+    },slot=>{
+      update(x=>place(x,slot))
+      mark([])
+      select(block.id)
+      if(fresh)showContent(block.type==="Buy"||!!overlayEvent(block))
+    })
+  }
   function drag(e: React.DragEvent, id: string) {
     e.dataTransfer.setData("text/plain", id)
+    if (design && id.startsWith("new:") && paper.current && canvas.current) {
+      // Release the native modal's inert background without unmounting the drag source.
+      const picker=e.currentTarget.closest<HTMLDialogElement>('dialog[aria-label="Insert"]')
+      if(picker){
+        const frame=requestAnimationFrame(()=>picker.close())
+        picker.addEventListener("dragend",()=>{
+          cancelAnimationFrame(frame)
+          dialog("")
+        },{once:true})
+      }
+      const entry=blocks.find(b=>b.key===id.slice(4))
+      insertion.current?.cancel()
+      if(entry) insertion.current=trackInsertion(canvas.current,paper.current,d,entry.make(),entry.label,setDragPage)
+    }
   }
   function drop(e: React.DragEvent, id: string) {
     e.preventDefault()
@@ -557,9 +666,10 @@ function EditorView({
     if (key.startsWith("new:")) {
       const b = blocks.find((block) => block.key === key.slice(4))?.make()
       if (b) {
+        connectOverlay(b,layers,target)
         update((x) => (par ? find(x.nodes, par.id)!.children : x.nodes).splice(index, 0, b))
         select(b.id)
-        showContent(b.type === "Buy")
+        showContent(b.type === "Buy"||!!overlayEvent(b))
       }
       return
     }
@@ -602,49 +712,207 @@ function EditorView({
     const top = rect.top - frame.top
     bounds({ left, top, right: left + rect.width, bottom: top + rect.height, width: rect.width })
   }
+  const [tool,setTool]=useState<Tool>()
+  const rotateTarget=selected&&box?paper.current?.querySelector<HTMLElement>('[data-layer="'+CSS.escape(selected)+'"]'):null
+  function chooseTool(next:Tool){
+    setPan(false)
+    setTool(next)
+  }
+  useEffect(()=>setTool(undefined),[pageId,device,preview,modal,motionTab,timeline])
+  const [menu, setMenu] = useState<{ x: number; y: number; layer: boolean; title: string } | null>(
+    null,
+  )
+  const [snapping, setSnapping] = useState(true)
+  const [guides, setGuides] = useState<{ x?: number; y?: number }>({})
+  const builderActive =
+    design && !hub && !preview && !modal && !timeline && !motionTab && studio === "builder"
+  function toggleSnap() {
+    setSnapping(!snapping)
+    toast(snapping ? "Snapping off" : "Snapping on", { id: "canvas-snap" })
+  }
+  function commands(): CanvasCommand[] {
+    const actions: CanvasCommand[] = []
+    if (menu?.layer && n) {
+      const current=effective(n,device)
+      const group=parent(layers,n.id)
+      if(group)actions.push(["Select parent","",()=>{select(group.id);mark([])}])
+      actions.push(["Select siblings","⌘/Ctrl A",()=>mark((group?.children||layers).filter(b=>b.id!==n.id).map(b=>b.id))])
+      if(multi.length){
+        const ids=new Set([n.id,...multi])
+        actions.push(["Clear selection","Esc",()=>{mark([]);select("")}],
+          ["Hide selected ("+ids.size+")","",()=>{
+            update(x=>{for(const id of ids){
+              const b=find(x.nodes,id)
+              if(b)b.styles={...b.styles,[device]:{...b.styles?.[device],visibility:"hidden"}}
+            }})
+            mark([])
+          }])
+      }
+      actions.push([current.visibility==="hidden"?"Show":"Hide","",()=>patch(n.id,{styles:{[device]:{visibility:current.visibility==="hidden"?"visible":"hidden"}}})],
+        [current.overflow==="hidden"?"Show overflow":"Clip overflow","",()=>patch(n.id,{styles:{[device]:{overflow:current.overflow==="hidden"?"visible":"hidden"}}})])
+
+      actions.push(
+        [
+          "Copy",
+          "⌘/Ctrl C",
+          () => {
+            clip.current = n
+          },
+        ],
+        ["Duplicate", "⌘/Ctrl D", () => insert(copy([n])[0])],
+      )
+      if (find(d.nodes, n.id))
+        actions.push(
+          [
+            "Rename",
+            "F2",
+            () => {
+              shelf("Layers")
+              searchLayers("")
+              renameLayer(n.id)
+            },
+          ],
+          [
+            "Cut",
+            "⌘/Ctrl X",
+            () => {
+              clip.current = n
+              remove()
+            },
+          ],
+          ["Move up", "[", () => shift(n.id, -1)],
+          ["Move down", "]", () => shift(n.id, 1)],
+          ["Create widget", "", () => void widget(n)],
+          ["Delete", "Del", () => remove()],
+        )
+    }
+    if (clip.current) actions.push(["Paste", "⌘/Ctrl V", () => insert(copy([clip.current!])[0])])
+    if (menu?.title === "Sidebar")
+      actions.push(
+        ...["Pages", "Layers", "Assets"].map((p): CanvasCommand => [p, "", () => shelf(p)]),
+      )
+    actions.push(
+      ["Insert block", "I", () => dialog("Insert")],
+      ["Add stack","",()=>insert(makeBlock("Stack"),selected,true)],
+      ["Add section","",()=>insert(makeBlock("Section"),selected,true)],
+      ["Fit viewport", "Shift 1", () => fit()],
+      [snapping ? "Disable snapping" : "Enable snapping", "⇧S", toggleSnap],
+      [
+        solo ? "All breakpoints" : "Focus mode",
+        "⇧F",
+        () => {
+          isolate(!solo)
+          fit()
+        },
+      ],
+      ["Preview", "⌘/Ctrl P", () => previewSite(docs)],
+      ["Save draft", "⌘/Ctrl S", () => void saveDraft().catch(() => {})],
+    )
+    return actions
+  }
   function pointer(e: React.PointerEvent, kind: "move" | "resize" | "pan") {
+    if (e.button === 2) return
     e.preventDefault()
     const startX = e.clientX,
       startY = e.clientY
+    camera.stop()
     const start = offset
     const el = paper.current?.querySelector<HTMLElement>('[data-layer="' + selected + '"]')
     const orig = el && { w: el.offsetWidth, h: el.offsetHeight, x: el.offsetLeft, y: el.offsetTop }
-    const snap = (v: number) => Math.round(v / 4) * 4 + "px"
+    const rect = el?.getBoundingClientRect(),
+      sheet = paper.current?.getBoundingClientRect()
+    const frame = canvas.current?.getBoundingClientRect()
+    const lines=sheet&&el&&paper.current&&kind!=="pan"?targets(paper.current,el,sheet):undefined
+    const initial = el?.style.cssText
+    let changed = false
+    const px = (value: number) => Math.round(value * 100) / 100 + "px"
     function track(ev: PointerEvent) {
-      const dx = ev.clientX - startX,
+      let dx = ev.clientX - startX,
         dy = ev.clientY - startY
+      if (!changed && Math.hypot(dx, dy) < 3) return
+      changed = true
       if (kind === "pan") {
         panTo({ x: start.x + dx, y: start.y + dy })
         return
       }
-      if (!orig || !el) return
-      Object.assign(
-        el.style,
-        kind === "move"
-          ? {
-              position: "absolute",
-              left: snap(orig.x + dx / factor),
-              top: snap(orig.y + dy / factor),
-            }
-          : {
-              width: snap(Math.max(20, orig.w + dx / factor)),
-              height: snap(Math.max(20, orig.h + dy / factor)),
-            },
+      if (!orig || !el || !sheet || !rect || !frame) return
+      el.setAttribute("data-live-drag","")
+      const resize = kind === "resize",
+        lock = ev.shiftKey && !resize
+      const fixedX = lock && Math.abs(dx) < Math.abs(dy),
+        fixedY = lock && !fixedX
+      if (fixedX) dx = 0
+      if (fixedY) dy = 0
+      const enabled = snapping && !ev.altKey
+      const x = snapAxis(
+        rect.left - sheet.left + dx,
+        rect.width,
+        sheet.width,
+        resize,
+        enabled && !fixedX,lines?.x,
       )
+      const y = snapAxis(
+        rect.top - sheet.top + dy,
+        rect.height,
+        sheet.height,
+        resize,
+        enabled && !fixedY,lines?.y,
+      )
+      setGuides({
+        x: x.guide === undefined ? undefined : sheet.left - frame.left + x.guide,
+        y: y.guide === undefined ? undefined : sheet.top - frame.top + y.guide,
+      })
+      const tx = (dx + x.delta) / factor,
+        ty = (dy + y.delta) / factor
+      if (resize)
+        Object.assign(el.style, {
+          width: px(Math.max(20, orig.w + tx)),
+          height: px(Math.max(20, orig.h + ty)),
+        })
+      else {
+        Object.assign(el.style, {
+          position: "absolute",
+          left: px(orig.x + tx),
+          top: px(orig.y + ty),
+        })
+        const actual = el.getBoundingClientRect()
+        el.style.left = px(orig.x + tx + (rect.left + dx + x.delta - actual.left) / factor)
+        el.style.top = px(orig.y + ty + (rect.top + dy + y.delta - actual.top) / factor)
+      }
       measureLayer(el)
     }
-    function done() {
+    function done(ev: Event) {
       window.removeEventListener("pointermove", track)
       window.removeEventListener("pointerup", done)
       window.removeEventListener("pointercancel", done)
-      if (kind === "pan" || !el) return
+      window.removeEventListener("blur", done)
+      window.removeEventListener("keydown", cancel, true)
+      setGuides({})
+      if (!changed || kind === "pan" || !el) return
+      el.removeAttribute("data-live-drag")
       const { width, height, left, top, position } = el.style
-      for (const k of ["position", "width", "height", "left", "top"]) el.style.removeProperty(k)
-      if (width || left)
+      const released=el.getBoundingClientRect()
+      el.style.cssText = initial || ""
+      if(ev.type!=="pointerup" && rect && !matchMedia("(prefers-reduced-motion: reduce)").matches){
+        el.animate([{translate:(released.left-rect.left)/factor+"px "+(released.top-rect.top)/factor+"px"},{translate:"0px 0px"}],{duration:225,easing:"cubic-bezier(.2,.8,.2,1)",composite:"add"})
+      }
+      if (ev.type === "pointerup") {
         patch(selected, {
           styles: { [device]: kind === "move" ? { position, left, top } : { width, height } },
         })
+        if(builderActive)void save().catch(()=>{})
+      } else {
+        measureLayer(el)
+      }
     }
+    function cancel(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        e.stopPropagation()
+        done(e)
+      }
+    }
+    window.addEventListener("keydown", cancel, true)
+    window.addEventListener("blur", done)
     window.addEventListener("pointermove", track)
     window.addEventListener("pointerup", done)
     window.addEventListener("pointercancel", done)
@@ -679,12 +947,15 @@ function EditorView({
     const wheel = (e: WheelEvent) => {
       if (motionTab) return
       e.preventDefault()
+      if (following) camera.stop()
       if (e.ctrlKey || e.metaKey) magnify(Math.exp(-e.deltaY * 0.008), e.clientX, e.clientY)
-      else
-        panTo((p) => ({
+      else {
+        const p = camera.target()
+        camera.aim({ ...p,
           x: p.x - (e.shiftKey ? e.deltaY : e.deltaX),
           y: p.y - (e.shiftKey ? 0 : e.deltaY),
-        }))
+        })
+      }
     }
     function space(e: KeyboardEvent) {
       if (
@@ -709,13 +980,24 @@ function EditorView({
   })
   useEffect(() => {
     function keys(e: KeyboardEvent) {
-      if (document.querySelector("dialog[open]") || (e.target as Element)?.closest?.(".bt-card")) return
+      if (projectPanel) return
+      if (
+        e.defaultPrevented ||
+        e.isComposing ||
+        menu ||
+        (builderActive && document.querySelector(".bt-card")) ||
+        document.querySelector("dialog[open]") ||
+        (e.target as Element)?.closest?.(".bt-card")
+      )
+        return
       if (e.key === "Escape") {
+        if(tool){setTool(undefined);return}
         if (preview) {
           closePreview()
           return
         }
         dialog("")
+        mark([])
         select("")
         return
       }
@@ -739,7 +1021,78 @@ function EditorView({
         travel(!e.shiftKey)
         return
       }
-      if (!design || hub) return
+      if (!design || hub || timeline || motionTab) return
+      if (builderActive && !e.altKey) {
+        const nextTool=!mod&&layoutKey(k,e.shiftKey)
+        if(nextTool){e.preventDefault();chooseTool(nextTool);return}
+        if(!mod&&["v","h","i","t"].includes(k))setTool(undefined)
+        if (e.key === "F5" || (mod && ["r", "o", "u", "b", "j"].includes(k))) {
+          e.preventDefault()
+          return
+        }
+        if (e.key === "?") {
+          e.preventDefault()
+          setMenu({ x: 12, y: 48, title: "Canvas shortcuts", layer: !!n })
+          return
+        }
+        if (mod && ["=", "+", "-", "0", "p", "y", "x", "c", "v", "d", "f", "a"].includes(k)) {
+          e.preventDefault()
+          if (k === "p") return previewSite(docs)
+          if (k === "0") return fit()
+          if (["=", "+", "-"].includes(k)) return magnify(k === "-" ? 0.8 : 1.25)
+          if (k === "y") return travel(false)
+          if (k === "f") {
+            shelf("Layers")
+            requestAnimationFrame(() =>
+              document
+                .querySelector<HTMLInputElement>(
+                  ".ms-left input[type=search],.ms-left input[placeholder*='Search']",
+                )
+                ?.focus(),
+            )
+            return
+          }
+          if (k === "a") {
+            const list = parent(d.nodes, selected)?.children || d.nodes
+            if (list.length) {
+              select(list[0].id)
+              mark(list.slice(1).map((b) => b.id))
+            }
+            return
+          }
+          if (k === "x" && n && find(d.nodes, n.id)) {
+            clip.current = n
+            remove()
+            return
+          }
+        }
+        if (
+          !mod &&
+          (["s", "i", "f", "v", "h", "t", "f2", "[", "]"].includes(k) ||
+            (e.shiftKey && e.code === "Digit1"))
+        ) {
+          e.preventDefault()
+          if (e.repeat) return
+          if (e.code === "Digit1") return fit()
+          if (k === "s") return toggleSnap()
+          if (k === "i") return dialog("Insert")
+          if (k === "v" || k === "h") return setPan(k === "h")
+          if (k === "t") return insert(makeBlock("Text"), selected, true)
+          if (k === "f") {
+            isolate(!solo)
+            fit()
+            return
+          }
+          if (n && find(d.nodes, n.id)) {
+            if (k === "f2") {
+              shelf("Layers")
+              searchLayers("")
+              renameLayer(n.id)
+            } else shift(n.id, k === "[" ? -1 : 1)
+          }
+          return
+        }
+      }
       if (mod && k === "v" && clip.current) {
         e.preventDefault()
         insert(copy([clip.current])[0])
@@ -758,23 +1111,29 @@ function EditorView({
       if (k.startsWith("arrow")) {
         e.preventDefault()
         const delta = ["arrowdown", "arrowright"].includes(k) ? 1 : -1
-        if (e.shiftKey || effective(n, device).position === "absolute") {
+        if (
+          (builderActive ? e.altKey : e.shiftKey) ||
+          effective(n, device).position === "absolute"
+        ) {
+          const resizeLayer = builderActive ? e.altKey : e.shiftKey
           const axis = ["arrowleft", "arrowright"].includes(k),
             el = paper.current?.querySelector<HTMLElement>('[data-layer="' + n.id + '"]')
           if (el)
             patch(n.id, {
               styles: {
                 [device]: {
-                  [e.shiftKey ? (axis ? "width" : "height") : axis ? "left" : "top"]:
-                    (e.shiftKey
-                      ? axis
-                        ? el.offsetWidth
-                        : el.offsetHeight
-                      : axis
-                        ? el.offsetLeft
-                        : el.offsetTop) +
-                    delta * 4 +
-                    "px",
+                  [resizeLayer ? (axis ? "width" : "height") : axis ? "left" : "top"]:
+                    Math.max(
+                      resizeLayer ? 20 : -Infinity,
+                      (resizeLayer
+                        ? axis
+                          ? el.offsetWidth
+                          : el.offsetHeight
+                        : axis
+                          ? el.offsetLeft
+                          : el.offsetTop) +
+                        delta * (builderActive ? (e.shiftKey ? 10 : 1) : 4),
+                    ) + "px",
                 },
               },
             })
@@ -786,7 +1145,7 @@ function EditorView({
   })
   async function saveDraft() {
     await save()
-    toast.success(local ? "Draft saved in this browser" : "Draft saved", { id: "studio-save" })
+    toast.success(local && !market ? "Draft saved in this browser" : "Draft saved", { id: "studio-save" })
   }
   async function run(fn: () => Promise<unknown>) {
     wait(true)
@@ -804,6 +1163,7 @@ function EditorView({
     location.reload()
   }
   function historyDialog() {
+    if (market) return dialog("Template draft")
     if (local) {
       dialog("Local draft")
       return
@@ -814,6 +1174,7 @@ function EditorView({
     })
   }
   function release(target = d.id) {
+    if (market) return dialog(updateLabel)
     if (local) {
       dialog("Local draft")
       return
@@ -905,6 +1266,8 @@ function EditorView({
         start={viewId}
         siteId={siteId}
         width={viewWidth}
+        invite={!local&&!returnPublish?()=>{display(null);dialog("Team")}:undefined}
+        publish={owner&&!returnPublish?()=>{display(null);release()}:undefined}
         release={returnPublish}
         close={closePreview}
         exportPage={() => {
@@ -942,6 +1305,7 @@ function EditorView({
       .map((b) => (
         <React.Fragment key={b.id}>
           <div
+            data-tree-layer={b.id}
             className={"ms-row " + (selected === b.id || multi.includes(b.id) ? "active" : "")}
             style={{ paddingLeft: "min(" + (22 + depth * 16) + "px, 45%)" }}
             draggable
@@ -960,15 +1324,15 @@ function EditorView({
             onDoubleClick={() => renameLayer(b.id)}
           >
             <button
-              aria-label={b.children.length ? (fold[b.id] ? "Expand " : "Collapse ") + b.name : undefined}
+              aria-label={b.children.length ? (fold[b.id] !== "" ? "Expand " : "Collapse ") + b.name : undefined}
               aria-hidden={!b.children.length}
               tabIndex={b.children.length ? 0 : -1}
               onClick={(e) => {
                 e.stopPropagation()
-                collapse({ ...fold, [b.id]: fold[b.id] ? "" : "1" })
+                collapse({ ...fold, [b.id]: fold[b.id] !== "" ? "" : "1" })
               }}
             >
-              {b.children.length ? fold[b.id] ? <ChevronRight /> : <ChevronDown /> : null}
+              {b.children.length ? fold[b.id] !== "" ? <ChevronRight /> : <ChevronDown /> : null}
             </button>
             {b.name === "Logo" ? (
               <Box />
@@ -980,7 +1344,7 @@ function EditorView({
               <TypeIcon />
             ) : b.type === "Widget" ? (
               <Blocks />
-            ) : containers.includes(b.type) ? (
+            ) : (containers.includes(b.type) || overlayEvent(b)) ? (
               <PanelTop />
             ) : (
               <FileText />
@@ -1014,13 +1378,13 @@ function EditorView({
             )}
             {b.p.href ? (
               <Link2 />
-            ) : selected === b.id && containers.includes(b.type) ? (
+            ) : selected === b.id && (containers.includes(b.type) || overlayEvent(b)) ? (
               <Frame />
             ) : (
               Object.keys(b.bind).length > 0 && <Database />
             )}
           </div>
-          {design && (!fold[b.id] || search) && (
+          {design && (fold[b.id] === "" || search || renaming && find(b.children,renaming)) && (
             <div className={selected === b.id ? "fr-family" : ""}>
               {tree(b.children, depth + 1)}
             </div>
@@ -1051,34 +1415,21 @@ function EditorView({
   const filtered = blocks.filter((b) =>
     (b.group + " " + b.label).toLowerCase().includes(query.trim().toLowerCase()),
   )
+  const notice = modal==="Insert" && design ? noticeTarget(n) : undefined
   function insertEntry({ key, make }: (typeof blocks)[number]) {
     const block = make()
+    if(key==="mobileNavigation")fit("phone")
+    connectOverlay(block,layers,n)
     // Click inserts full store blocks after the current section. A drop uses its exact target.
     const storefront = key.startsWith("ui:") || key === "Cart" || key === "products" || key.startsWith("product:")
-    let section = storefront ? find(d.nodes, selected) : undefined
+    const inPanel=walk(layers).some(b=>hasPanels(b)&&find(b.children,selected))
+    let section = storefront && !inPanel ? find(d.nodes, selected) : undefined
     while (section && section.type !== "Section") section = parent(d.nodes, section.id)
-    insert(block, section?.id || selected, design && !section)
-    showContent(block.type === "Buy")
+    insert(block, surface ? selected : section?.id || selected, design && (!section || !!surface) && !overlayEvent(block))
+    showContent(key==="svgIcon" || block.type === "Buy" || key.startsWith("shadcn:"))
     interact(false)
     filter("")
   }
-  const insertMenu = filtered.length ? (
-    filtered.map(({ key, group, label, icon: Icon }, i) => (
-      <React.Fragment key={key}>
-        {filtered[i - 1]?.group !== group && <strong>{group}</strong>}
-        <button
-          draggable={design}
-          onDragStart={(e) => drag(e, "new:" + key)}
-          onClick={() => insertEntry(filtered[i])}
-        >
-          <Icon />
-          {label}
-        </button>
-      </React.Fragment>
-    ))
-  ) : (
-    <p>No matching blocks</p>
-  )
   function canMove(b?: Block) {
     return (
       !!b &&
@@ -1449,7 +1800,13 @@ function EditorView({
             content(b)
           )
         ) : (
-          <div className="ms-protected">
+          <div
+            className={
+              fields.includes(b.id) && b.type === "Widget"
+                ? "ms-protected writer-fields"
+                : "ms-protected"
+            }
+          >
             <button
               className="wp-lock"
               onClick={() => {
@@ -1458,9 +1815,20 @@ function EditorView({
                 setSettings(true)
               }}
             >
-              <LockKeyhole />
-              {b.name}
-              <span>Κλειδωμένη διάταξη</span>
+              {fields.includes(b.id) && b.type === "Widget" ? (
+                <>
+                  <Layers aria-hidden="true" />
+                  <strong>{b.name}</strong>
+                  <span><LockKeyhole aria-hidden="true" /> Κλειδωμένη διάταξη</span>
+                  <Settings2 aria-hidden="true" />
+                </>
+              ) : (
+                <>
+                  <LockKeyhole />
+                  {b.name}
+                  <span>Κλειδωμένη διάταξη</span>
+                </>
+              )}
             </button>
             {!fields.includes(b.id) && b.type !== "HTML" && (
               <Sheet
@@ -1530,6 +1898,7 @@ function EditorView({
                       <Field
                         key={a.id}
                         label={a.p.expose}
+                        multi={a.type === "Text"}
                         v={b.p[a.id] ?? a.p.text ?? a.p.src}
                         set={(v) => patch(b.id, { p: { [a.id]: v } })}
                       />
@@ -1550,10 +1919,24 @@ function EditorView({
         (outline ? " wp-outline" : "") +
         (settings ? "" : " wp-wide")
       }
+      inert={!!projectPanel && !hub && !write}
       data-ready={ready}
       data-loading={navigation.pending}
+      onContextMenu={e=>{
+        const target=e.target as HTMLElement
+        if(!builderActive||target.closest("input,textarea,[contenteditable=true],dialog"))return
+        e.preventDefault()
+        const id=target.closest<HTMLElement>("[data-tree-layer]")?.dataset.treeLayer||
+          target.closest<HTMLElement>(".fr-current [data-layer]")?.dataset.layer||
+          (target.closest(".ms-right,.ms-resize,.ms-move")?selected:"")
+        const layer=id?find(layers,id):undefined
+        if(layer){if(layer.id!==selected&&!multi.includes(layer.id)){select(layer.id);mark([])}}
+        else if(target.closest(".ms-canvas")){select("");mark([])}
+        setMenu({x:e.clientX,y:e.clientY,layer:!!layer,title:layer?.name||(target.closest(".ms-left")?"Sidebar":"Canvas")})
+      }}
       onClick={followLink}
     >
+      {menu&&builderActive&&<CanvasMenu {...menu} commands={commands()} close={()=>setMenu(null)}/>}
       {inputDialog}
       {confirmation}
       {banner}
@@ -1650,6 +2033,7 @@ function EditorView({
         </ArticleBlocks></>
       ) : (
         <>
+          {projectPanel && <ProjectPanel layerTest={layerTest} renameProject={renameProject} panel={projectPanel} key={siteId} {...{siteId,docs,change,showPanel,status,owner,back}} live={w.live} historyDialog={()=>{showPanel("");historyDialog()}} preview={()=>{showPanel("");previewSite(docs)}} publish={()=>{showPanel("");release()}}/>}
           {timeline && design && (
             <AnimationStudio
               {...{siteId,docs,selected,travel}}
@@ -1683,7 +2067,7 @@ function EditorView({
             device={device}
             phone={() => fit(device==="phone" ? "desktop" : "phone")}
             preview={() => previewSite(docs)}
-            panel={shelf} paused={!!modal || timeline || motionTab || !ready || busy}/> }
+            panel={shelf} paused={!!projectPanel || !!modal || timeline || motionTab || !ready || busy}/> }
           <header
             className="ms-top"
             onClick={(e) => {
@@ -1713,7 +2097,7 @@ function EditorView({
                 </>
               ) : (
                 <>
-                  {!local && (
+                  {(!local || market) && (
                     <a
                       className="editor-exit"
                       href={returnTo}
@@ -1723,58 +2107,35 @@ function EditorView({
                       <ArrowLeft />
                     </a>
                   )}
-                  <details className="fr-menu">
-                    <summary>
-                      <PrototypeLogo compact />
-                      Canvas <ChevronDown />
-                    </summary>
-                    <nav>
-                      <a href={back}>← {local ? "Prototype" : "Project overview"}</a>
-                      {studio==="builder" && <button onClick={()=>setTourStep(0)}>{tourLanguage==="el"?"Ξενάγηση":"Website tour"}</button>}
-                      <button onClick={() => switchEditor("Write")}>Write</button>
-                      <button onClick={() => dialog("Insert")}>Insert library</button>
-                      <button onClick={() => fit()}>Fit canvas</button>
-                      <button
-                        onClick={() => {
-                          isolate(!solo)
-                          fit()
-                        }}
-                      >
-                        {solo ? "All breakpoints" : "Focus mode"}
-                      </button>
-                      <button
-                        onClick={() => {
-                          select("")
-                          interact(false)
-                        }}
-                      >
-                        Page settings
-                      </button>
-                      <button onClick={() => shelf("Widgets")}>Reusable blocks</button>
-                      {local ? (
-                        <a href="/prototype/try/articles/milos">Article Editor ↗</a>
-                      ) : (
-                        <>
-                          {Object.entries(studios)
-                            .slice(1)
-                            .filter(([k]) => owner || k !== "store")
-                            .map(([k, label]) => (
-                              <a key={k} href={studioPath(siteId, k as StudioName)}>
-                                {label} ↗
-                              </a>
-                            ))}
-                        </>
-                      )}
-                      {publishedUrl && (
-                        <a href={publishedUrl} target="_blank" rel="noopener">
-                          View published ↗
-                        </a>
-                      )}
-                      <button onClick={historyDialog}>Version history</button>
-                      <button onClick={() => void saveDraft().catch(() => {})}>Save</button>
-                      {local && <button onClick={resetExample}>Reset example</button>}
-                    </nav>
-                  </details>
+                  <CanvasNavigation back={back} links={market ? [] : [
+                    ...(!local?[["CMS",studioPath(siteId,"cms")] as Entry]:[]),
+                    ["Write",()=>switchEditor("Write")],
+                    ["Settings",()=>showPanel("settings")],
+                    ["Analytics",()=>showPanel("analytics")],
+                    ...(!local&&owner?[["Store Manager",studioPath(siteId,"store")] as Entry]:[])
+                  ]} groups={{
+                    File:[
+                      ["Save",()=>void saveDraft().catch(()=>{}),"⌘ S"],
+                      ["Version history",historyDialog],
+                      ["Preview",()=>previewSite(docs),"⌘ P"],
+                      ...(publishedUrl?[["View published",publishedUrl] as Entry]:[]),
+                      ...(local&&!market?[["Reset example",resetExample] as Entry]:[])
+                    ],
+                    Edit:[["Undo",()=>travel(true),"⌘ Z"],["Redo",()=>travel(false),"⇧⌘ Z"],
+                      ...(n?[["Duplicate",()=>insert(copy([n])[0]),"⌘ D"],["Delete",()=>remove(),"Del"]] as Entry[]:[])],
+                    View:[["Fit canvas",()=>fit(),"⇧1"],[solo?"All breakpoints":"Focus mode",()=>{isolate(!solo);fit()},"⇧F"],["Layers",()=>shelf("Layers")],["Pages",()=>shelf("Pages")]],
+                    Tool:[["Insert library",()=>dialog("Insert"),"I"],["Select",()=>{setTool(undefined);setPan(false)},"V"],["Hand",()=>{setTool(undefined);setPan(true)},"H"]],
+                    ...(studio==="builder"?{Layout:(["Frame","Stack","Grid","Masonry","Image","Video"] as Tool[]).map((tool,i):Entry=>[tool,()=>chooseTool(tool),["F","S","⇧G","⇧M","⇧I","⇧V"][i]])}:{}),
+                    Text:[["Add text",()=>insert(makeBlock("Text"),selected,true),"T"],["Add heading",()=>insert(makeBlock("Heading"),selected,true)]],
+                    Component:[["Reusable blocks",()=>shelf("Widgets")],...(n?[["Create widget",()=>void widget(n)] as Entry]:[])],
+                    Studios:market?[]:local?[["Article Editor","/prototype/try/articles/milos"]]:Object.entries(studios).slice(1).filter(([k])=>owner||k!=="store").map(([k,label]):Entry=>[label,studioPath(siteId,k as StudioName)]),
+                    Preferences:[[snapping?"Disable snapping":"Enable snapping",toggleSnap,"⇧S"],...(!local?[["Website settings",back+"/projects/settings"] as Entry]:[])],
+                    Help:[...(studio==="builder"?[[tourLanguage==="el"?"Ξενάγηση":"Website tour",()=>setTourStep(0)] as Entry]:[]),["Canvas shortcuts",()=>setMenu({x:12,y:48,title:"Canvas shortcuts",layer:!!n}),"?"]]
+                  }}/>
+                  {owner && (!local || market) && studio === "builder" && (
+                    <AgentStudio siteId={siteId} workspace={workspace} current={d.id}
+                      selected={selected} release={release} rename={renameProject} />
+                  )}
                   <button
                     title="Insert blocks"
                     onClick={() => {
@@ -1784,9 +2145,7 @@ function EditorView({
                   >
                     <Plus />
                   </button>
-                  <button title="Add frame" onClick={() => insert(makeBlock("Stack"))}>
-                    <Frame />
-                  </button>
+                  {builderActive?<LayoutTool tool={tool} choose={chooseTool}/>:<button title="Add frame" onClick={()=>insert(makeBlock("Stack"))}><Frame/></button>}
                   <button
                     title="Add text"
                     onClick={() => insert(makeBlock("Text"), selected, true)}
@@ -1865,7 +2224,7 @@ function EditorView({
                     {title}
                   </a>
                 )}
-                <button title="Version history" onClick={historyDialog}>
+                <button title={market ? "Template draft" : "Version history"} onClick={historyDialog}>
                   <GitBranch />
                   <span
                     key={status}
@@ -1889,7 +2248,7 @@ function EditorView({
             <div>
               {design ? (
                 <>
-                  <button
+                  {builderActive ? <div className="live-avatars" ref={avatars}/> : <button
                     title={local ? "Local draft" : "Project team"}
                     className="fr-user"
                     onClick={() => dialog("Team")}
@@ -1913,7 +2272,7 @@ function EditorView({
                       <span>{title.slice(0, 1).toUpperCase()}</span>
                     )}
                     {members.length > 3 && <small>+{members.length - 3}</small>}
-                  </button>
+                  </button>}
                 </>
               ) : (
                 <button onClick={() => showFields(false)}>Block editor</button>
@@ -1950,12 +2309,12 @@ function EditorView({
               )}
               <button
                 className="ms-blue"
-                aria-label="Publish"
-                title={owner ? "Publish" : "Only the owner can publish"}
+                aria-label={market ? updateLabel : "Publish"}
+                title={market ? updateLabel : owner ? "Publish" : "Only the owner can publish"}
                 disabled={busy || !owner}
                 onClick={() => release()}
               >
-                {design ? "Publish" : "Δημοσίευση"}
+                {market ? updateLabel : design ? "Publish" : "Δημοσίευση"}
               </button>
               {!design && (
                 <details className="fr-menu wp-menu">
@@ -2105,8 +2464,15 @@ function EditorView({
                           </section>
                         )
                       })}
-                      {!local&&<InstalledTemplates add={name=>{
-                        const bundle=installedPages(name,docs)
+                      {!local && <button className="ms-row" onClick={()=>{
+                        const existing=docsPage(docs)
+                        if(existing) return open(existing.id)
+                        const page=createDocsPage(docs)
+                        change(next=>{next[page.id]=page})
+                        open(page.id,page)
+                      }}><Blocks/>{docsPage(docs) ? "Edit API docs" : "Add API docs page"}</button>}
+                      {!local&&<InstalledTemplates add={(name,template)=>{
+                        const bundle=installedPages(name,docs,template)
                         change(next=>{Object.assign(next,bundle.docs)})
                         open(bundle.home.id,bundle.home)
                       }}/>}
@@ -2136,28 +2502,24 @@ function EditorView({
                               shelf("Layers")
                             }}
                           />
-                          <button
-                            disabled={busy}
-                            onClick={() =>
-                              run(async () => {
-                                const media = await request(
-                                  "/api/team/" + siteId + "/media-gallery",
-                                )
-                                const images = media.media.filter((m: { type: string }) =>
-                                  m.type.startsWith("image/"),
-                                )
-                                files((previous) => [...previous.filter((a) => !a.url), ...images])
-                                setBrowsed(true)
-                              })
-                            }
-                          >
+                          <button type="button" aria-haspopup="dialog" onClick={() => setSiteMediaOpen(true)}>
                             <ImageIcon />
                             Site media
                           </button>
+                          {siteMediaOpen && (
+                            <SiteMedia
+                              key={siteId}
+                              siteId={siteId}
+                              docs={docs}
+                              close={() => setSiteMediaOpen(false)}
+                              choose={({ src, alt, name }) => {
+                                insert(node("Image", { src, alt: alt || name }))
+                                setSiteMediaOpen(false)
+                                shelf("Layers")
+                              }}
+                            />
+                          )}
                         </div>
-                      )}
-                      {browsed && !assets.some((a) => a.url) && (
-                        <p className="fr-media-note">No images in the site library.</p>
                       )}
                       {assets.length > 0 && (
                         <div className="fr-media">
@@ -2183,7 +2545,7 @@ function EditorView({
                             })}
                         </div>
                       )}
-                      <div className="ms-grid fr-asset-grid">{insertMenu}</div>
+                      <AssetShelf start={(e,item)=>startPlacement(e,item.make(),true)} site={{siteId,docs,page:d,width:viewWidth}} items={filtered} add={insertEntry} drag={drag} />
                     </>
                   ) : panel === "Widgets" ? (
                     <>
@@ -2225,14 +2587,14 @@ function EditorView({
                     <button
                       title="Select"
                       className={!pan ? "active" : ""}
-                      onClick={() => setPan(false)}
+                      onClick={() => {setTool(undefined);setPan(false)}}
                     >
                       <MousePointer2 />
                     </button>
                     <button
                       title="Pan · Space"
                       className={pan ? "active" : ""}
-                      onClick={() => setPan(!pan)}
+                      onClick={() => {setTool(undefined);setPan(!pan)}}
                     >
                       <Hand />
                     </button>
@@ -2259,7 +2621,7 @@ function EditorView({
                       value={zoom ? String(factor) : "fit"}
                       onChange={(e) => {
                         if (e.target.value === "fit") fit()
-                        else magnify(Number(e.target.value) / factor)
+                        else magnify(Number(e.target.value) / camera.target().zoom)
                       }}
                     >
                       <option value="fit">Fit · {Math.round(factor * 100)}%</option>
@@ -2286,13 +2648,57 @@ function EditorView({
                     </BuilderSelect>
                   </div>
                   <div
-                    className="ms-canvas"
+                    className="ms-canvas" data-drawing={tool}
                     ref={canvas}
                     style={{
                       cursor: !motionTab && (pan || hand) ? "grab" : "default",
                       background: dim ? "#e8e8ea" : undefined,
                     }}
                     onPointerDownCapture={(e) => {
+                      if(e.button===2||(e.target as Element).closest(".live-ui"))return
+                      if(tool&&builderActive&&!hand&&e.button===0&&paper.current?.contains(e.target as Node)){
+                        drawLayout(e,tool,paper.current,d.nodes,factor,(b,id)=>{
+                          setTool(undefined)
+                          if(!b)return
+                          update(x=>{
+                            const host=id?find(x.nodes,id):undefined
+                            if(host)host.children.push(b)
+                            else x.nodes.push(b)
+                          })
+                          mark([]);select(b.id);shelf("Layers");searchLayers("")
+                          const opened:Dict={}
+                          for(let key=id;key;key=parent(d.nodes,key)?.id)opened[key]=""
+                          collapse(prev=>({...prev,...opened}))
+                        })
+                        return
+                      }
+                      if(builderActive&&!hand&&!pan&&e.button===0&&paper.current&&
+                        (e.target===e.currentTarget||e.target===paper.current||e.shiftKey&&paper.current.contains(e.target as Node))){
+                        e.preventDefault()
+                        marquee(e,paper.current,ids=>{
+                          const valid=ids.filter(id=>find(layers,id))
+                          const list=e.shiftKey?[...new Set([selected,...multi,...valid].filter(Boolean))]:valid
+                          select(list[0]||"");mark(list.slice(1))
+                        })
+                        return
+                      }
+                      if(builderActive&&!hand&&!pan&&e.button===0&&n&&
+                        (effective(n,device).position==="absolute"||effective(n,device).position==="fixed")&&
+                        (e.target as HTMLElement).closest<HTMLElement>("[data-layer]")?.dataset.layer===selected&&
+                        !(e.target as HTMLElement).closest("input,textarea,[contenteditable=true]")){
+                        e.stopPropagation()
+                        pointer(e,"move")
+                        return
+                      }
+                      if(builderActive&&!motionTab&&!hand&&!pan&&!tool&&e.button===0&&paper.current?.contains(e.target as Node)){
+                        const target=e.target as HTMLElement
+                        const id=target.closest<HTMLElement>("[data-layer]")?.dataset.layer
+                        const block=id&&find(d.nodes,id)
+                        if(block&&!overlayEvent(block)&&!target.closest(".md-panel-strip, .md-card-tools, button[data-panel-target], input,textarea,[contenteditable=true]")&&!["absolute","fixed"].includes(effective(block,device).position)){
+                          startPlacement(e,block)
+                          return
+                        }
+                      }
                       if (
                         !motionTab &&
                         (pan || hand || e.button === 1 || e.target === e.currentTarget)
@@ -2302,11 +2708,37 @@ function EditorView({
                       }
                     }}
                     onClick={(e) => {
-                      if (e.target === e.currentTarget) select("")
+                      if (e.target === e.currentTarget) {select("");mark([])}
                     }}
                     onDragOver={(e) => e.preventDefault()}
+                    onDropCapture={(e)=>{
+                      if(!insertion.current || !e.dataTransfer.getData("text/plain").startsWith("new:"))return
+                      const slot=insertion.current.take()
+                      insertion.current=undefined
+                      if(!slot)return
+                      e.preventDefault()
+                      e.stopPropagation()
+                      update(x=>place(x,slot))
+                      select(slot.block.id)
+                      showContent(slot.block.type==="Buy"||!!overlayEvent(slot.block))
+                    }}
                     onDrop={(e) => drop(e, "")}
                   >
+                    {builderActive&&<LiveCanvas key={"room-"+d.id} {...{url,local,paper,device,factor,tab,following,follow,avatars,solo,viewWidth}} stopMotion={camera.stop} selection={selected?[...new Set([selected,...multi])].slice(0,100):[]} pan={offset} page={d.id} sync={workspace.sync}
+                      mirror={(peer)=>{
+                        const v=peer.view
+                        if(!v||!canvas.current)return
+                        if(peer.page!==d.id){
+                          if(Object.hasOwn(docs,peer.page)&&/^[a-zA-Z0-9_-]+$/.test(peer.page))
+                            visit(studioPath(siteId,"builder",peer.page))
+                          return
+                        }
+                        resize(peer.device);size(v.width);isolate(v.solo)
+                        camera.aim({zoom:v.zoom,x:v.x*v.zoom,y:v.y*v.zoom+canvas.current.clientHeight/2})
+                      }}/>}
+                    {builderActive&&<CanvasSelection key={d.id+device} {...{paper,selected,multi,factor}}/>}
+                    {guides.x!==undefined&&<i className="snap-guide" style={{left:guides.x,width:1}}/>}
+                    {guides.y!==undefined&&<i className="snap-guide" style={{top:guides.y,height:1}}/>}
                     {motionTab ? (
                       <MotionCanvas
                         {...{ docs, siteId, open, area, selected, select, browsing }}
@@ -2388,10 +2820,18 @@ function EditorView({
                               <Sheet
                                 siteId={siteId}
                                 docs={docs}
-                                page={d.kind === "site" ? docs.home : d}
+                                page={d.kind === "site" ? docs.home : active && dragPage ? dragPage : canvasPage}
                                 design={active && d.kind !== "site"}
                                 preview={!active || d.kind === "site"}
                                 selected={active ? selected : ""}
+                                restoreCard={(id,slot)=>{
+                                  const section=cardSection(slot)
+                                  update(x=>find(x.nodes,id)?.children.push(section))
+                                  select(section.id)
+                                }}
+                                addPanel={addPanel}
+                                editOverlay={active ? surface?.id : undefined}
+                                openInsertAt={(id)=>{select(id);dialog("Insert")}}
                                 open={open}
                                 edit={edit}
                                 labelLink={(id, pageId, text) =>
@@ -2401,7 +2841,7 @@ function EditorView({
                                 drop={drop}
                                 select={(id) => {
                                   if (["header", "footer"].includes(id)) open(id)
-                                  else select(id)
+                                  else {mark([]);select(id)}
                                 }}
                               />
                               {!layers.length && d.kind !== "site" && (
@@ -2416,8 +2856,9 @@ function EditorView({
                       })
                     )}
                   </div>
-                  {!motionTab && box && n && box.bottom > 0 && box.right > 0 && box.left < area && (
+                  {!dragPage && !tool && !motionTab && box && n && box.bottom > 0 && box.right > 0 && box.left < area && (
                     <>
+                      {builderActive&&rotateTarget?.isConnected&&rotateTarget.closest(".ms-canvas")&&<Rotation el={rotateTarget} angle={parseFloat(effective(n,device).rotate)||0} commit={rotate=>patch(n.id,{styles:{[device]:{rotate}}})}/>}
                       <button
                         className={
                           "ms-move" + (box.width >= viewWidth * factor - 2 ? " fr-wide-move" : "")
@@ -2428,7 +2869,7 @@ function EditorView({
                           left: Math.max(0, Math.min(box.left, area - 160)),
                           top: Math.max(0, box.top - 22),
                         }}
-                        onPointerDown={(e) => pointer(e, "move")}
+                        onPointerDown={(e) => builderActive && !["absolute","fixed"].includes(effective(n,device).position) ? startPlacement(e,n) : pointer(e, "move")}
                       >
                         <GripVertical />
                         <span>{n.name}</span>
@@ -2600,16 +3041,25 @@ function EditorView({
                     replay={() => replay((i) => i + 1)}
                   />
                 ) : n && design ? (
+                  <>
+                  {builderActive && <LayerTest page={d} layer={n} update={update}
+                    choose={(id,b)=>{setActiveB(b);select(id);mark([])}}
+                    setup={token=>showPanel("analytics",token)} />}
+                  {linkedOverlays(layers).get(n.id)?.map(o=><button type="button" className="ms-row" key={o.id} onClick={()=>{select(o.id);revealLayer(o.id);showContent(true);showMotion(false)}}>Edit {o.name} · {overlayEvent(o)}</button>)}
                   <Inspector
                     {...editor}
                     {...{ n, device, actions, contentTab, detach }}
+                    addPanel={addPanel}
+                    upgradePanels={upgradePanels}
+                    editPanel={id=>{select(id);revealLayer(id)}}
+                    noticeVersion={noticeEditor.id===n.id?noticeEditor.version:0}
                     widget={() => void widget()}
                     remove={() => remove()}
                     duplicate={() => insert(copy([n])[0])}
                     editable={!!find(d.nodes, n.id)}
                     selectionCount={new Set([n.id, ...multi]).size}
                     patch={(delta) => patch(n.id, delta)}
-                  />
+                  /></>
                 ) : (
                   <>
                     {!design && (
@@ -2685,7 +3135,21 @@ function EditorView({
           dark={!hub && design}
           close={() => dialog("")}
         >
-          {modal === "Team" || modal === "Local draft" ? (
+          {market && (modal === updateLabel || modal === "Template draft" || modal === "Local draft") ? (
+            <div className="fr-notice">
+              <p>{modal !== updateLabel ? "Changes are saved privately until you confirm the template update." :
+                market.unpublished ? "Save this design to the existing template? It will stay unpublished." :
+                "Replace the Marketplace preview and design for new installs? Existing websites, views and installs will stay unchanged."}</p>
+              {issue && <p role="alert">{issue}</p>}
+              {modal === updateLabel && <button className="ms-blue" disabled={busy} onClick={() => void run(async()=>{
+                await save()
+                const snapshot = workspace.snapshot()
+                if (!snapshot) throw Error("Draft unavailable")
+                await request(url,{op:"update",approved:true,revision:market.revision,generation:snapshot.generation,docs:snapshot.docs})
+                window.location.assign(back)
+              })}>{updateLabel}</button>}
+            </div>
+          ) : modal === "Team" || modal === "Local draft" ? (
             <div className={local ? "fr-notice" : ""}>
               {local ? (
                 <>
@@ -2700,7 +3164,14 @@ function EditorView({
               )}
             </div>
           ) : modal === "Insert" ? (
-            <InsertLibrary items={blocks} add={insertEntry} drag={design ? drag : undefined}>
+            <InsertLibrary triggerLabel={n&&!overlayEvent(n)?n.name:undefined} notification={notice&&n?{label:n.name,event:notice.event,exists:notice.exists,apply:()=>{
+              if(!notice.exists) patch(n.id,{p:notice.patch})
+              openNoticeEditor(prev=>({id:n.id,version:prev.version+1}))
+              dialog("")
+              showMotion(false)
+              showContent(true)
+              interact(false)
+            }}:undefined} items={blocks} add={insertEntry} drag={design ? drag : undefined}>
                 {design && !local && (
                   <button
                     disabled={busy}

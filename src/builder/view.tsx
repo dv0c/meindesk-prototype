@@ -1,11 +1,19 @@
 "use client"
+import {VectorIcon} from "./VectorIcon"
+import {canShare,sharedLayers,localLayers,isBox,hiddenCSS} from "./siteLayers"
+import {cardGroups,type CardSlot,activePanel,hasPanels,panelKind} from "./panelLayers"
+import {linkedOverlays,overlayEvent} from "./overlayLinks"
+import {notify,readNotice} from "./notifications"
+import { Coverflow } from "./Coverflow"
+import { siteWidths, MoreResults, semanticTag, activateControl } from "./responsiveSite"
 import {formFields,choices,fieldLimit,minimum,validateAnswers} from "./formFields"
 import { BuilderSelect } from "./BuilderSelect"
 import { connectScroll, readScenes } from "./scrollSequence"
 import {SplitText,parseSplit} from "./SplitText"
+import { styleKeys } from "./styleKeys"
 import { timelineCSS } from "./timeline"
 import { entrances, curves, motionDefaults, pageMotion, layerMotion, transitions } from "./motion"
-import React, { createContext, useContext, useId, useRef, useState, type ReactNode } from "react"
+import React, { lazy, Suspense, createContext, useContext, useId, useRef, useState, type ReactNode } from "react"
 import {
   containers,
   widgetLayers,
@@ -21,7 +29,7 @@ import {
   type Library,
 } from "./model"
 import { articleTags, queryArticles } from "./blog"
-import { Registered, type ComponentRegistry } from "./Registry"
+import { DocumentationCode, Registered, type ComponentRegistry } from "./Registry"
 import { Inline } from "./Inline"
 import { Shop } from "./Shop"
 import "./site.css"
@@ -29,8 +37,11 @@ import "./editions.css"
 import "./interiors.css"
 
 export function dropZone(e: React.DragEvent, n: Block) {
-  const t = e.currentTarget as HTMLElement,
-    rect = t.getBoundingClientRect()
+  return layerZone(e.currentTarget as HTMLElement,e,n)
+}
+export function layerZone(t: HTMLElement, e: Pick<MouseEvent,"clientX"|"clientY">, n:Block) {
+  if (overlayEvent(n) || t.dataset.panelTarget || t.parentElement?.classList.contains("md-panel-body")) return "inside"
+  const rect = t.getBoundingClientRect()
   const style = getComputedStyle(t.parentElement!)
   const horizontal =
     style.display === "grid" || (style.display === "flex" && style.flexDirection.startsWith("row"))
@@ -39,9 +50,17 @@ export function dropZone(e: React.DragEvent, n: Block) {
   return horizontal ? (f > 0.5 ? "right" : "left") : f > 0.5 ? "after" : "before"
 }
 type View = {
+  pendingWidgetSources?: readonly string[]
+  restoreCard?: (id:string,slot:CardSlot)=>void
+  addPanel?: (id:string)=>void
+  editOverlay?: string
+  openInsertAt?: (id:string)=>void
+  isolatedBlock?: Block
   siteId: string
   docs: Library
   page: Doc
+  uiBindings?: import("./shadcnEvents").UIBindings
+  uiHandlers?: import("./shadcnEvents").UIHandlers
   registry?: ComponentRegistry
   preview?: boolean
   sequencing?: boolean
@@ -56,55 +75,7 @@ type View = {
   drop?: (e: React.DragEvent, id: string) => void
 }
 const Context = createContext<View & { defaults?: Map<string, Dict>; play?: boolean; scene?: Dict }>(null!)
-export const styleKeys = [
-  "display",
-  "position",
-  "left",
-  "top",
-  "right",
-  "bottom",
-  "zIndex",
-  "width",
-  "minWidth",
-  "maxWidth",
-  "height",
-  "minHeight",
-  "maxHeight",
-  "aspectRatio",
-  "objectFit",
-  "flexDirection",
-  "flexWrap",
-  "flex",
-  "order",
-  "gridTemplateColumns",
-  "gridColumn",
-  "alignItems",
-  "alignSelf",
-  "justifyContent",
-  "gap",
-  "padding",
-  "margin",
-  "overflow",
-  "background",
-  "color",
-  "fontFamily",
-  "fontSize",
-  "fontWeight",
-  "lineHeight",
-  "letterSpacing",
-  "textAlign",
-  "textTransform",
-  "textDecoration",
-  "border",
-  "borderRadius",
-  "borderTop",
-  "boxShadow",
-  "opacity",
-  "transform",
-  "transition",
-  "filter",
-  "visibility",
-]
+export { styleKeys } from "./styleKeys"
 export function css(values: Dict = {}) {
   return Object.entries(values)
     .filter(
@@ -125,10 +96,22 @@ export function css(values: Dict = {}) {
     })
     .join(";")
 }
+const TriggerMap=createContext(new Map<string,Block[]>())
+const OverlayTriggers=lazy(()=>import("./Shadcn").then(m=>({default:m.OverlayTriggers})))
+const Shadcn = lazy(()=>import("./Shadcn"))
 export function Sheet({ siteId, docs, page, ...opts }: View) {
   const s = docs.site.data
   const play = !opts.sequencing && !opts.design && !opts.inline && (!opts.preview || !!opts.open)
   const siteRoot = useRef<HTMLDivElement>(null)
+  React.useEffect(() => {
+    const site=siteRoot.current
+    if(!play || !site || !s.themeSheet)return
+    const header=site.querySelector("header.site-header")
+    if(!header)return
+    const sync=()=>header.classList.toggle("is-scrolled",site.getBoundingClientRect().top < (site.closest(".pv-frame")?.getBoundingClientRect().top ?? 0))
+    document.addEventListener("scroll",sync,true)
+    return ()=>document.removeEventListener("scroll",sync,true)
+  },[play,s.themeSheet,page.id])
   const scroll = (play || opts.sequencing) && page.data.timelineDriver === "scroll"
   const scenes = scroll ? readScenes(page.data) : undefined
   const pin = scroll && !scenes?.size ? page.data.scrollPin : ""
@@ -168,25 +151,32 @@ export function Sheet({ siteId, docs, page, ...opts }: View) {
     .filter(([, v]) => /^[\p{L}\d\s#.,'"-]+$/u.test(v))
     .map(([k, v]) => "--" + k + ":" + v)
     .join(";")
-  const nodes = page.kind === "widget" ? [page] : [docs.header, page, docs.footer].filter(Boolean)
-  return (
-    <Context.Provider value={{ siteId, docs, page, ...opts, defaults, play }}>
-      <div
-        onClickCapture={(e) => {
-          if ((opts.preview || opts.design) && (e.target as Element).closest("a"))
-            e.preventDefault()
-        }}
-        ref={siteRoot}
-        data-seq-scroll={scroll || undefined}
-        data-edition={s.edition || undefined}
-        data-play={play ? (opts.preview ? "preview" : "site") : undefined}
-        data-cut={animate ? cut.name : undefined}
-        data-home={page.id === "home" || undefined}
-        className={"md-site md-" + root + (opts.design ? " md-edit" : "")}
-      >
-        <style>{".md-" + root + "{" + vars + "}" + cutStyle}</style>
-        {navigation && <style>{"@view-transition{navigation:auto}"}</style>}
-        {nodes.map((d) => (
+  const surface = opts.design && opts.editOverlay
+    ? walk(layout(page, docs)).find(b=>b.id===opts.editOverlay && overlayEvent(b)) : undefined
+  const nodes = surface || opts.isolatedBlock || page.kind === "widget" ? [page] : [docs.header, page, docs.footer].filter(Boolean)
+  const sharing = !surface && !opts.isolatedBlock && page.kind !== "widget"
+  const shared = React.useMemo(()=>sharing ? sharedLayers(docs,page,!!opts.design) : [],[sharing,docs,page,opts.design])
+  React.useLayoutEffect(()=>{
+    const root=siteRoot.current
+    if(!root || opts.design) return
+    const bars=Array.from(root.querySelectorAll<HTMLElement>('[data-reserve-bottom="yes"]'))
+    const measure=()=>{
+      let gap=0
+      for(const bar of bars){
+        const style=getComputedStyle(bar)
+        if(style.position==="fixed" && bar.offsetHeight && style.bottom!=="auto")
+          gap=Math.max(gap,bar.offsetHeight+Math.max(0,parseFloat(style.bottom)||0))
+      }
+      root.style.setProperty("--md-bottom-gap",gap+"px")
+    }
+    measure()
+    if(!bars.length)return
+    const observer=new ResizeObserver(measure)
+    bars.forEach(bar=>observer.observe(bar))
+    observer.observe(root)
+    return ()=>observer.disconnect()
+  },[docs,page,opts.design,opts.isolatedBlock])
+  const content = nodes.map((d) => (
           <div
             key={d.id}
             data-doc={d.id}
@@ -198,31 +188,95 @@ export function Sheet({ siteId, docs, page, ...opts }: View) {
               }
             }}
           >
-            <Blocks
+            {surface ? <OverlayStage layer={surface} record={page.kind==="template" && docs[page.data.sample] || page} /> : <Blocks root
               pin={d === page ? pin : undefined} scenes={d === page ? scenes : undefined}
-              nodes={layout(d, docs)}
+              nodes={opts.isolatedBlock ? [opts.isolatedBlock] : sharing && canShare(d) ? localLayers(layout(d,docs)) : layout(d, docs)}
               record={
                 page.kind === "template" && docs[page.data.sample] ? docs[page.data.sample] : page
               }
               stack={[d.id]}
               locked={d !== page ? d.id : undefined}
-            />
+            />}
+          </div>
+        ))
+  const theme = /^[a-z][a-z0-9-]{0,40}$/.test(s.themeSheet || "") ? s.themeSheet : ""
+  return (
+    <Context.Provider value={{ siteId, docs, page, ...opts, defaults, play }}>
+      <div
+        onClickCapture={(e) => {
+          if ((opts.preview || opts.design) && (e.target as Element).closest("a"))
+            e.preventDefault()
+        }}
+        lang={s.language || undefined}
+        dir={s.rtl==="yes"?"rtl":undefined}
+        ref={siteRoot}
+        data-seq-scroll={scroll || undefined}
+        data-edition={s.edition || undefined}
+        data-play={play ? (opts.preview ? "preview" : "site") : undefined}
+        data-cut={animate ? cut.name : undefined}
+        data-home={page.id === "home" || undefined}
+        className={"md-site md-" + root + (opts.design ? " md-edit" : "")}
+      >
+        {play && s.reduceMotion==="yes" && <style>{`@media(prefers-reduced-motion:reduce){.md-${root},.md-${root} *{animation:none!important;transition:none!important;scroll-behavior:auto!important;cursor:auto!important}}`}</style>}
+        <style>{".md-" + root + "{" + vars + "}" + cutStyle}</style>
+        {navigation && <style>{"@view-transition{navigation:auto}"}</style>}
+        {theme ? <>
+        <link rel="stylesheet" href={"/"+theme+"/site.css"} />
+        <div data-page-tone={page.data.tone} className={"md-"+theme+" "+(s.bodyClass || "")}
+          onKeyDown={e=>{if(e.key==="Escape" && siteRoot.current?.hasAttribute("data-menu-open")) void activateControl(e.currentTarget,"menu","")}}>
+        {content}
+        </div></> : content}
+        {shared.map(({owner,block})=>(
+          <div key={owner.id+":"+block.id} data-doc={owner.id} data-shared-layer={block.id} style={{display:"contents"}}>
+            <Blocks root nodes={[block]} record={page} stack={[owner.id]} locked={owner.id===page.id?undefined:owner.id}/>
           </div>
         ))}
+        {!opts.design && <div aria-hidden="true" style={{height:"var(--md-bottom-gap,0px)",flexShrink:0}}/>}
       </div>
     </Context.Provider>
   )
 }
+function OverlayStage({layer,record}:{layer:Block;record:Doc}) {
+  const c=useContext(Context)
+  const {id,children}=layer
+  const p=props(layer,record,c.docs)
+  const kind=p.component.slice(7)
+  const modal=["dialog","alert-dialog","drawer","sheet"].includes(kind)
+  const menu=kind.endsWith("-menu")
+  const visible=children.some(b=>!overlayEvent(b)||b.p.triggerLayer===undefined||b.p.triggerLayer==="@builtin")
+  return <section className="md-overlay-stage" data-kind={kind}>
+    <div className="md-overlay-tools">
+      <button type="button" onClick={()=>c.select?.(p.triggerLayer && p.triggerLayer!=="@builtin"?p.triggerLayer:"")}>← Back</button>
+      <button type="button" onClick={()=>c.select?.(id)}>{layer.name}</button>
+      <button type="button" onClick={()=>c.openInsertAt?.(id)}>+ Add element</button>
+    </div>
+    <div data-layer={id} className="md-overlay-panel md-layer"
+      onDragOver={e=>e.preventDefault()} onDrop={e=>c.drop?.(e,id)}
+      onClick={e=>{e.stopPropagation();c.select?.(id)}}>
+      {modal&&<div className="md-overlay-heading">{p.label}</div>}
+      {(modal||(!visible&&!menu))&&p.description&&<div className="md-overlay-desc">{p.description}</div>}
+      <div className="md-overlay-body">
+        <Blocks root nodes={children} record={record} stack={[c.page.id]} />
+        {!visible&&<button type="button" className="md-overlay-empty" onClick={e=>{e.stopPropagation();c.openInsertAt?.(id)}}>Drop elements here or click to insert</button>}
+      </div>
+      {menu&&p.items?.split("\n").filter(Boolean).map((item,i)=><div className="md-overlay-option" key={i}>{item.split("|")[0]}</div>)}
+      {kind==="drawer"&&<div className="md-overlay-option">{p.closeText||"Close"}</div>}
+      {kind==="alert-dialog"&&<div className="md-overlay-option">{p.cancelText||"Cancel"} · {p.confirmText||"Continue"}</div>}
+    </div>
+  </section>
+}
+
 type Render = { record: Doc; stack: string[]; locked?: string }
-function Blocks({ nodes, pin, scenes, ...render }: Render & { nodes: Block[]; pin?: string; scenes?: Map<string,Dict> }) {
+function Blocks({ nodes, root, pin, scenes, ...render }: Render & { root?:boolean; nodes: Block[]; pin?: string; scenes?: Map<string,Dict> }) {
   const context = useContext(Context)
-  return nodes.map((n) => n.id === pin || scenes?.has(n.id) ? (
+  const output=nodes.filter(n=>!overlayEvent(n)||n.p.triggerLayer===undefined||n.p.triggerLayer==="@builtin").map((n) => n.id === pin || scenes?.has(n.id) ? (
     <div key={n.id} data-seq-range={n.id}>
       <Context.Provider value={{ ...context, scene: scenes?.get(n.id) }}>
         <div className="md-seq-fixed"><Layer n={n} {...render} /></div>
       </Context.Provider>
     </div>
   ) : <Layer key={n.id} n={n} {...render} />)
+  return root?<TriggerMap.Provider value={linkedOverlays(nodes)}>{output}</TriggerMap.Provider>:output
 }
 // React updates the other representations of a field while the browser keeps its caret.
 function InlineField({ value, commit }: { value: string; commit: (text: string) => void }) {
@@ -298,6 +352,65 @@ function CanvasText({ initial, finish }: { initial: string; finish: (value?: str
     />
   )
 }
+function CardCanvas({owner,render}:{owner:Block;render:(nodes:Block[])=>ReactNode}){
+  const c=useContext(Context)
+  return <div className="md-panel-editor md-card-editor">
+    {cardGroups(owner).map(({slot,layers})=>{
+      const section=layers.find(item=>item.type==="Stack")
+      return <div key={slot} className="md-panel-body" data-panel-target={section?.id}
+        onDragOver={e=>{if(section){e.stopPropagation();e.preventDefault()}}}
+        onDrop={e=>{if(section){e.stopPropagation();c.drop?.(e,section.id)}}}
+        onClick={e=>{e.stopPropagation();c.select?.(section?.id||owner.id)}}>
+        <div className="md-card-tools">
+          <button type="button" onClick={e=>{e.stopPropagation();c.select?.(section?.id||owner.id)}}>{slot}</button>
+          <button type="button" aria-label={(section?"Add element to ":"Restore ")+slot}
+            onClick={e=>{
+              e.stopPropagation()
+              if(section)c.openInsertAt?.(section.id)
+              else c.restoreCard?.(owner.id,slot)
+            }}>{section?"+ Add element":"+ Restore"}</button>
+        </div>
+        {render(layers)}
+        {section&&!layers.some(item=>item.children.length||item.type!=="Stack")&&
+          <button type="button" data-panel-target={section.id} onClick={e=>{e.stopPropagation();c.openInsertAt?.(section.id)}}>Drop elements here</button>}
+      </div>
+    })}
+  </div>
+}
+
+function PanelCanvas({owner, render}: {owner:Block;render:(nodes:Block[])=>ReactNode}) {
+  const c=useContext(Context)
+  const [last,remember]=useState("")
+  const current=activePanel(owner,c.selected,last)
+  React.useEffect(()=>remember(current?.id||""),[current?.id])
+  const kind=panelKind(owner)
+  function pick(id:string){
+    remember(id)
+    c.select?.(id)
+  }
+  return <div className="md-panel-editor">
+    <div className="md-panel-strip" onDoubleClick={e=>e.stopPropagation()}>
+      {owner.children.map((item,i)=><button key={item.id} type="button"
+        data-panel-target={item.id} aria-pressed={current===item}
+        title={"Edit "+item.name+" or drop elements here"}
+        onDragOver={e=>{e.preventDefault();e.stopPropagation()}}
+        onDrop={e=>{e.stopPropagation();c.drop?.(e,item.id)}}
+        onClick={e=>{e.stopPropagation();pick(item.id)}}>
+        {kind==="Slide" ? (i+1)+" · " : ""}{item.name || kind+" "+(i+1)}
+      </button>)}
+      <button type="button" className="md-panel-add" onClick={e=>{e.stopPropagation();c.addPanel?.(owner.id)}}>+ {kind}</button>
+    </div>
+    {current && <div className="md-panel-body" key={current.id}>
+      {render([current])}
+      <button type="button" data-panel-target={current.id}
+        onDrop={e=>{e.stopPropagation();c.drop?.(e,current.id)}}
+        onClick={e=>{e.stopPropagation();c.openInsertAt?.(current.id)}}>
+        + Add element to {current.name}
+      </button>
+    </div>}
+  </div>
+}
+
 function Layer({ n, record, stack, locked }: Render & { n: Block }) {
   const c = useContext(Context)
   const { docs, design } = c
@@ -306,20 +419,21 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
   const code = "md" + useId().replace(/[^a-z0-9]/gi, "")
   const [changed, toggle] = useState(false)
   const [editing, write] = useState(false)
-  const selector = ".md-site ." + code
+  const [tablet,phone] = siteWidths(docs.site.data)
+  const selector = ".md-site " + (p.tag ? "[data-doc] " : "") + "." + code
   const sheet =
     selector +
     "{" +
     css(n.styles.desktop) +
-    "}@container site (width < 1200px){" +
+    "}@container site (width < " + tablet + "px){" +
     selector +
     "{" +
     css(n.styles.tablet) +
-    "}}@container site (width < 810px){" +
+    "}}@container site (width < " + phone + "px){" +
     selector +
     "{" +
     css(n.styles.phone) +
-    "}}"
+    "}}" + hiddenCSS(selector,p.hiddenDevices,tablet,phone)
   const element = useRef<HTMLDivElement>(null)
   const [entered, enter] = useState(false)
   React.useEffect(() => {
@@ -340,7 +454,9 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
   const duration = Math.min(30000, Math.max(0, Number(p.duration || 400) || 0)) + "ms"
   const curve = curves.includes(p.ease) ? p.ease : "ease-out"
   const motion: React.CSSProperties = {}
-  if (!design && !c.sequencing && entrances.includes(p.entrance)) {
+  if(p.persistent==="yes" && !design && !c.preview)
+    motion.viewTransitionName="md-pin-"+n.id.replace(/[^a-zA-Z0-9_-]/g,"")
+  if (p.persistent!=="yes" && !design && !c.sequencing && entrances.includes(p.entrance)) {
     motion.animation =
       "pt-" +
       p.entrance +
@@ -360,14 +476,42 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
   const ref = useRef<HTMLDialogElement>(null)
   const [panel, show] = useState(0)
   const child = (nodes = n.children) => <Blocks {...{ nodes, record, stack, locked }} />
-  const href = p.link && docs[p.link] ? pathOf(docs[p.link], docs) : safeURL(p.href)
+  const links=useContext(TriggerMap)
+  const attached=links.get(n.id)
+  function overlayBody(source:Block){
+    if(!source.children.length)return undefined
+    const scoped=new Map(links)
+    scoped.delete(source.p.triggerLayer)
+    return <TriggerMap.Provider value={scoped}>
+      <div className="md-site md-overlay-body" data-doc={c.page.id} data-content={source.p.component.slice(7)}>
+        {child(source.children)}
+      </div>
+    </TriggerMap.Provider>
+  }
+  const clickOverlay=attached?.some(o=>overlayEvent(o)==="Click")
+  function withTrigger(target:React.ReactElement){
+    if(!attached?.length||design||c.inline)return target
+    const interactive=["input","button","textarea","select"].includes(p.tag)||(!clickOverlay&&!!href)||(!clickOverlay&&!!p.action)||
+      ["button","switch","checkbox","input","textarea","select","toggle","slider","combobox","input-otp","input-group"].includes(p.component?.slice(7))
+    return <Suspense fallback={target}><OverlayTriggers
+      sources={attached.map(o=>({id:o.id,p:props(o,record,docs),body:overlayBody(o)}))}
+      focusable={!interactive} click={!!clickOverlay}
+      handlers={c.uiHandlers} bindings={c.uiBindings}>{target}</OverlayTriggers></Suspense>
+  }
+  const href = clickOverlay ? "" : p.link && docs[p.link] ? pathOf(docs[p.link], docs) : safeURL(p.href)
+  const boxLink=isBox(n)&&!!href
+  const activeLink=!!href&&href===pathOf(c.page,docs)
+  if(activeLink){
+    if(/^#[a-f0-9]{6}$/i.test(p.activeColor))motion.color=p.activeColor
+    if(/^#[a-f0-9]{6}$/i.test(p.activeBackground))motion.backgroundColor=p.activeBackground
+  }
   function act() {
     if (design) return
     if (p.action === "Navigate" && href) {
       const d = Object.values(docs).find((d) => pathOf(d, docs) === href)
       if (c.preview || (c.siteId==="export" && d)) {
         if (d) c.open?.(d.id)
-      } else location.assign(href)
+      } else location.assign(withQuery(href, docs))
     }
     if (p.action === "Next") show((i) => (i + 1) % Math.max(n.children.length, 1))
     if (p.action === "Open") ref.current?.showModal()
@@ -428,7 +572,7 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
             : c.edit?.(id, docs[p.record] || record)
         },
       }
-    : p.action
+    : p.action && !clickOverlay
       ? {
           role: "button",
           tabIndex: 0,
@@ -437,7 +581,8 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
           onKeyDown: (e: React.KeyboardEvent) => {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault()
-              act()
+              if(n.type==="Button"){const notice=readNotice(p.clickNotice);if(notice)notify(notice)}
+            act()
             }
           },
         }
@@ -446,6 +591,10 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
     href ? (
       <a
         href={href}
+        aria-current={activeLink?"page":undefined}
+        aria-label={p.label || (boxLink ? walk(n.children).find(child=>child.p.text)?.p.text || n.name : undefined)}
+        className={boxLink?"md-box-target":undefined}
+        onClickCapture={e=>{if(!c.preview&&!design)e.currentTarget.href=withQuery(href,docs)}}
         onClick={(e) => {
           if (c.preview || design) {
             e.preventDefault()
@@ -471,6 +620,8 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
     return config?<SplitText key={p.text+String(links)} text={p.text} links={links} config={config} p={p} data={c.scene||(docs[stack[0]]||c.page).data} editing={!!c.sequencing}/>:<Inline text={p.text} links={links}/>
   }
   const content = () => {
+    if(design && !locked && hasPanels(n))return p.component==="shadcn/card"
+      ? <CardCanvas owner={n} render={child}/> : <PanelCanvas owner={n} render={child}/>
     switch (n.type) {
       case "Heading":
         return React.createElement(
@@ -509,6 +660,7 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
           </ul>
         )
       case "Image":
+        if(p.icon)return link(<VectorIcon p={p}/>)
         return link(
           safeURL(p.src) ? (
             <img
@@ -544,6 +696,21 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
           ),
         )
       case "Component":
+        if (p.component?.startsWith("shadcn/") && p.version === "1"){
+          const panels = !hasPanels(n) ? undefined : p.component==="shadcn/card"
+            ? cardGroups(n).flatMap(({slot,layers})=>layers
+                .filter(item=>item.type!=="Stack"||item.children.length)
+                .map(item=>({item,name:slot})))
+            : n.children.map(item=>({item,name:item.name}))
+          return <Suspense fallback={null}><Shadcn
+            panels={panels?.map(({item,name})=>({id:item.id,name,content:<React.Fragment key={item.id}>{child([item])}</React.Fragment>}))}
+            body={overlayEvent(n)?overlayBody(n):undefined}
+            p={clickOverlay&&p.component==="shadcn/button"?{...p,link:""}:p}
+            layerId={id} handlers={c.uiHandlers} bindings={c.uiBindings} design={!!design}/>
+          </Suspense>
+        }
+        if (p.component === "DocumentationCode" && p.version === "1")
+          return <DocumentationCode code={p.code} label={p.label} siteId={c.siteId} editing={!!design} />
         return (
           <Registered
             name={p.component}
@@ -564,7 +731,7 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
               .sort((a, b) => (b.data.date || "").localeCompare(a.data.date || ""))
               .map((x) => (
                 <li key={x.id}>
-                  <a href={pathOf(x, docs)} onClick={() => c.preview && c.open?.(x.id)}>
+                  <a onClickCapture={e=>{if(!c.preview)e.currentTarget.href=withQuery(pathOf(x,docs),docs)}} href={pathOf(x, docs)} onClick={() => c.preview && c.open?.(x.id)}>
                     {x.title}
                   </a>
                 </li>
@@ -599,6 +766,16 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
           <video src={safeURL(p.src) || undefined} controls />
         )
       case "HTML":
+        if (n.p.sandboxSource) return (
+          <iframe
+            key={c.pendingWidgetSources?.includes(n.p.sandboxSource) ? "review" : "active"}
+            title={n.name || "Custom widget"}
+            sandbox={c.pendingWidgetSources?.includes(n.p.sandboxSource) ? "" : "allow-scripts"}
+            referrerPolicy="no-referrer"
+            style={{display:"block",width:"100%",height:"100%",border:0,pointerEvents:design?"none":undefined}}
+            srcDoc={'<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: blob:; base-uri \'none\'; form-action \'none\'"><style>body{margin:0}*{box-sizing:border-box}</style>'+n.p.sandboxSource}
+          />
+        )
         return (
           <div
             className={n.p.gutenberg ? "article-blocks" : undefined}
@@ -606,6 +783,8 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
           />
         )
       case "Button":
+        if (p.control&&!clickOverlay) return <button type="button" onClick={design ? undefined : e=>void activateControl(e.currentTarget,p.control,new URL(pathOf(c.page,docs),location.href).href)}>{p.text}</button>
+        if (p.clickNotice&&!clickOverlay&&!href&&!p.action) return <button type="button">{p.text}</button>
         return link(<span>{p.text}</span>)
       case "Navigation":
         return (
@@ -625,7 +804,7 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
         if (!w || w.kind !== "widget" || stack.includes(w.id) || stack.length > 12)
           return design ? "Choose a widget" : null
         const layers = widgetLayers(w, n, p)
-        return <Blocks nodes={layers} record={record} stack={[...stack, w.id]} locked={id} />
+        return <Blocks root nodes={layers} record={record} stack={[...stack, w.id]} locked={id} />
       }
       case "Body":
         return design ? "Story content · managed in Write" : null
@@ -654,6 +833,9 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
         ))
       case "Tabs":
       case "Slider":
+        if(n.type==="Slider" && p.presentation==="coverflow" && n.children.length) {
+          return <Coverflow slides={n.children.map(slide=>({id:slide.id,content:child([slide])}))}/>
+        }
         return (
           <>
             <div className="md-tabs">
@@ -703,6 +885,51 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
         return child()
     }
   }
+  if (p.tag && !editing) {
+    const tag = semanticTag(p.tag)
+    const control = clickOverlay?"":p.control
+    const url = tag === "iframe" ? (/^https:\/\/www\.youtube-nocookie\.com\/embed\/[\w-]+/.test(p.src) ? p.src : undefined) : safeURL(p.src) || undefined
+    const currentPath=pathOf(c.page,docs)
+    const active = tag==="a" && (href===currentPath || p.activePaths?.split(" ").includes(currentPath)) && p.classes?.split(" ").includes("nav-link")
+    const styleText = n.styles.desktop && Object.keys(n.styles.desktop).length || n.styles.phone || n.styles.tablet
+    const variants = tag==="img" && url ? docs.site.data["variants_"+url.split("/").pop()?.split(".")[0]] : undefined
+    const sizes = p.sizes || (n.bind.src==="cover" ? (c.page.kind==="article" ? "100vw" : "(max-width: 768px) 100vw, 260px") : undefined)
+    const attrs = {
+      // Cover slots keep their accessible name even when the asset fails.
+      ...(tag === "img" && n.bind.src === "cover" ? {
+        onError: (event: React.SyntheticEvent<HTMLImageElement>) => {
+          event.currentTarget.dataset.coverUnavailable = "true"
+        },
+        onLoad: (event: React.SyntheticEvent<HTMLImageElement>) => {
+          delete event.currentTarget.dataset.coverUnavailable
+        },
+      } : {}),
+      decoding:tag==="img" && variants?"async" as const:undefined,
+      srcSet:variants && /^([a-z0-9./_-]+ [0-9]+w,?)+$/.test(variants) ? variants : undefined,
+      sizes:variants ? sizes : undefined,
+      ref:element, className:[p.classes,code,active?"nav-link-active":"",design && c.selected===id?"md-picked":""].filter(Boolean).join(" "),
+      "data-layer":id, "data-source-layer":c.preview && locked ? n.id : undefined, "data-record":record.id, "data-control":control,
+      "data-drawer":p.drawer, "data-overlay":p.overlay, "data-submenu":p.submenu,
+      "aria-label":p.label, title:p.tooltip, href:tag==="a"?href:undefined,
+      src:tag==="img"||tag==="iframe"?url:undefined, alt:tag==="img"?p.alt:undefined,
+      width:p.width,height:p.height,
+      ...edit,
+      ...(!design && (control || href) ? {onClick:(e:React.MouseEvent<HTMLElement>)=>{
+        const root = e.currentTarget.closest(".md-site")
+        if(control){
+          e.preventDefault()
+          void activateControl(e.currentTarget,control,new URL(pathOf(c.page,docs),location.href).href)
+        } else if(href){
+          if(root?.hasAttribute("data-menu-open")) void activateControl(e.currentTarget,"menu","")
+          const target=Object.values(docs).find(d=>pathOf(d,docs)===href)
+          if(target && c.open){e.preventDefault();c.open(target.id)}
+          else if(c.preview && !target && /^(https?:|tel:|mailto:)/.test(href))window.open(href,"_blank","noopener,noreferrer")
+        }
+      }}:{})
+    }
+    const children = p.text !== undefined ? p.text : child()
+    return <>{styleText && <style>{sheet}</style>}{withTrigger(React.createElement<typeof attrs>(tag,attrs,["img","br","hr"].includes(tag)?undefined:children))}</>
+  }
   const hidden = p.when && !props({ ...n, p: {}, bind: { test: p.when } }, record, docs).test
   if (hidden && !design) return null
   if (!design && n.type === "Image" && record.kind === "article" && !safeURL(p.src)) return null
@@ -723,7 +950,7 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
             ? timelineCSS(code, p, c.scene || (docs[stack[0]] || c.page).data, !!c.sequencing)
             : "")}
       </style>
-      <div
+      {withTrigger(<div
         className={[
           "md-layer",
           record.kind === "article" &&
@@ -741,12 +968,21 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
         ].join(" ")}
         ref={element}
         style={motion}
+        role={p.navigationLabel?"navigation":undefined}
+        aria-label={p.navigationLabel||undefined}
+        data-safe-area={p.safeArea}
+        data-reserve-bottom={p.reserveBottom}
+        data-md-persistent={p.persistent==="yes"||undefined}
+        data-active-motion={activeLink?p.activeMotion:undefined}
         data-pin={c.play ? p.pin || undefined : undefined}
         data-composition={p.composition || undefined}
         data-hover={!design && !c.sequencing ? p.hover : undefined}
         id={p.anchor || undefined}
         data-record={record.id}
         data-layer={id}
+        data-source-layer={c.preview && locked ? n.id : undefined}
+        onClickCapture={!design&&n.type==="Button"&&p.clickNotice?()=>{const notice=readNotice(p.clickNotice);if(notice)notify(notice)}:undefined}
+        data-tracking-id={n.type==="Button" ? p.trackingId || undefined : undefined}
         {...edit}
       >
         {design && editing ? (
@@ -770,10 +1006,11 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
         ) : (
           content()
         )}
+        {boxLink&&!design&&link(null)}
         {p.caption && ["Image", "Audio", "Video"].includes(n.type) && (
           <span className="md-caption">{p.caption}</span>
         )}
-      </div>
+      </div>)}
     </>
   )
 }
@@ -796,6 +1033,7 @@ function Navigation({
     return (
       <a
         key={d.id}
+        onClickCapture={e=>{if(!preview&&!design)e.currentTarget.href=withQuery(pathOf(d,docs),docs)}}
         href={pathOf(d, docs)}
         draggable={editable ? false : undefined}
         title={editable ? "Double-click to edit label" : undefined}
@@ -879,8 +1117,13 @@ function Results({ n, p, record, stack, locked }: Render & { n: Block; p: Dict }
             ? a.title.localeCompare(b.title)
             : (b.data.date || "").localeCompare(a.data.date || ""),
         )
+  if (p.firstSlugs && !q && !Object.values(facets).some(Boolean)) {
+    const order = new Map(p.firstSlugs.split(",").map((slug,i)=>[slug,i]))
+    items.sort((a,b)=>(order.get(a.slug)??order.size)-(order.get(b.slug)??order.size))
+  }
   const last = Math.max(0, Math.ceil(items.length / size) - 1)
   const current = Math.min(page, last)
+  const infinite = p.pagination === "scroll" && !design
   const filtered = !!q || Object.values(facets).some(Boolean)
   return (
     <>
@@ -980,14 +1223,15 @@ function Results({ n, p, record, stack, locked }: Render & { n: Block; p: Dict }
             ))}
         </div>
       )}
-      <div className="md-results">
-        {items.slice(current * size, (current + 1) * size).map((d) => (
+      <div className={p.resultClass || "md-results"}>
+        {items.slice(infinite ? 0 : current * size, (current + 1) * size).map((d) => (
           <div key={d.id}>
             {stack.includes(n.id) ? null : (
               <Blocks nodes={n.children} record={d} stack={[...stack, n.id]} locked={locked} />
             )}
           </div>
         ))}
+        {infinite && current < last && <MoreResults more={()=>go(current+1)} />}
       </div>
       {!items.length &&
         (design ? (
@@ -995,7 +1239,7 @@ function Results({ n, p, record, stack, locked }: Render & { n: Block; p: Dict }
         ) : (
           p.empty || "No results"
         ))}
-      {items.length > size && (
+      {!infinite && items.length > size && (
         <div className="md-tabs">
           <button disabled={!current} onClick={() => go(current - 1)}>
             Previous
@@ -1016,14 +1260,18 @@ function Inquiry({ id, text, config }: { id: string; text: string; config: Dict 
   const [state, set] = useState("")
   return (
     <form
-      id="contact" className="md-inquiry"
+      id="contact" className="md-inquiry" data-tracking-id={config.trackingId||undefined}
       style={{"--form-radius":(config.formRadius||"8")+"px","--form-accent":config.formAccent||"var(--accent)","--form-font":config.formFont||"inherit"} as React.CSSProperties}
       onSubmit={async (e) => {
         e.preventDefault()
         const form = e.currentTarget
         const values=Object.fromEntries(new FormData(form))
         try{validateAnswers(config,values)}catch(e){return set((e as Error).message)}
-        if (preview || design || siteId==="export") return set("Preview only · "+(config.success||"Message received."))
+        if (preview || design || siteId==="export") {
+          const notice=readNotice(config.successNotice)
+          if(!design&&notice)notify({...notice,target:"Preview only · "+notice.target})
+          return set("Preview only · "+(config.success||"Message received."))
+        }
         set("Sending…")
         try {
           const res = await fetch("/api/studio/" + siteId, {
@@ -1031,9 +1279,14 @@ function Inquiry({ id, text, config }: { id: string; text: string; config: Dict 
             body: JSON.stringify({ op: "form", id, ...values }),
           })
           if (!res.ok) throw Error()
+          form.dispatchEvent(new Event("prototype:form-success",{bubbles:true}))
           form.reset()
+          const notice=readNotice(config.successNotice)
+          if(notice)notify(notice)
           set(config.success || "Message received.")
         } catch {
+          const notice=readNotice(config.errorNotice)
+          if(notice)notify(notice)
           set(config.failure || "Could not send. Please try again.")
         }
       }}
@@ -1056,4 +1309,14 @@ function Inquiry({ id, text, config }: { id: string; text: string; config: Dict 
       {state&&<output role="status">{state}</output>}
     </form>
   )
+}
+
+function withQuery(href:string,docs:Library){
+  if(docs.site.data.preserveQuery!=="yes"||!href.startsWith("/")||href.startsWith("//"))return href
+  const destination=new URL(href,location.href)
+  if(destination.origin!==location.origin)return href
+  for(const [key,value] of new URLSearchParams(location.search)){
+    if(!destination.searchParams.has(key))destination.searchParams.set(key,value)
+  }
+  return destination.href
 }

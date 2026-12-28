@@ -1,3 +1,5 @@
+import { marketId, marketSchema, marketSite } from "./marketTemplate"
+import { applyStyle } from "./setup"
 import { availableTenantName } from "../lib/tenant-hosts"
 import type { Library } from "./model"
 import type { Prisma } from "@/generated/client"
@@ -176,15 +178,30 @@ export async function provisionProject(
 
   const type = formData.get("starter")
   if (type) {
+    const asset = typeof type === "string" && marketId.test(type) ? type : ""
     const input = command.parse({
       op: "start",
-      starter: type,
+      starter: asset ? "Blank" : type,
       accent: formData.get("accent") || undefined,
       palette: formData.get("palette") || undefined,
       typeface: formData.get("typeface") || undefined,
     })
     if (input.op !== "start") throw Error("Invalid starting point")
-    await initialize(tx, site.id, userId, input, await originals(site.id, tx), demo)
+    let customize = demo
+    if (asset) {
+      const installed = await tx.studioInstallation.findUnique({
+        where: { id: JSON.stringify([userId, asset]) },
+      })
+      if (!installed) throw Error("Install this template in Marketplace first.")
+      const row = await tx.studioMarketTemplate.findUniqueOrThrow({ where: { id: asset } })
+      const library = marketSite(marketSchema.parse(JSON.parse(row.blueprint)), title)
+      applyStyle(library.site.data, input)
+      customize = (docs) => {
+        Object.assign(docs, library)
+        demo?.(docs)
+      }
+    }
+    await initialize(tx, site.id, userId, input, await originals(site.id, tx), customize)
   }
   return site
 }

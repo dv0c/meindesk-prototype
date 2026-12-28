@@ -38,4 +38,6 @@ export const catalog = [
     section,
   })),
 ]
-export type MarketItem = (typeof catalog)[number]
+export type MarketItem = (typeof catalog)[number] & {
+  template?: import("./marketTemplate").MarketTemplate
+}

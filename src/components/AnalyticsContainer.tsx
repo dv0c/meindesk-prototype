@@ -1,5 +1,6 @@
 "use client"
 
+import {DashboardReports} from "@/builder/DashboardReports"
 import { AnalyticsCards } from "@/components/AnalyticsCards"
 import { AnalyticsCharts } from "@/components/AnalyticsChart"
 import { AnalyticsLogs } from "@/components/AnalyticsLogs"
@@ -54,6 +55,7 @@ function AnalyticsDashboard({
 
     return (
         <SiteContainer className="flex flex-1 flex-col gap-4 p-5">
+            <DashboardReports siteId={siteId}/>
             <AnalyticsFilterBar siteId={siteId} onExport={handleExport} />
 
             <div className="flex items-center justify-end gap-2">

@@ -1,0 +1,5 @@
+export const agentProps = new Set(
+  "text level href src alt caption widget source action trigger entrance hover duration delay ease placeholder target label name required type columns count limit layout align link transition category price format title autoplay loop muted poster formFields messageLabel success error minimum extra record".split(
+    " ",
+  ),
+)

@@ -109,13 +109,21 @@ export function parent(nodes: Block[], id: string): Block | undefined {
 }
 export function copy(nodes: Block[]) {
   const out = structuredClone(nodes)
-  for (const n of walk(out)) n.id = uid()
+  const all = walk(out)
+  const ids = new Map(all.map((n) => [n.id, uid()]))
+  for (const n of all) {
+    n.id = ids.get(n.id)!
+    if(n.p.triggerLayer && n.p.triggerLayer!=="@builtin") n.p.triggerLayer=ids.get(n.p.triggerLayer)||""
+    const original = ids.get(n.p.abOriginal)
+    if (original) n.p.abOriginal = original
+    else delete n.p.abOriginal
+  }
   return out
 }
 export function move(nodes: Block[], id: string, to: string, index: number) {
   const item = find(nodes, id),
     target = to ? find(nodes, to)?.children : nodes
-  if (!item || !target || find([item], to)) return
+  if (item?.p.abOriginal || !item || !target || find([item], to)) return
   const from = parent(nodes, id)?.children || nodes
   const i = from.indexOf(item)
   from.splice(i, 1)
@@ -147,12 +155,41 @@ export function mergeNodes(nodes: Block[], changes: Record<string, Patch> = {}):
     }
   })
 }
-export function layout(d: Doc, docs: Library) {
+// Variant roots stay in the document for native editing, validation and undo.
+export function layerPairs(d: Doc) {
+  if (d.kind !== "page") return []
+  const originals = walk(d.nodes.filter((n) => !n.p.abOriginal))
+  return d.nodes.flatMap((b) => {
+    if (!b.p.abOriginal || !["Section", "Button"].includes(b.type)) return []
+    const a = originals.find((n) => n.id === b.p.abOriginal && n.type === b.type)
+    return a ? [{ a, b }] : []
+  })
+}
+export function variantNodes(d: Doc, activeB?: string | string[]) {
+  const selected = new Set(Array.isArray(activeB) ? activeB : [activeB])
+  const replacements = new Map(
+    activeB
+      ? layerPairs(d)
+          .filter(({ b }) => selected.has(b.id))
+          .map(({ a, b }) => [a.id, b])
+      : [],
+  )
+  function visible(nodes: Block[]): Block[] {
+    return nodes.flatMap((n) => {
+      if (n.p.abOriginal) return []
+      const item = replacements.get(n.id) ?? n
+      return [{ ...item, children: visible(item.children) }]
+    })
+  }
+  return d.kind === "page" && walk(d.nodes).some((n) => n.p.abOriginal) ? visible(d.nodes) : d.nodes
+}
+export function layout(d: Doc & { activeB?: string | string[] }, docs: Library) {
+  const content = variantNodes(d, d.activeB)
   const template = docs[d.data.template]
-  if (!template || template.kind !== "template") return d.nodes
+  if (!template || template.kind !== "template") return content
   function insert(nodes: Block[]): Block[] {
     return nodes.flatMap((n) =>
-      n.type === "Body" ? d.nodes : [{ ...n, children: insert(n.children) }],
+      n.type === "Body" ? content : [{ ...n, children: insert(n.children) }],
     )
   }
   return insert(mergeNodes(template.nodes, d.overrides))
@@ -296,6 +333,7 @@ export function validateRelease(docs: Library) {
             "coverAlt",
             "category",
             "excerpt",
+            "summary",
             "cover",
             "date",
             "price",
@@ -320,7 +358,7 @@ export function validateRelease(docs: Library) {
     if (path) {
       if (
         (d.id !== "home" && !d.slug) ||
-        d.slug.split("/").some((s) => s && slugify(s) !== s) ||
+        d.slug.split("/").some((s) => s && slugify(s) !== s && !(d.data.preservePath === "yes" && /^[a-zA-Z0-9_!"':-]+$/.test(s))) ||
         d.slug.includes("//") ||
         d.slug.startsWith("/") ||
         d.slug.endsWith("/") ||

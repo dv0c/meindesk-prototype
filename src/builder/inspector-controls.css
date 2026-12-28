@@ -1,0 +1,152 @@
+.ms.fr .ms-right .fr-inspect .fr-align {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  align-items: center;
+  padding: 9px 5px;
+  border-block: 1px solid #222;
+}
+.ms.fr .ms-right .fr-inspect .fr-align button {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: 30px;
+  background: none;
+  color: #868686;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.ms.fr .ms-right .fr-inspect .fr-align button:hover {
+  color: white;
+  background: #292929;
+}
+.ms.fr .ms-right .fr-inspect .fr-align button:active {
+  color: #09f;
+}
+.ms.fr .ms-right .fr-inspect .fr-align svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.55;
+}
+.ms.fr .ms-right .dimension-panel summary::after {
+  display: none;
+}
+.ms.fr .ms-right .dimension-panel summary button {
+  padding: 0;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  background: none;
+  color: #999;
+}
+.ms.fr .dimension-rows {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 2px;
+  --key: 39%;
+}
+.dimension-row {
+  display: grid;
+  grid-template-columns: var(--key) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  position: relative;
+}
+.dimension-row > span {
+  padding-left: 7px;
+  text-transform: capitalize;
+  color: #ccc;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.ms.fr .ms-right .dimension-row :is(input, button.bd-choice) {
+  background: #202020;
+  border: 1px solid transparent;
+  color: #fafafa;
+  font-size: 12px;
+  height: 30px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 7px;
+  border-radius: 8px;
+  gap: 2px;
+  transition: background 0.15s;
+}
+.ms.fr .ms-right .dimension-row :is(input, button.bd-choice):hover {
+  background: #292929;
+}
+.ms.fr .ms-right .dimension-row :is(input, button.bd-choice):focus-visible {
+  outline: 1px solid #09f;
+}
+.ms.fr .ms-right .dimension-row button.bd-choice svg {
+  width: 12px;
+  flex-shrink: 0;
+  color: #999;
+}
+.ms.fr .ms-right .dimension-rows :is(.dimension-lock, .dimension-remove) {
+  position: absolute;
+  left: calc(var(--key) - 21px);
+  top: 22px;
+  width: 22px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: none;
+  color: #999;
+}
+.ms.fr .ms-right .dimension-lock:before,
+.ms.fr .ms-right .dimension-lock:after {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: 10px;
+  width: 6px;
+  height: 8px;
+  border: 1.5px solid #555;
+  border-width: 2px 0 0 2px;
+  border-radius: 4px 0 0 0;
+}
+.ms.fr .ms-right .dimension-lock:after {
+  top: auto;
+  bottom: -7px;
+  transform: scaleY(-1);
+}
+.ms.fr .ms-right .dimension-lock svg {
+  width: 12px;
+}
+.ms.fr .ms-right .dimension-rows .dimension-remove {
+  top: 2px;
+  opacity: 0;
+}
+.ms.fr .ms-right .dimension-row:is(:hover, :focus-within) .dimension-remove {
+  opacity: 1;
+}
+.ms.fr .ms-right .dimension-rows button:is(:hover, [aria-pressed="true"]) {
+  color: white;
+}
+.size-options {
+  background: #242424;
+  color: #fff;
+  box-shadow: 0 5px 16px #0003;
+  border: 1px solid #353535;
+  border-radius: 14px;
+  padding: 5px;
+  min-width: 112px;
+  z-index: 10001;
+  font: 12px system-ui;
+}
+.size-options [role="menuitem"] {
+  padding: 7px 10px;
+  cursor: pointer;
+  outline: none;
+  border-radius: 7px;
+}
+.size-options [data-highlighted] {
+  background: #087ada;
+}

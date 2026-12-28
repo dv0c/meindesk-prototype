@@ -1,3 +1,4 @@
+import { mergeCanvas } from "./canvasMerge"
 import { useEffect, useRef, useState } from "react"
 import { type Library, type Workspace } from "./model"
 export async function request(url: string, payload?: unknown) {
@@ -16,8 +17,9 @@ export async function request(url: string, payload?: unknown) {
   if (!res.ok || value?.error) throw Error(value?.error || "Unable to connect")
   return value
 }
-export function useWorkspace(siteId: string, initial: Workspace | null) {
-  const url = "/api/team/" + siteId + "/studio"
+export function useWorkspace(siteId: string, initial: Workspace | null, revision?: number) {
+  const template = siteId.startsWith("market-")
+  const url = template ? "/api/studio/market-templates/" + siteId : "/api/team/" + siteId + "/studio"
   const [w, set] = useState(initial)
   const [docs, render] = useState<Library>(initial?.docs || {})
   const [status, notify] = useState("")
@@ -64,9 +66,47 @@ export function useWorkspace(siteId: string, initial: Workspace | null) {
     })
     return task
   }
+  function integrate(next: Workspace) {
+    const prior = base.current
+    if (!prior || next.generation <= prior.generation) return
+    const merged = mergeCanvas(prior.docs, current.current, next.docs)
+    const clean = JSON.stringify(merged) === JSON.stringify(next.docs)
+    base.current = next
+    set(next)
+    replace(clean ? next.docs : merged)
+    // An old snapshot must never undo a teammate's work.
+    setUndo([])
+    setRedo([])
+    previousGesture.current = undefined
+    setSaveError("")
+    warn("")
+    notify(clean ? "Synced" : "Saving…")
+  }
+  function sync(generation: number) {
+    if (!base.current || generation <= base.current.generation) return
+    void enqueue(async () => {
+      if (!base.current || generation <= base.current.generation) return
+      const next =
+        siteId === "try"
+          ? JSON.parse(localStorage.getItem("prototype:try:1") || "null")
+          : await request(url)
+      if (next) integrate(next)
+    })
+  }
   async function flush(label?: string) {
     try {
-      await persist(label)
+      try {
+        await persist(label)
+      } catch (e) {
+        if (
+          siteId === "try" ||
+          !(e instanceof Error) ||
+          !e.message.startsWith("Another editor saved")
+        )
+          throw e
+        integrate(await request(url))
+        await persist(label)
+      }
       setSaveError("")
     } catch (error) {
       setSaveError((error as Error).message)
@@ -94,7 +134,7 @@ export function useWorkspace(siteId: string, initial: Workspace | null) {
       warn("")
       return
     }
-    const metadata = await request(url, {
+    const metadata = await request(url, template ? {op:"save",revision,generation:old.generation,docs:now} : {
       op: "save",
       changes,
       deleted,
@@ -167,9 +207,11 @@ export function useWorkspace(siteId: string, initial: Workspace | null) {
   }
   return {
     url,
+    snapshot: () => base.current,
     w,
     docs,
     beforeLeave,
+    sync,
     status: docs !== w?.docs ? (saveError ? "Unsaved" : "Saving") : status,
     failedSave: !!saveError && issue === saveError && docs !== w?.docs,
     issue,

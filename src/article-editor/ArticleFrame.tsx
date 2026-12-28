@@ -24,8 +24,8 @@ type Props = {
   canRedo: boolean
   travel: (back: boolean) => void
   parts: unknown[]
-  change: (parts: Part[]) => boolean
-  rename: (title: string) => void
+  change: (parts: Part[], gesture?: symbol) => boolean
+  rename: (title: string, gesture?: symbol) => void
   exit: () => void
   preview: () => void
   save: () => void

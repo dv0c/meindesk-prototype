@@ -1,0 +1,11 @@
+{
+  "name":"Horizon Studio","description":"An independent design studio with a project overview and enquiry form.",
+  "brand":"Horizon","ink":"#15161a","paper":"#fffaf3","accent":"#ff8738","font":"editorial",
+  "pages":[
+    {"slug":"home","title":"Home","sections":[
+      {"layout":"hero","title":"Design in motion","body":"Identity and motion for cultural spaces.","button":{"label":"Get in touch","to":"contact"}},
+      {"layout":"cards","title":"Practice","body":"From print to screens.","tone":"ink","items":[{"title":"Print","body":"Book design and typography."},{"title":"Motion","body":"Animated identities."}]}
+    ]},
+    {"slug":"contact","title":"Contact","sections":[{"layout":"contact","title":"Start a project","body":"Tell us about your project."}]}
+  ]
+}

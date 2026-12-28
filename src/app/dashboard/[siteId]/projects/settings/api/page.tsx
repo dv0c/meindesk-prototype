@@ -1,5 +1,9 @@
+import { openDocumentation } from "@/app/prototype/docs/create"
+import { docsPage } from "@/builder/docsTemplate"
+import { workspace } from "@/builder/repository"
+import { Button } from "@/components/ui/button"
 
-import {Ui} from "@/builder/Preferences"
+import { Ui } from "@/builder/Preferences"
 import { getActiveTeam } from "@/lib/actions/helpers/team"
 import { ApiPlayground } from "@/components/Settings/ApiPlayground"
 import { redirect } from "next/navigation"
@@ -10,30 +14,48 @@ export default async function ApiSettingsPage({ params }: { params: Promise<{ si
 
   if (!team) return redirect("/dashboard")
 
+  const current = await workspace(team.id)
+  const page = current && docsPage(current.docs)
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-lg font-medium"><Ui text="API Connections" /></h3>
+        <h3 className="text-lg font-medium">
+          <Ui text="API Connections" />
+        </h3>
         <p className="text-sm text-muted-foreground">
           <Ui text="Inspect published content and test endpoints for this project." />
         </p>
       </div>
 
-      <div className="ws-settings-card">
-        <h3><Ui text="Published website" /></h3>
-        <code><Ui text="GET /api/v1/" />{siteId}<Ui text="/render" /></code>
-        <p>
-          <Ui text="Use this endpoint for Prototype pages, sections, articles, and products. Publish a first version to make the data available. Drafts require a preview token." />
-        </p>
-        <a
-          className="font-medium underline underline-offset-4"
-          href={`/prototype/${siteId}/developers`}
-        >
+      <form
+        action={openDocumentation.bind(null, team.id)}
+        className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-5"
+      >
+        <div>
+          <h4 className="font-semibold">{page?.title || "API documentation"}</h4>
+          <p className="text-sm text-muted-foreground">
+            {!current
+              ? "Set up the Visual Builder before adding documentation."
+              : !page
+                ? "Start with the React and Next.js guide as an editable draft."
+                : current.live[page.id] === current.draft[page.id]
+                  ? "Published"
+                  : "Draft · Publish in Studio to update the public guide."}
+          </p>
+        </div>
+        <Button type="submit" variant="outline">
+          {!current ? "Set up Studio" : page ? "Edit in Studio" : "Create docs page"}
+        </Button>
+      </form>
+      <ApiPlayground siteId={team.id} />
+      <div className="flex flex-wrap gap-5 text-sm font-medium underline underline-offset-4">
+        <a href={`/prototype/docs?site=${team.id}#react`}>
+          <Ui text="React integration guide" />
+        </a>
+        <a href={`/prototype/${team.id}/developers`}>
           <Ui text="Get section IDs and Next.js examples" />
         </a>
       </div>
-
-      <ApiPlayground siteId={team.id} />
     </div>
   )
 }

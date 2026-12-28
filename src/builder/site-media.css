@@ -1,0 +1,121 @@
+dialog.site-picker {
+  margin: auto;
+  padding: 0;
+  width: min(720px, 94vw);
+  max-height: 90dvh;
+  border: 1px solid #404044;
+  border-radius: 16px;
+  color: #eee;
+  background: #1d1d20;
+  box-shadow: 0 20px 70px #0006;
+  font:
+    13px/1.4 system-ui,
+    sans-serif;
+  color-scheme: dark;
+}
+.site-picker::backdrop {
+  background: #08080b99;
+}
+.site-picker-body {
+  display: flex;
+  flex-direction: column;
+  height: min(560px, 85dvh);
+}
+.site-picker header,
+.site-picker-tools,
+.site-picker label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.site-picker header {
+  padding: 16px 18px;
+  font-size: 16px;
+}
+.site-picker header button {
+  margin-left: auto;
+}
+.site-picker button {
+  cursor: pointer;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: #ccc;
+  background: #2b2b30;
+}
+.site-picker button:hover {
+  background: #39393f;
+  color: white;
+}
+.site-picker button:active {
+  opacity: 0.9;
+}
+.site-picker button:focus-visible,
+.site-picker label:focus-within {
+  outline: 2px solid #55b4ff;
+}
+.site-picker button[aria-pressed="true"] {
+  color: #82ceff;
+  background: #18384f;
+}
+.site-picker-tools {
+  flex-wrap: wrap;
+  padding: 0 18px 16px;
+}
+.site-picker label {
+  flex: 1 1 190px;
+  background: #28282d;
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+.site-picker input {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  outline: none;
+  color: inherit;
+}
+.site-picker-results {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  padding: 2px 18px 16px;
+}
+.site-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(138px, 100%), 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.site-picker-grid button {
+  min-width: 0;
+  padding: 5px;
+  text-align: left;
+}
+.site-picker-grid button:hover {
+  box-shadow: 0 0 0 1px #55b4ff;
+}
+.site-picker-grid img {
+  width: 100%;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  border-radius: 5px;
+  background: #161618;
+}
+.site-picker-grid span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 7px 4px 3px;
+}
+.site-picker footer,
+.site-picker p {
+  padding: 13px 18px;
+  color: #b5b5bf;
+}
+.site-picker footer {
+  border-top: 1px solid #333338;
+  font-size: 12px;
+}

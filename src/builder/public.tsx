@@ -1,8 +1,12 @@
+import { AnalyticsTracker } from "@/components/AnalyticsTracker"
+import { createAnalyticsIngestToken } from "@/lib/security/analytics-ingest-token"
+import { cookies } from "next/headers"
+import { arm, servingTests, studies } from "@/lib/analytics/experiments"
 import { articleExcerpt } from "./blog"
 import { cache } from "react"
 import { notFound, redirect } from "next/navigation"
 import { published } from "./repository"
-import { pathOf, safeURL } from "./model"
+import { layerPairs, pathOf, safeURL } from "./model"
 import { Sheet } from "./view"
 import { db } from "@/lib/db"
 type Route = {
@@ -106,5 +110,49 @@ export default async function PublicPage(route: Route) {
         <p>This website has not been published yet.</p>
       </main>
     )
-  return <Sheet {...{ siteId, page, docs }} />
+  const path = pathOf(page, docs)
+  const tests = servingTests(studies(site.settings), path)
+  let displayed: typeof page & { activeB?: string[] } = page
+  let exposure
+  if (tests.length) {
+    const visitor = (await cookies()).get("_md_vid")?.value
+    const seed = visitor || "v_" + crypto.randomUUID()
+    const pairs = new Map(layerPairs(page).map(({ b }) => ["layer:" + b.id, b.id]))
+    const activeB: string[] = []
+    const experiments: Record<string, string> = {}
+    for (const test of tests) {
+      const target = test.steps[1]
+      const layer = pairs.get(target)
+      const alternate =
+        target.startsWith("/") &&
+        Object.values(docs).find((d) => d.kind === "page" && pathOf(d, docs) === target)
+      if (!layer && !alternate) continue
+      const variant = test.winner ?? arm(test, seed)
+      if (!test.winner) experiments[test.id] = variant
+      if (variant === "B") {
+        if (layer) activeB.push(layer)
+        else if (alternate) displayed = alternate
+      }
+    }
+    if (activeB.length) displayed = { ...page, activeB }
+    const [testId] = Object.keys(experiments)
+    if (testId)
+      exposure = {
+        testId,
+        variant: experiments[testId],
+        experiments,
+        seed: visitor ? undefined : seed,
+      }
+  }
+  return (
+    <>
+      <Sheet siteId={siteId} docs={docs} page={displayed} />
+      <AnalyticsTracker
+        siteId={siteId}
+        pagePath={path}
+        exposure={exposure}
+        ingestToken={createAnalyticsIngestToken(siteId)}
+      />
+    </>
+  )
 }

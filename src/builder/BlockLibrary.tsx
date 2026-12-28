@@ -1,3 +1,6 @@
+import {canShare,iconBlock,mobileNavigation} from "./siteLayers"
+import {enablePanels} from "./panelLayers"
+import { groups as uiGroups, makeUI, titleOf } from "./shadcnCatalog"
 import { uiSections } from "./uiSections"
 import { type Block, type Doc, type Type, node } from "./model"
 import { listing, productCard, makeBlock, hero } from "./starters"
@@ -99,6 +102,9 @@ export function library(docs: Doc[], current: Doc, design: boolean, writerTypes:
     }
   if (design) {
     results.push(
+      {group:"Layout",key:"emptyStack",label:"Empty Stack",icon:Rows3,make:()=>node("Stack",{}, {minHeight:"48px"})},
+      {group:"Media",key:"svgIcon",label:"SVG Icon",icon:Image,make:()=>iconBlock()},
+      {group:"Layout",key:"mobileNavigation",label:"Mobile Bottom Navigation",icon:PanelTop,make:()=>{const bar=mobileNavigation(docs);if(!canShare(current))delete bar.p.globalScope;return bar}},
       {
         group: "Store",
         key: "products",
@@ -154,6 +160,21 @@ export function library(docs: Doc[], current: Doc, design: boolean, writerTypes:
       icon: LockKeyhole,
       make: routeGuide,
     })
+  if (design)
+    for (const [group, list] of Object.entries(uiGroups))
+      for (const key of list.split(" "))
+        results.push({
+          group,
+          key: "shadcn:" + key,
+          label: titleOf(key),
+          icon: Component,
+          make: () => {
+            const block=makeUI(key)
+            enablePanels(block)
+            if(group==="Overlays")block.p.triggerLayer=""
+            return block
+          },
+        })
   if (design) for (const section of uiSections) results.push({ ...section, icon: LayoutPanelTop })
   return results
 }

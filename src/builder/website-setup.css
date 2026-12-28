@@ -603,7 +603,7 @@
   }
   .setup .setup-fields button:not(:disabled):active,
   .setup .pt-primary:active {
-    transform: scale(0.965);
+    transform: translateY(-1px);
   }
   .setup-browser {
     transition: width 0.38s var(--setup-ease);

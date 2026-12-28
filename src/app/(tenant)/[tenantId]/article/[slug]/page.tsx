@@ -5,3 +5,5 @@ function articleRoute({params}:Args){
 }
 export function generateMetadata(args:Args){return pageMetadata(articleRoute(args))}
 export default function Page(args:Args){return PublicPage(articleRoute(args))}
+
+export const viewport = { viewportFit: "cover" as const }

@@ -1,0 +1,179 @@
+.api-guide {
+  background: white;
+  color: #212126;
+  min-height: 100vh;
+  font:
+    15px/1.6 system-ui,
+    sans-serif;
+}
+.api-guide > header {
+  position: sticky;
+  top: 0;
+  background: #fff;
+  z-index: 5;
+  border-bottom: 1px solid #e6e6e9;
+  color: #62626a;
+  font-size: 14px;
+}
+.api-guide > header > div,
+.guide-body {
+  max-width: 1130px;
+  margin: auto;
+  padding: 0 32px;
+}
+.api-guide > header > div,
+.api-guide > header a,
+.guide-body nav label,
+.api-guide figcaption,
+.api-guide figcaption button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.api-guide > header > div {
+  height: 64px;
+}
+.api-guide > header b {
+  font-size: 18px;
+  letter-spacing: -0.7px;
+  color: #19191c;
+}
+.api-guide > header a {
+  margin-left: auto;
+  font-size: 13px;
+  color: #232327;
+}
+.guide-body {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: clamp(36px, 7vw, 100px);
+  padding-bottom: 100px;
+}
+.guide-body nav {
+  position: sticky;
+  top: 96px;
+  align-self: start;
+  font-size: 14px;
+  color: #575761;
+  max-height: calc(100vh - 106px);
+  overflow: auto;
+}
+.guide-body nav label {
+  border: 1px solid #dddde2;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 20px;
+}
+.guide-body nav label:focus-within {
+  border-color: #ba4900;
+}
+.guide-body input {
+  min-width: 0;
+}
+.guide-body nav input {
+  outline: none;
+  width: 100%;
+}
+.guide-body nav a {
+  display: block;
+  padding: 8px 12px;
+  border-radius: 6px;
+  margin: 2px 0;
+}
+.guide-body nav a:hover {
+  background: #f6f6f8;
+}
+.guide-body nav a[aria-current] {
+  background: #fff1e6;
+  color: #9e3b00;
+  font-weight: 600;
+}
+.guide-body main {
+  min-width: 0;
+}
+.api-guide .md-site {
+  font: inherit;
+  color: #464650;
+  min-height: 0;
+}
+.api-guide .md-Section,
+#try-api {
+  scroll-margin-top: 68px;
+  padding: 36px 0;
+  border-bottom: 1px solid #e5e5ea;
+  gap: 18px;
+}
+.api-guide .md-Heading {
+  font: 650 30px/1.2 system-ui;
+  letter-spacing: -1px;
+  color: #18181c;
+}
+.api-guide #start .md-Heading {
+  font-size: 42px;
+}
+.api-guide .md-Text {
+  line-height: 1.75;
+}
+.api-guide .md-Text strong {
+  color: #202027;
+}
+.api-guide .md-Stack {
+  border-left: 2px solid #e7e7ec;
+  padding: 2px 16px;
+}
+.api-guide .md-Stack strong {
+  font: 600 14px monospace;
+}
+@media (max-width: 760px) {
+  .api-guide > header > div,
+  .guide-body {
+    padding-inline: 16px;
+  }
+  .api-guide > header > div {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .api-guide > header b {
+    font-size: 15px;
+  }
+  .api-guide > header a {
+    font-size: 11px;
+    gap: 2px;
+  }
+  .guide-body {
+    display: block;
+  }
+  .guide-body nav {
+    top: 64px;
+    background: white;
+    z-index: 3;
+    padding: 10px 0;
+    border-bottom: 1px solid #ddd;
+  }
+  .guide-body nav label {
+    margin-bottom: 5px;
+  }
+  .guide-body nav > div {
+    display: flex;
+    overflow: auto;
+    white-space: nowrap;
+  }
+  .api-guide .md-Section,
+  #try-api {
+    scroll-margin-top: 180px;
+    padding: 26px 0;
+  }
+}
+#try-api .ws-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px solid #dddde2;
+  border-radius: 8px;
+  font-size: 13px;
+}
+#try-api .ws-choice svg {
+  width: 15px;
+  height: 15px;
+}

@@ -990,3 +990,288 @@ test("forms preserve legacy fields and validate custom answers in field order",(
  assert.throws(()=>validateAnswers({...config,minimum:"8"},input))
  assert.equal(formFields({formFields:"[]"}).length,3)
 })
+
+import { snapAxis } from "../src/builder/canvasSnap"
+test("viewport snapping chooses the closest edge or center and respects bypass", () => {
+  assert.deepEqual(snapAxis(3, 80, 400, false, true), { delta: -3, guide: 0 })
+  assert.deepEqual(snapAxis(157, 80, 400, false, true), { delta: 3, guide: 200 })
+  assert.deepEqual(snapAxis(323, 80, 400, false, true), { delta: -3, guide: 400 })
+  assert.equal(snapAxis(3, 80, 400, false, false).guide, undefined)
+  assert.equal(snapAxis(7, 80, 400, false, true).guide, undefined)
+  assert.equal(snapAxis(3, 80, 400, true, true).guide, undefined)
+  assert.equal(snapAxis(317, 80, 400, true, true).delta, 3)
+})
+
+test("canvas alignment compares layer targets with viewport targets in screen pixels", () => {
+  assert.deepEqual(snapAxis(70, 42, 600, false, true, [90]), { delta: -1, guide: 90 })
+  assert.deepEqual(snapAxis(70, 42, 600, true, true, [90, 116]), { delta: 4, guide: 116 })
+  assert.equal(snapAxis(4, 42, 600, false, true, [5]).guide, 5)
+  assert.equal(snapAxis(4, 42, 600, false, false, [5]).guide, undefined)
+})
+
+import {mergeCanvas} from "../src/builder/canvasMerge"
+test("live canvas merges different edits and refuses conflicting writes",()=>{
+  const base=starter("Studio","Site")
+  const a=structuredClone(base),b=structuredClone(base)
+  a.home.nodes[0].styles.desktop={...a.home.nodes[0].styles.desktop,left:"30px"}
+  b.home.nodes[0].styles.desktop={...b.home.nodes[0].styles.desktop,top:"42px"}
+  const result=mergeCanvas(base,a,b)
+  assert.equal(result.home.nodes[0].styles.desktop?.left,"30px")
+  assert.equal(result.home.nodes[0].styles.desktop?.top,"42px")
+  b.home.nodes[0].styles.desktop.left="70px"
+  assert.throws(()=>mergeCanvas(base,a,b),/Conflicting edits/)
+  b.home.nodes.splice(0,1)
+  assert.throws(()=>mergeCanvas(base,a,b),/Conflicting edits/)
+})
+
+import { createDocsPage, docsPage } from "../src/builder/docsTemplate"
+import { command as studioCommand } from "../src/builder/repository"
+
+test("documentation is an editable page with an independent draft and live version", () => {
+  const docs = starter("Blank", "Demo")
+  docs.existing = doc("page", "Docs", [], {}, "existing", "docs")
+  const page = createDocsPage(docs)
+  assert.equal(page.slug, "docs-2")
+  assert.equal(docsPage(docs), undefined)
+  docs[page.id] = page
+  validateRelease(docs)
+  const snapshot = structuredClone(docs)
+  const code = walk(page.nodes).find(n => n.p.component === "DocumentationCode")!
+  assert.ok(code.p.code.includes("API_ORIGIN"))
+  code.p.code = "console.log('changed')"
+  page.nodes[0].children[0].p.text = "Updated title"
+  page.slug = "guides"
+  const saved = studioCommand.parse({op:"save",generation:1,changes:[page],deleted:[]})
+  assert.ok(saved.op === "save")
+  const restored = docsPage({...docs,[page.id]:saved.changes[0]})!
+  assert.equal(restored.nodes[0].children[0].p.text, "Updated title")
+  assert.equal(walk(restored.nodes).find(n => n.id===code.id)?.p.code,code.p.code)
+  assert.notEqual(docsPage(snapshot)?.nodes[0].children[0].p.text,"Updated title")
+  const live = {[page.id]:"v1"}
+  const draft = {[page.id]:"v2"}
+  assert.equal(releaseMap(docs,draft,live,[page.id])[page.id],"v2")
+  assert.equal(live[page.id],"v1")
+})
+
+import { components as uiComponents, makeUI } from "../src/builder/shadcnCatalog"
+import Shadcn from "../src/builder/Shadcn"
+import { createElement as element } from "react"
+import { renderToString as renderUI } from "react-dom/server"
+
+test("shadcn controls persist as independent component layers and render on the server", () => {
+  assert.equal(new Set(uiComponents).size,50)
+  assert.ok(!uiComponents.includes("sonner"))
+  for(const key of uiComponents){
+    const block=makeUI(key)
+    const page=doc("page","Example",[block])
+    const result=studioCommand.parse({op:"save",generation:1,changes:[page],deleted:[]})
+    assert.ok(result.op==="save")
+    const saved=result.changes[0].nodes[0]
+    assert.equal(saved.p.component,"shadcn/"+key)
+    assert.notEqual(saved.id,makeUI(key).id)
+    assert.match(renderUI(element(Shadcn,{p:saved.p})),/<div[^>]*><[^/]/,key)
+  }
+  const button=makeUI("button")
+  button.p.link="javascript:alert(1)"
+  button.p.label="Checkout"
+  const html=renderUI(element(Shadcn,{p:button.p}))
+  assert.match(html,/Checkout/)
+  assert.doesNotMatch(html,/javascript:/)
+})
+
+import { partsFor, fieldsFor, readOptions } from "../src/builder/shadcnOptions"
+import { identifyParts, configureTree } from "../src/builder/shadcnRuntime"
+import { isValidElement } from "react"
+
+test("every shadcn composition exposes editable parts, events and valid persisted props", () => {
+  for (const key of uiComponents) {
+    const parts = partsFor(key)
+    assert.ok(parts.some(part => Object.values(fieldsFor(part)).includes("event")), key)
+    const b = makeUI(key)
+    const part = parts.find(part => fieldsFor(part)["aria-label"] === "text")
+    const target = part || parts[0]
+    const event = Object.keys(fieldsFor(target)).find(k => fieldsFor(target)[k] === "event")
+    b.p.uiConfig = JSON.stringify({[target]:{props:{"aria-label":"Accessible demo"},rules:event?[{event,action:"custom",target:"test"}]:[]}})
+    const page = doc("page","Advanced",[b])
+    const saved=studioCommand.parse({op:"save",generation:1,changes:[page],deleted:[]})
+    assert.ok(saved.op==="save")
+    assert.equal(saved.changes[0].nodes[0].p.uiConfig,b.p.uiConfig)
+    assert.ok(renderUI(element(Shadcn,{p:b.p})).length>50,key)
+  }
+  assert.equal(fieldsFor("Dialog").onOpenChange,"event")
+  assert.equal(fieldsFor("Slider").onValueCommit,"event")
+  assert.equal(fieldsFor("InputOTP").onComplete,"event")
+  assert.equal(fieldsFor("Calendar").onSelect,"event")
+  assert.equal(fieldsFor("Switch").onCheckedChange,"event")
+})
+
+test("component bindings and named actions compose in order, without running in design", () => {
+  const identities = identifyParts({Button:"button"})
+  const called:string[]=[]
+  const tree=element("button",{onClick:()=>called.push("original")},"Buy")
+  const config=JSON.stringify({Button:{props:{disabled:"false",type:"button",dangerouslySetInnerHTML:"x",onClick:"code"},binding:"state",rules:[
+    {event:"onClick",action:"custom",target:"first"},
+    {event:"onClick",action:"custom",target:"second"}
+  ]}})
+  assert.deepEqual(readOptions(config,"button").Button.props,{disabled:"false",type:"button"})
+  const render=(design:boolean)=>configureTree(tree,identities,"button",config,"layer",design,{
+    first:detail=>called.push(detail.name+":"+detail.layerId+":"+detail.value),
+    second:detail=>called.push(detail.name)
+  },{state:()=>({title:"Bound title"})})
+  const live=render(false)
+  assert.ok(isValidElement<React.ComponentProps<"button">>(live))
+  assert.equal(live.props.title,"Bound title")
+  assert.equal(live.props.disabled,false)
+  live.props.onClick?.({target:{value:"42"}} as unknown as React.MouseEvent<HTMLButtonElement>)
+  assert.deepEqual(called,["first:layer:42","second","original"])
+  const design=render(true)
+  assert.ok(isValidElement<React.ComponentProps<"button">>(design))
+  assert.equal(design.props.title,undefined)
+  assert.equal(design.props.onClick,tree.props.onClick)
+})
+
+test("per-item overrides do not change sibling triggers and invalid options are ignored",()=>{
+  const config=JSON.stringify({TabsTrigger:{props:{title:"Group"}},"TabsTrigger:1":{props:{disabled:"true"}}})
+  const buttons=[element("button",{key:0},"One"),element("button",{key:1},"Two")]
+  const result=configureTree(buttons,identifyParts({TabsTrigger:"button"}),"tabs",config,"tabs",false)
+  assert.ok(Array.isArray(result))
+  assert.equal(result[0].props.disabled,undefined)
+  assert.equal(result[1].props.disabled,true)
+  assert.equal(result[1].props.title,"Group")
+  assert.deepEqual(readOptions("invalid","tabs"),{})
+})
+
+import { noticeTarget } from "../src/builder/notificationTarget"
+import { readNotice } from "../src/builder/notifications"
+
+test("Sonner attaches to existing controls without creating or replacing layers", () => {
+  const block = makeUI("switch")
+  block.p.uiConfig=JSON.stringify({Switch:{props:{required:"true"},rules:[{event:"onCheckedChange",action:"custom",target:"update"}]}})
+  const first=noticeTarget(block)!
+  assert.equal(first.event,"onCheckedChange")
+  Object.assign(block.p,first.patch)
+  const next=noticeTarget(block)!
+  assert.equal(next.exists,true)
+  const options=readOptions(block.p.uiConfig,"switch").Switch
+  assert.equal(options.props.required,"true")
+  assert.deepEqual(options.rules.map(rule=>rule.action),["custom","toast"])
+  assert.equal(block.children.length,0)
+  assert.equal(noticeTarget(node("Text")),undefined)
+  const form=noticeTarget(node("Form",{success:"Thanks!"}))!
+  assert.equal(readNotice(form.patch.successNotice)?.target,"Thanks!")
+  assert.equal(readNotice("invalid"),undefined)
+  assert.ok(renderUI(element(Shadcn,{p:makeUI("sonner").p})).includes("Show notification"))
+})
+
+import {connectOverlay,linkedOverlays,overlayEvent,sectionWithOverlays} from "../src/builder/overlayLinks"
+import {copy as cloneLayers} from "../src/builder/model"
+
+test("external overlays allow distinct gestures and remap when copied together",()=>{
+  const target=makeUI("button")
+  const sources=uiComponents.map(makeUI).filter(b=>overlayEvent(b))
+  assert.equal(sources.length,9)
+  for(const source of sources){
+    connectOverlay(source,[target],target)
+    assert.equal(source.p.triggerLayer,target.id)
+    assert.deepEqual(sectionWithOverlays([target,source],target),[target,source])
+    assert.equal(cloneLayers([source])[0].p.triggerLayer,"")
+    const [button,overlay]=cloneLayers([target,source])
+    assert.equal(overlay.p.triggerLayer,button.id)
+  }
+  const tree=[target,...sources]
+  assert.equal(linkedOverlays(tree).get(target.id)?.length,3)
+  const extra=makeUI("sheet")
+  connectOverlay(extra,tree,target)
+  assert.equal(extra.p.triggerLayer,"")
+  connectOverlay(extra,tree,sources[0])
+  assert.equal(extra.p.triggerLayer,"")
+})
+
+import { editingOverlay, canTrigger } from "../src/builder/overlayLinks"
+import { place as placeOnCanvas } from "../src/builder/placement"
+
+test("overlay canvas supports nested insertion, reordering and independent copies", () => {
+  for (const overlay of uiComponents.map(makeUI).filter(b => overlayEvent(b))) {
+    const trigger = makeUI("button")
+    const page = doc("page", "Canvas")
+    page.nodes = [trigger, overlay]
+    connectOverlay(overlay, page.nodes, trigger)
+    const group = node("Stack")
+    const text = node("Text", {text:"Inside"})
+    const image = node("Image")
+    placeOnCanvas(page, {parentId:overlay.id,index:0,block:group})
+    placeOnCanvas(page, {parentId:group.id,index:0,block:text})
+    placeOnCanvas(page, {parentId:overlay.id,index:1,block:image})
+    placeOnCanvas(page, {parentId:overlay.id,index:0,block:image})
+    assert.deepEqual(overlay.children,[image,group])
+    assert.equal(editingOverlay(page.nodes,text.id),overlay)
+    assert.equal(editingOverlay(page.nodes,trigger.id),undefined)
+    assert.equal(canTrigger(walk(page.nodes),overlay,text),false)
+    const [,copy] = cloneLayers(page.nodes)
+    assert.equal(copy.children[1].children[0].p.text,"Inside")
+    assert.notEqual(copy.children[1].children[0].id,text.id)
+  }
+})
+
+import {activePanel,enablePanels,hasPanels,newPanel} from "../src/builder/panelLayers"
+
+test("shadcn panels preserve nested layers through conversion, rename, reorder and copy",()=>{
+  for (const key of ["tabs","accordion","carousel","scroll-area","collapsible"]) {
+    const owner=makeUI(key)
+    assert.equal(hasPanels(owner),false)
+    enablePanels(owner)
+    const first=owner.children[0]
+    assert.ok(first.children[0].p.text)
+    const page=doc("page","Test",[owner])
+    const panel=newPanel("Another")
+    owner.children.push(panel)
+    const nested=makeUI("button")
+    placeOnCanvas(page,{parentId:panel.id,index:0,block:nested})
+    assert.equal(activePanel(owner,nested.id),panel)
+    panel.name=first.name
+    owner.children.reverse()
+    enablePanels(owner)
+    assert.equal(activePanel(owner,owner.id,panel.id),panel)
+    const [cloned]=cloneLayers(page.nodes)
+    assert.equal(cloned.children[0].children[0].p.component,"shadcn/button")
+    assert.notEqual(cloned.children[0].id,panel.id)
+    assert.equal(hasPanels(cloned),true)
+    assert.equal(activePanel(cloned,"",panel.id),cloned.children[0])
+  }
+})
+
+test("legacy item descriptions convert once and ordinary controls stay leaves",()=>{
+  const tabs=makeUI("tabs")
+  tabs.p.items="First | One\nSecond | Two"
+  enablePanels(tabs)
+  assert.deepEqual(tabs.children.map(b=>[b.name,b.children[0].p.text]),[["First","One"],["Second","Two"]])
+  const button=makeUI("button")
+  enablePanels(button)
+  assert.equal(hasPanels(button),false)
+})
+
+import {cardGroups,cardSlots} from "../src/builder/panelLayers"
+
+test("Card sections retain their roles after renaming, reordering and copying",()=>{
+  const card=makeUI("card")
+  card.bind.label="title"
+  enablePanels(card)
+  enablePanels(card)
+  const [header,content,footer]=card.children
+  assert.equal(header.children[0].bind.text,"title")
+  assert.equal(header.children[1].p.text,card.p.description)
+  const page=doc("page","Card",[card])
+  const button=makeUI("button")
+  placeOnCanvas(page,{parentId:content.id,index:0,block:button})
+  placeOnCanvas(page,{parentId:footer.id,index:0,block:button})
+  assert.equal(content.children.length,0)
+  footer.name="Actions"
+  card.children.reverse()
+  const [duplicate]=cloneLayers(page.nodes)
+  const groups=cardGroups(duplicate)
+  assert.deepEqual(groups.map(g=>g.slot),[...cardSlots])
+  assert.equal(groups[2].layers[0].children[0].p.component,"shadcn/button")
+  assert.notEqual(groups[2].layers[0].children[0].id,button.id)
+  const html=renderUI(element(Shadcn,{p:card.p,panels:groups.map(({slot})=>({id:slot,name:slot,content:slot}))}))
+  for(const slot of cardSlots) assert.ok(html.includes('data-slot="card-'+slot.toLowerCase()+'"'))
+})

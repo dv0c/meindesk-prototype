@@ -370,3 +370,43 @@
     text-align: right;
   }
 }
+.ib-sample .ib-media-demo i {
+  height: 38px;
+  background: linear-gradient(145deg,#24476c,#55aeeb);
+  display: grid;
+  place-items: center;
+  color: white;
+  opacity: 1;
+}
+.ib-sample .ib-Gallery {grid-template-columns: 2fr 1fr}
+.ib-Gallery i:first-child {grid-row:span 2}
+.ib-sample .ib-Gallery i:not(:first-child) {height:auto}
+.ib-Slider:after {content:"• • •";font:8px system-ui;text-align:center}
+.ib-sample .ib-audio-demo {display:flex;align-items:center;gap:6px}
+.ib-audio-demo i {flex:1;height:3px}
+.ib-form-demo i {background:transparent;border:1px solid currentColor}
+.ib-form-demo i:last-child {width:40%;background:currentColor}
+.ms .sd .ib .sc-list{overflow:auto;padding:14px 10px;border-right:1px solid var(--sd-line)}
+.ms .sd .ib .sc-list :is(strong,small){display:block;padding:4px 10px}
+.ms .sd .ib .sc-list small{margin-top:12px;color:var(--sd-subtle);font-size:11px}
+.ms .sd .ib .sc-list button{display:block;width:100%;text-align:left;padding:7px 10px;border-radius:6px;color:inherit}
+.ms .sd .ib .sc-list button:hover{background:var(--sd-fill)}
+.ms .sd .ib .sc-list button[aria-pressed=true]{background:var(--sd-line);font-weight:600}
+.ms .sd .ib .sc-preview{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;gap:14px;padding:20px;overflow:auto}
+.sc-preview>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ms .sd .sc-preview h3{font-size:19px;letter-spacing:-.03em;font-weight:600}
+.sc-preview iframe{width:100%;height:100%;border:1px solid var(--sd-line);border-radius:10px}
+.ms .sd .ib .sc-preview button{border:1px solid var(--sd-line);padding:7px 12px;border-radius:8px}
+.ms .sd .ib .sc-preview :is(.sc-add,button[aria-pressed=true]){background:var(--sd-text);color:var(--sd-bg,#fff)}
+@media(max-width:680px){
+.ms .sd .ib:has(.sc-list){grid-template-columns:112px minmax(0,1fr)}
+.ms .sd .ib .sc-preview{padding:9px}
+.ms .sd .ib .sc-list{padding:6px 2px}
+.ms .sd .ib:has(.ib-modes) .ib-search{height:auto;flex-wrap:wrap;padding:6px 10px}
+.ms .sd .ib .ib-modes{flex-basis:100%}
+}
+.ms .sd .ib .sc-list button[draggable=true]{cursor:grab}
+.ms .sd .ib .sc-list button[draggable=true]:active{cursor:grabbing}
+.ms .sd .ib .sc-notice article{padding:clamp(12px,4vw,36px);background:var(--sd-fill);border-radius:10px;overflow:auto;line-height:1.6;font-size:13px}
+.ms .sd .ib .sc-notice article strong{font-size:16px}
+.ms .sd .ib .sc-notice article p{margin:12px 0;color:var(--sd-subtle)}

@@ -4,9 +4,7 @@ import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
-  Monitor,
-  Tablet,
-  Smartphone,
+  Play,
   Maximize2,
   Download,
   RotateCw,
@@ -24,6 +22,8 @@ export default function SitePreview({
   close,
   release,
   exportPage,
+  invite,
+  publish,
 }: {
   docs: Library
   start: string
@@ -32,6 +32,8 @@ export default function SitePreview({
   close: () => void
   release: boolean
   exportPage: () => void
+  invite?: () => void
+  publish?: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [status, progress] = useState("")
@@ -57,6 +59,8 @@ export default function SitePreview({
   const [trail, remember] = useState([start])
   const [at, step] = useState(0)
   const [size, resize] = useState(width)
+  const [height, setHeight] = useState(0)
+  const [space, setSpace] = useState(0)
   const [available, measure] = useState(0)
   const [version, refresh] = useState(0)
   const outer = useRef<HTMLDivElement>(null)
@@ -65,13 +69,53 @@ export default function SitePreview({
   const pages = Object.values(docs).filter((d) => d.id === start || pathOf(d, docs))
   useLayoutEffect(() => {
     const el = outer.current!
-    const observer = new ResizeObserver(() => measure(el.clientWidth))
+    measure(el.clientWidth)
+    setSpace(el.clientHeight)
+    const observer = new ResizeObserver(() => {
+      measure(el.clientWidth)
+      setSpace(el.clientHeight)
+    })
     observer.observe(el)
     return () => observer.disconnect()
   }, [])
-  const zoom = available && size ? Math.min(1, available / size) : 1
+  const zoom = Math.min(
+    1,
+    available && size ? available / size : 1,
+    space && height ? space / height : 1,
+  )
+  const h = height || Math.round(space / zoom)
+  function drag(e: React.PointerEvent, dir: number) {
+    e.currentTarget.setPointerCapture(e.pointerId)
+    const startX = e.clientX,
+      startY = e.clientY
+    const move = (ev: PointerEvent) =>
+      dir
+        ? resize(
+            Math.max(
+              280,
+              Math.min(
+                3840,
+                Math.round((size || available) + (dir * 2 * (ev.clientX - startX)) / zoom),
+              ),
+            ),
+          )
+        : setHeight(Math.max(160, Math.min(4096, Math.round(h + (ev.clientY - startY) / zoom))))
+    window.addEventListener("pointermove", move)
+    e.currentTarget.addEventListener(
+      "lostpointercapture",
+      () => window.removeEventListener("pointermove", move),
+      { once: true },
+    )
+  }
+  const frame = useRef<HTMLDivElement>(null)
+  function scrollToStart() {
+    frame.current?.scrollTo({ top: 0, left: 0, behavior: "instant" })
+    outer.current?.scrollTo({ top: 0, left: 0, behavior: "instant" })
+  }
+  useLayoutEffect(scrollToStart, [id])
   function go(next: string) {
-    if (!docs[next] || id === next) return
+    if (!docs[next]) return
+    if (id === next) return scrollToStart()
     remember([...trail.slice(0, at + 1), next])
     step(at + 1)
   }
@@ -81,7 +125,19 @@ export default function SitePreview({
         <header className="pv-bar">
           <button className="pv-back" onClick={close} title="Return (Esc)">
             <ArrowLeft />
-            <span>{release ? "Back to publish" : "Back to editor"}</span>
+            <span>{release ? "Back to publish" : "Back"}</span>
+          </button>
+          <button title="Refresh preview" onClick={() => refresh(version + 1)}>
+            <RotateCw />
+          </button>
+          <button
+            title="Fit window"
+            onClick={() => {
+              resize(0)
+              setHeight(0)
+            }}
+          >
+            <Maximize2 />
           </button>
           <div className="pv-route">
             <button aria-label="Previous page" disabled={!at} onClick={() => step(at - 1)}>
@@ -93,9 +149,6 @@ export default function SitePreview({
               onClick={() => step(at + 1)}
             >
               <ChevronRight />
-            </button>
-            <button aria-label="Refresh preview" onClick={() => refresh(version + 1)}>
-              <RotateCw />
             </button>
             <label>
               <Globe />
@@ -112,43 +165,54 @@ export default function SitePreview({
               </BuilderSelect>
             </label>
           </div>
-          <div className="pv-size">
-            {[Maximize2, Monitor, Tablet, Smartphone].map((Icon, i) => {
-              const px = [0, 1200, 900, 390][i]
-              return (
-                <button
-                  key={px}
-                  aria-pressed={size === px}
-                  title={["Fit window", "Desktop", "Tablet", "Phone"][i]}
-                  onClick={() => resize(px)}
-                >
-                  <Icon />
-                </button>
-              )
-            })}
+          <div className="pv-dims">
+            <BuilderSelect
+              aria-label="Device"
+              value={!size ? "0" : size < 810 ? "352" : size < 1200 ? "900" : "1200"}
+              onChange={(e) => resize(Number(e.target.value))}
+            >
+              <option value="1200">Desktop</option>
+              <option value="900">Tablet</option>
+              <option value="352">Phone</option>
+              <option value="0">Fit</option>
+            </BuilderSelect>
+            {["W", "H"].map((axis, i) => (
+              <label key={axis}>
+                <input
+                  type="number"
+                  key={i ? h : size || available}
+                  aria-label={i ? "Viewport height" : "Viewport width"}
+                  defaultValue={i ? h : size || available}
+                  onBlur={(e) => {
+                    const v = Math.max(
+                      i ? 160 : 280,
+                      Math.min(i ? 4096 : 3840, Math.round(Number(e.target.value))),
+                    )
+                    e.target.value = String(v)
+                    if (i) setHeight(v)
+                    else resize(v)
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.currentTarget.blur()
+                  }}
+                />
+                {axis}
+              </label>
+            ))}
           </div>
-          <label className="pv-width">
-            <input
-              key={size}
-              type="number"
-              aria-label="Viewport width"
-              min="280"
-              max="2560"
-              placeholder={String(available)}
-              defaultValue={size || ""}
-              onBlur={(e) => {
-                const val = e.target.value
-                  ? Math.max(280, Math.min(2560, Math.round(Number(e.target.value))))
-                  : 0
-                e.target.value = val ? String(val) : ""
-                resize(val)
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") e.currentTarget.blur()
-              }}
-            />
-            px
-          </label>
+          <button title="Replay preview" onClick={() => refresh(version + 1)}>
+            <Play />
+          </button>
+          {invite && (
+            <button className="pv-invite" onClick={invite}>
+              Invite
+            </button>
+          )}
+          {publish && (
+            <button className="pv-publish" onClick={publish}>
+              Publish
+            </button>
+          )}
           <button
             title="Export site"
             aria-label="Export site"
@@ -182,8 +246,26 @@ export default function SitePreview({
         </dialog>
         <div className="pv-stage">
           <div className="pv-space" ref={outer}>
-            <div className="pv-frame" key={id + version} style={{ width: size || "100%", zoom }}>
-              <Sheet preview docs={docs} siteId={siteId} page={page} open={go} />
+            <div
+              className="pv-bounds"
+              style={{ width: (size || available) * zoom, height: h * zoom }}
+            >
+              {[-1, 1, 0].map((dir) => (
+                <div
+                  key={dir}
+                  className={"pv-grip grip" + dir}
+                  onPointerDown={(e) => drag(e, dir)}
+                />
+              ))}
+              <div
+                className="pv-frame"
+                key={id + version}
+                style={{ width: size || available, height: h, zoom }}
+              >
+                <div className="pv-scroll" ref={frame}>
+                  <Sheet preview docs={docs} siteId={siteId} page={page} open={go} />
+                </div>
+              </div>
             </div>
           </div>
         </div>

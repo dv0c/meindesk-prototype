@@ -151,6 +151,10 @@ export default function Dashboard({
               <h1>
                 <Ui text="Overview" />
               </h1>
+              <div className="ov-buttons">
+                <a className="pt-action" href={"/dashboard/"+site.id+"?panel=analytics"}><Activity /><Ui text="Analytics" /></a>
+                <a className="pt-action" href={"/dashboard/"+site.id+"?panel=settings"}><Settings /><Ui text="Settings" /></a>
+              </div>
             </div>
             <section className="pt-card pt-overview">
               <div className="ov-intro">
@@ -168,7 +172,18 @@ export default function Dashboard({
                   {t(site.status)}
                 </span>
                 <div className="ov-buttons">
-                  <a className="pt-primary" href={go("builder")}>
+                  {site.status !== "Set up" && (
+                    <a className="pt-action" href={"/dashboard/" + site.id + "?panel=preview"}>
+                      <Ui text="Preview" />
+                    </a>
+                  )}
+                  {site.owner && <a className="pt-action" href={"/dashboard/"+site.id+"?panel=links"}><Ui text="Preview links" /></a>}
+                  {site.owner && edits > 0 && (
+                    <a className="pt-primary" href={"/dashboard/" + site.id + "?panel=publish"}>
+                      <Ui text="Publish" />
+                    </a>
+                  )}
+                  <a className={site.owner && edits > 0 ? "pt-action" : "pt-primary"} href={go("builder")}>
                     <PanelsTopLeft />
                     <Ui text="Edit website" />
                   </a>
@@ -299,7 +314,7 @@ export default function Dashboard({
                       : t("Choose a starting point in the Page Builder")}
                 </span>
                 {edits > 0 && site.owner && (
-                  <a href={go("cms") + "?review=1"}>
+                  <a href={"/dashboard/" + site.id + "?panel=publish"}>
                     <Ui text="Review changes" /> <ChevronRight />
                   </a>
                 )}
@@ -547,6 +562,7 @@ export default function Dashboard({
                         <Ui text="Manage" /> <ChevronRight />
                       </a>
                       <ActionMenu label={"Actions for " + s.title}>
+                        <a href={"/dashboard/" + s.id + "?panel=analytics"}><Activity /><Ui text="Analytics" /></a>
                         <a href={"/dashboard/" + s.id + "/projects/settings"}>
                           <Settings />
                           <Ui text="Website settings" />

@@ -1,0 +1,104 @@
+.ms .sc-options {
+  width: 100%;
+  min-width: 0;
+  border-top: 1px solid #8883;
+  margin-top: 8px;
+  padding-top: 10px;
+  font-size: 12px;
+}
+.ms .sc-options summary,
+.ms .sc-setting > div,
+.ms .sc-setting label,
+.ms .sc-options button.sc-add-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.ms .sc-options summary {
+  font-weight: 600;
+  list-style: none;
+  padding: 6px 0;
+}
+.ms .sc-options summary::-webkit-details-marker {
+  display: none;
+}
+.ms .sc-options:not([open]) summary svg {
+  transform: rotate(-90deg);
+}
+.ms .sc-options summary small,
+.ms .sc-setting code {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+.ms .sc-config,
+.ms .sc-setting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding-top: 8px;
+}
+.ms .sc-config .bd-choice,
+.ms .sc-config input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  font: inherit;
+  color: inherit;
+  background: #8881;
+  padding: 7px 8px;
+  border: 1px solid #8883;
+  border-radius: 6px;
+}
+.ms .sc-config input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  accent-color: currentColor;
+}
+.ms .sc-setting {
+  padding: 10px;
+  border: 1px solid #8883;
+  border-radius: 9px;
+}
+.ms .sc-config small {
+  line-height: 1.45;
+  opacity: 0.8;
+}
+.ms .sc-config svg {
+  width: 14px;
+  height: 14px;
+}
+.ms .sc-mode {
+  display: flex;
+  background: #8881;
+  padding: 3px;
+  border-radius: 8px;
+}
+.ms .sc-mode button,
+.ms .sc-options button.sc-add-option,
+.ms .sc-picks button {
+  padding: 7px;
+  font: inherit;
+  border-radius: 6px;
+  flex: 1;
+}
+.ms .sc-mode button[aria-pressed="true"],
+.ms .sc-picks button:hover,
+.ms .sc-options button.sc-add-option:hover {
+  background: #8883;
+}
+.ms .sc-options button.sc-add-option {
+  border: 1px solid #8884;
+  justify-content: center;
+}
+.ms .sc-picks {
+  max-height: 200px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.ms .sc-picks button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}

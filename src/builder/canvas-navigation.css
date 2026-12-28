@@ -1,0 +1,121 @@
+.ms.fr .canvas-nav summary {
+  background: #202020;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 500;
+  min-height: 30px;
+}
+.ms.fr .canvas-nav nav {
+  top: calc(100% + 9px);
+  display: block;
+  width: min(242px, calc(100vw - 64px));
+  min-width: 0;
+  padding: 5px;
+  border: 1px solid #333;
+  background: #242424;
+  color: #fff;
+  border-radius: 14px;
+  box-shadow: 0 10px 24px #0004;
+  z-index: 500;
+}
+.ms.fr .canvas-nav nav > div {
+  max-height: calc(100dvh - 112px);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.ms.fr .canvas-nav nav :is(a, button, label) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  font: 400 12.5px system-ui;
+  min-height: 30px;
+  width: 100%;
+  padding: 5px 10px;
+  border: none;
+  text-decoration: none;
+  background: none;
+  border-radius: 7px;
+  color: inherit;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+.ms.fr .canvas-nav nav :is(a, button):is(:hover, :focus-visible):not(:disabled) {
+  background: #087ada;
+  outline: none;
+}
+.ms.fr .canvas-nav nav hr,
+.ms.fr .canvas-nav nav label {
+  border: 0;
+  border-bottom: 1px solid #363636;
+  margin: 5px 0;
+}
+.ms.fr .canvas-nav nav label {
+  border-radius: 0;
+  padding: 7px 10px 12px;
+  margin-top: 0;
+}
+.ms.fr .canvas-nav nav input {
+  background: none;
+  outline: 0;
+  border: 0;
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  color: white;
+  padding: 0;
+}
+.ms.fr .canvas-nav nav input::placeholder {
+  color: #999;
+}
+.ms.fr .canvas-nav nav svg {
+  width: 14px;
+  height: 14px;
+  color: #999;
+}
+.ms.fr .canvas-nav nav :is(kbd, button svg.lucide-chevron-right) {
+  margin-left: auto;
+  color: #888;
+  font: inherit;
+}
+.ms.fr .canvas-nav nav button svg.lucide-chevron-right {
+  width: 12px;
+}
+.ms.fr .canvas-nav nav :is(a, button):is(:hover, :focus-visible) :is(kbd, svg) {
+  color: inherit;
+}
+.ms.fr .canvas-nav nav p {
+  padding: 10px;
+  color: #aaa;
+}
+.ms.fr .canvas-nav nav .canvas-fly {
+  position: absolute;
+  left: 100%;
+  margin-left: 5px;
+  width: 230px;
+  padding: 5px;
+  border: 1px solid #383838;
+  background: #242424;
+  color: #fff;
+  box-shadow: 0 10px 24px #0004;
+  border-radius: 13px;
+  z-index: 501;
+  animation: fly-in 0.12s ease-out;
+}
+.canvas-fly:before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: 0;
+  width: 14px;
+  height: 100%;
+}
+.ms.fr .canvas-nav nav [data-fly][aria-expanded="true"] {
+  background: #087ada;
+}
+@keyframes fly-in {
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+}

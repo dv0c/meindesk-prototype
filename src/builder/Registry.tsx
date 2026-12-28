@@ -48,3 +48,45 @@ export function Registered({
     </div>
   ) : null
 }
+
+export function DocumentationCode({
+  code,
+  label,
+  siteId,
+  editing,
+}: {
+  code: string
+  label: string
+  siteId: string
+  editing: boolean
+}) {
+  const [origin, update] = React.useState("API_ORIGIN")
+  const [state, set] = React.useState("Copy")
+  React.useEffect(() => update(window.location.origin), [])
+  const source = (code || "").replaceAll("API_ORIGIN", origin).replaceAll("YOUR_SITE_ID", siteId)
+  return (
+    <figure className="md-doc-code">
+      <figcaption>
+        {label || "Code"}
+        <button
+          type="button"
+          disabled={editing}
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(source)
+              set("Copied")
+            } catch {
+              set("Select text manually")
+            }
+            setTimeout(() => set("Copy"), 1800)
+          }}
+        >
+          {state}
+        </button>
+      </figcaption>
+      <pre tabIndex={0}>
+        <code>{source}</code>
+      </pre>
+    </figure>
+  )
+}

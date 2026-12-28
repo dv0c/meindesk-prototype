@@ -15,6 +15,7 @@ type CarouselOptions = UseCarouselParameters[0]
 type CarouselPlugin = UseCarouselParameters[1]
 
 type CarouselProps = {
+    onSlideChange?: (index: number) => void
     opts?: CarouselOptions
     plugins?: CarouselPlugin
     orientation?: 'horizontal' | 'vertical'
@@ -46,6 +47,7 @@ function Carousel({
     orientation = 'horizontal',
     opts,
     setApi,
+    onSlideChange,
     plugins,
     className,
     children,
@@ -96,13 +98,17 @@ function Carousel({
     React.useEffect(() => {
         if (!api) return
         onSelect(api)
+        const notify = () => onSlideChange?.(api.selectedScrollSnap())
+        api.on('select', notify)
         api.on('reInit', onSelect)
         api.on('select', onSelect)
 
         return () => {
-            api?.off('select', onSelect)
+            api.off('select', notify)
+            api.off('reInit', onSelect)
+            api.off('select', onSelect)
         }
-    }, [api, onSelect])
+    }, [api, onSelect, onSlideChange])
 
     return (
         <CarouselContext.Provider
@@ -173,6 +179,7 @@ function CarouselItem({ className, ...props }: React.ComponentProps<'div'>) {
 
 function CarouselPrevious({
     className,
+    onClick,
     variant = 'outline',
     size = 'icon',
     ...props
@@ -192,7 +199,7 @@ function CarouselPrevious({
                 className,
             )}
             disabled={!canScrollPrev}
-            onClick={scrollPrev}
+            onClick={e=>{onClick?.(e);if(!e.defaultPrevented)scrollPrev()}}
             {...props}
         >
             <ArrowLeft />
@@ -203,6 +210,7 @@ function CarouselPrevious({
 
 function CarouselNext({
     className,
+    onClick,
     variant = 'outline',
     size = 'icon',
     ...props
@@ -222,7 +230,7 @@ function CarouselNext({
                 className,
             )}
             disabled={!canScrollNext}
-            onClick={scrollNext}
+            onClick={e=>{onClick?.(e);if(!e.defaultPrevented)scrollNext()}}
             {...props}
         >
             <ArrowRight />

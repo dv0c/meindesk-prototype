@@ -1,0 +1,63 @@
+.pp-shell .study-heading,
+.study-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pp-shell aside .study-heading button {
+  width: 24px;
+  padding: 0;
+  justify-content: center;
+  min-height: 20px;
+}
+.study-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pp-shell .study-panel section {
+  margin: 18px 0;
+  padding: 16px;
+}
+.study-panel label {
+  flex: 1;
+  display: block;
+  margin: 10px 0;
+}
+.study-panel select {
+  width: 100%;
+  margin-top: 8px;
+  display: block;
+}
+.study-panel progress {
+  width: 100%;
+  accent-color: #09f;
+  height: 8px;
+}
+.study-panel [role="alert"] {
+  color: #ff896f;
+}
+.study-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+.study-step {
+  padding-bottom: 12px;
+}
+.study-panel .pp-row {
+  flex-wrap: wrap;
+}
+.study-panel input[type="range"] {
+  accent-color: #09f;
+}
+@media (max-width: 600px) {
+  .pp-shell aside h4.study-heading {
+    display: flex;
+    margin: 0;
+    padding: 0 6px;
+    white-space: nowrap;
+    gap: 6px;
+    border: 0;
+  }
+}

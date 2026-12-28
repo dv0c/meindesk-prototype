@@ -1,0 +1,173 @@
+.ms.fr .ms-top .live-avatars {
+  display: flex;
+  align-items: center;
+  position: relative;
+  padding-inline: 5px;
+}
+.ms.fr .ms-top .live-avatars :is(.peer-btn, .peer-more, .peer-stop) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: white;
+  border-radius: 20px;
+}
+.ms.fr .ms-top .live-avatars .peer-btn {
+  margin-left: -5px;
+  position: relative;
+  transition: transform 0.16s;
+}
+.ms.fr .ms-top .live-avatars .peer-btn:hover {
+  z-index: 2;
+  transform: translateY(-2px);
+}
+.live-avatars .peer-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 31px;
+  height: 31px;
+  border: 2px solid #111;
+  border-radius: 50%;
+  font: 600 11px system-ui;
+  color: white;
+  background: #43434d;
+}
+.peer-face img {
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.peer-face:after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  right: 0;
+  width: 8px;
+  height: 8px;
+  background: #48e09e;
+  border-radius: 100%;
+  border: 1.5px solid #111;
+}
+.peer-btn[aria-pressed="true"] .peer-face {
+  outline: 2px solid #2caaff;
+  outline-offset: -1px;
+}
+.ms.fr .ms-top .live-avatars .peer-more {
+  padding: 0 9px;
+  background: #173248;
+  color: #92d8ff;
+  gap: 6px;
+  margin-right: 8px;
+  font-size: 11px;
+}
+.peer-stop span {
+  max-width: 12vw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ms.fr .ms-top .live-avatars .peer-more {
+  background: #292929;
+  color: #ddd;
+  margin: 0 0 0 3px;
+}
+.live-avatars .peer-list {
+  position: absolute;
+  right: 0;
+  top: 38px;
+  display: grid;
+  gap: 6px;
+  background: #242424;
+  border: 1px solid #383838;
+  padding: 12px;
+  border-radius: 12px;
+  min-width: 180px;
+  max-height: 55vh;
+  overflow: auto;
+  z-index: 500;
+}
+.ms.fr .ms-top .peer-list button.peer-btn {
+  justify-content: flex-start;
+  gap: 8px;
+  margin: 0;
+}
+@media (max-width: 980px) {
+  .live-avatars .peer-stop span {
+    display: none;
+  }
+  .live-avatars .peer-me {
+    display: none;
+  }
+}
+.ms.fr .live-ui .follow-frame {
+  position: absolute;
+  inset: 0;
+  border: 3px solid;
+  pointer-events: none;
+  z-index: 5;
+}
+.ms.fr .live-ui button.peer-stop {
+  position: absolute;
+  bottom: 68px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 12px;
+  height: 32px;
+  pointer-events: auto;
+  border: 0;
+  border-radius: 18px;
+  color: white;
+  cursor: pointer;
+  font: 500 12px system-ui;
+  box-shadow: 0 2px 8px #0003;
+}
+.ms.fr .peer-stop span {
+  max-width: 32vw;
+}
+.peer-watch summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: #28282b;
+  color: #eee;
+  padding: 6px 9px;
+  margin-right: 9px;
+  cursor: pointer;
+  font-size: 12px;
+  border-radius: 16px;
+}
+.peer-watch summary::-webkit-details-marker {
+  display: none;
+}
+.peer-watch[open] summary,
+.peer-watch summary:hover {
+  background: #39393d;
+}
+.peer-watch .peer-list {
+  font: 12px system-ui;
+  color: white;
+  width: 214px;
+}
+.peer-watch .peer-list > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 0 5px;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .follow-frame,
+  .peer-watch .peer-list {
+    animation: peer-appear 180ms ease-out;
+  }
+}

@@ -388,7 +388,7 @@
 .ms-field :is(input, textarea, select):focus {
   outline: 2px solid #abc1ff;
 }
-.ms-field button {
+.ms-field button:not(.bd-choice, .ms-trigger-switch button) {
   min-height: 18px !important;
   padding: 0 !important;
 }

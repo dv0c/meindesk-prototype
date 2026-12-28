@@ -1,0 +1,388 @@
+.pr-bar,
+.pr-list {
+  color-scheme: dark;
+  background: #111;
+  color: #fafafa;
+  font:
+    450 13px/1.45 var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.012em;
+}
+.pr-bar {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, auto) 1fr;
+  align-items: center;
+  position: relative;
+  z-index: 20;
+  flex: none;
+  height: 52px;
+  padding: 0 14px;
+  border-bottom: 1px solid #282828;
+}
+.pr-bar :is(button, a),
+.pr-list :is(button, a),
+.pr-select,
+.pr-left,
+.pr-right,
+.pr-center,
+.pr-name,
+.pr-actions,
+.pr-count,
+.pr-content h1 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.pr-bar :is(button, a),
+.pr-list :is(button, a),
+.pr-select {
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    background 0.15s,
+    color 0.15s;
+  white-space: nowrap;
+}
+.pr-bar :is(button, a):hover,
+.pr-list :is(button, a):hover,
+.pr-select:hover,
+.pr-bar [aria-expanded="true"] {
+  background: #303030;
+  color: #fff;
+}
+.pr-bar svg,
+.pr-list svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.75;
+  flex: none;
+}
+.pr-left {
+  color: #ccc;
+}
+.pr-left .prototype-display {
+  font-size: 24px !important;
+  border-right: 1px solid #333;
+  padding-right: 16px;
+}
+.pr-center {
+  min-width: 0;
+  justify-content: center;
+  gap: 12px;
+}
+.pr-center > span,
+.pr-info p,
+.pr-item dt,
+.pr-url,
+.pr-empty,
+.pr-pop p {
+  color: #999;
+  font-size: 12px;
+}
+.pr-select,
+.pr-action {
+  background: #222;
+}
+.pr-select {
+  position: relative;
+  min-width: 0;
+  max-width: 28vw;
+}
+.pr-select select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+.pr-select:focus-within {
+  outline: 2px solid #ff7900;
+}
+.pr-select svg {
+  width: 14px;
+  color: #aaa;
+}
+.pr-select strong,
+.pr-title {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pr-title {
+  max-width: 32vw;
+}
+.pr-right {
+  justify-content: flex-end;
+  gap: 4px;
+}
+.pr-right > button,
+.pr-right .pr-links {
+  width: 34px;
+  padding: 0;
+  color: #ddd;
+}
+.pr-bar .pr-primary {
+  background: #ff6900;
+  color: #111;
+  font-weight: 600;
+  padding: 0 14px;
+  margin-left: 4px;
+}
+.pr-bar .pr-primary:hover {
+  background: #ff8533;
+  color: black;
+}
+.pr-bar .pr-pop {
+  position: absolute;
+  right: 12px;
+  top: calc(100% + 6px);
+  width: min(330px, calc(100vw - 24px));
+  max-height: calc(100dvh - 78px);
+  overflow: auto;
+  background: #1b1b1b;
+  border: 1px solid #333;
+  border-radius: 16px;
+  box-shadow: 0 16px 42px #0006;
+  padding: 16px;
+}
+.pr-pop .pr-primary,
+.pr-pop .pr-manage {
+  width: 100%;
+  margin: 10px 0 0;
+}
+.pr-pop .pr-manage {
+  border-top: 1px solid #303030;
+  border-radius: 0;
+  padding-top: 10px;
+}
+.pr-pop :is(.pr-manage, .pr-revoke) {
+  justify-content: start;
+  padding-left: 0;
+  font-size: 12px;
+}
+.pr-bar .pr-revoke,
+.pr-actions .pr-revoke {
+  color: #ee948a;
+  background: none;
+}
+.pr-bar .pr-revoke:hover,
+.pr-actions .pr-revoke:hover {
+  color: #ffaca2;
+  background: #422826;
+}
+.pr-pop input,
+.pr-item input {
+  display: block;
+  width: 100%;
+  background: #292929;
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  margin: 6px 0;
+}
+.pr-list {
+  min-height: 100dvh;
+}
+.pr-content {
+  width: min(970px, 100%);
+  margin: auto;
+  padding: 52px 24px;
+}
+.pr-content h1 {
+  font-size: 21px;
+  font-weight: 580;
+  letter-spacing: -0.03em;
+  margin: 0 0 22px;
+  gap: 10px;
+}
+.pr-content h1 small {
+  font-size: 12px;
+  color: #bbb;
+  background: #262626;
+  padding: 2px 8px;
+  border-radius: 7px;
+  letter-spacing: 0;
+}
+.pr-rows:not(:empty),
+.pr-empty {
+  background: #191919;
+  border-radius: 16px;
+  border: 1px solid #292929;
+}
+.pr-empty {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 54px 16px;
+}
+.pr-empty svg {
+  width: 26px;
+  height: 26px;
+}
+.pr-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px 20px;
+  padding: 20px 24px;
+  position: relative;
+}
+.pr-item + .pr-item {
+  border-top: 1px solid #292929;
+}
+.pr-name h2 {
+  font-size: 15px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.pr-name .pr-edit {
+  min-width: 30px;
+  color: #999;
+  padding: 0;
+}
+.pr-edit svg {
+  width: 13px;
+}
+.pr-info p {
+  margin-top: 2px;
+}
+.pr-actions {
+  align-self: start;
+  grid-area: 1/2;
+}
+.pr-item dl {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: 0.6fr 1fr 1fr 1fr;
+  gap: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.pr-item dd {
+  margin: 4px 0 0;
+  color: #ddd;
+}
+.pr-count:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: #777;
+  border-radius: 50%;
+}
+.pr-count[data-seen="true"]:before {
+  background: #56ce90;
+}
+.pr-info p {
+  display: inline;
+}
+.pr-url {
+  grid-column: 1/-1;
+  overflow-wrap: anywhere;
+}
+.pr-url summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.pr-url:not([open]) {
+  display: inline-block;
+  margin-left: 14px;
+}
+.pr-list button:disabled,
+.pr-bar button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 720px) {
+  .pr-bar {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 8px;
+    height: 54px;
+    gap: 6px;
+  }
+  .pr-left .prototype-display,
+  .pr-left a span,
+  .pr-left button span,
+  .pr-center > span,
+  .pr-right .pr-links {
+    display: none;
+  }
+  .pr-left:empty,
+  .pr-right:empty {
+    display: none;
+  }
+  .pr-title {
+    max-width: 42vw;
+  }
+  .pr-center {
+    flex: 1;
+    justify-content: start;
+  }
+  .pr-select {
+    max-width: 100%;
+    min-height: 38px;
+  }
+  .pr-right > button,
+  .pr-bar .pr-left :is(a, button) {
+    min-width: 38px;
+    min-height: 40px;
+  }
+  .pr-bar .pr-primary {
+    min-height: 36px;
+    margin: 0;
+    padding: 0 10px;
+  }
+  .pr-content {
+    padding: 26px 14px;
+  }
+  .pr-content h1 {
+    font-size: 19px;
+    margin-bottom: 16px;
+  }
+  .pr-item {
+    padding: 14px;
+    gap: 12px;
+  }
+  .pr-info {
+    grid-column: 1/-1;
+  }
+  .pr-name {
+    justify-content: space-between;
+  }
+  .pr-name h2 {
+    max-width: calc(100% - 50px);
+  }
+  .pr-item dl {
+    grid-template-columns: 1fr 1fr;
+    font-size: 12px;
+  }
+  .pr-item dt {
+    font-size: 11.5px;
+  }
+  .pr-item .pr-actions {
+    grid-area: auto;
+    grid-column: 1/-1;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .pr-item .pr-action,
+  .pr-pop :is(button, a) {
+    min-height: 40px;
+    font-size: 12px;
+    padding: 0 8px;
+    gap: 5px;
+  }
+  .pr-url summary {
+    padding: 5px 0;
+  }
+  .pr-item input,
+  .pr-pop input {
+    font-size: 16px;
+  }
+}

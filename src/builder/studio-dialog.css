@@ -360,8 +360,6 @@
 }
 .pv-frame {
   height: 100%;
-  overflow: auto;
-  overscroll-behavior: contain;
   background: white;
   margin: auto;
   box-shadow:
@@ -544,3 +542,25 @@
 .ms.pv .pv-export button:first-of-type {background:#202025;color:white}
 .ms.pv .pv-export button:last-child {margin-top:8px;background:transparent}
 .ms.pv .pv-export button:hover {opacity:.8}
+.ms.pv .pv-stage{background:#181818;padding:20px 24px}
+.ms.pv .pv-space{min-height:0;display:grid;place-items:start center}
+.pv-bounds{position:relative}
+.ms.pv .pv-frame{border-radius:0;box-shadow:none}
+.ms.pv .pv-footer{display:none}
+.ms.pv .pv-bar{position:relative;gap:5px;padding:9px 10px;background:#111;min-height:52px}
+.ms.pv .pv-bar .pv-route{margin:0 auto 0 0;max-width:min(23vw,300px)}
+.ms.pv .pv-bar .pv-dims{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center}
+.ms.pv .pv-bar .pv-dims :is(label,.bd-choice),.ms.pv .pv-bar :is(.pv-back,.pv-invite){border:0;border-radius:8px;background:#202020;height:30px;padding:0 9px;color:white;font-size:12px}
+.ms.pv .pv-bar .pv-dims .bd-choice{width:93px}
+.ms.pv .pv-bar .pv-dims label{color:#999;font-size:10px}
+.ms.pv .pv-bar .pv-dims input{width:52px;appearance:textfield;color:white;font-size:12px;background:none;border:none;padding:0}
+.pv-dims input::-webkit-inner-spin-button{appearance:none}
+.ms.pv .pv-bar button.pv-publish{color:white;background:#09f;padding:0 13px}
+.pv-grip{position:absolute;touch-action:none;width:16px;height:60px;top:50%;transform:translateY(-50%);cursor:ew-resize}
+.grip-1{right:100%}.grip1{left:100%}
+.grip0{top:100%;left:50%;transform:translateX(-50%);width:60px;height:16px;cursor:ns-resize}
+.pv-grip:after{content:"";position:absolute;inset:0 6px;background:#383838;border-radius:4px}
+.grip0:after{inset:6px 0}
+.pv-grip:hover:after{background:#09f}
+@media(max-width:1050px){.ms.pv .pv-bar .pv-route{max-width:14vw}.ms.pv .pv-bar .pv-route>button{display:none}}
+@media(max-width:830px){.ms.pv .pv-bar{flex-wrap:wrap;justify-content:center}.ms.pv .pv-bar .pv-dims{position:static;transform:none;order:5;width:100%;justify-content:center}.ms.pv .pv-bar .pv-route{display:none}.ms.pv .pv-bar .pv-back{margin-right:auto}}

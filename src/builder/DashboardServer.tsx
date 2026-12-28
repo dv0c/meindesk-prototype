@@ -4,14 +4,20 @@ import { getAuthSession } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { notFound, redirect } from "next/navigation"
 import { mediaUsage } from "./mediaStore"
+import { DashboardPanel } from "./DashboardPanel"
 import Dashboard from "./Dashboard"
-import { workspace } from "./repository"
+import { DashboardPublish } from "./DashboardPublish"
+import PreviewLinks from "./PreviewLinks"
+import DashboardPreview from "./DashboardPreview"
+import { materialize, workspace } from "./repository"
 import { type Kind, pathOf } from "./model"
 export default async function DashboardServer({
   id,
+  panel,
   create,
   templates,
 }: {
+  panel?: string
   id?: string
   create?: boolean
   templates?: boolean
@@ -33,6 +39,66 @@ export default async function DashboardServer({
     orderBy: { createdAt: "desc" },
   })
   if (id && !sites.some((s) => s.id === id)) notFound()
+  if (id && panel === "links") {
+    const site=sites.find(s=>s.id===id && s.userId===userId)
+    if(!site) notFound()
+    return <PreviewLinks key={id} siteId={id} title={site.title}/>
+  }
+  if (id && panel === "preview") {
+    const initial = await workspace(id)
+    if (!initial?.docs.home || !initial.docs.site) redirect("/dashboard/" + id)
+    return (
+      <DashboardPreview
+        siteId={id}
+        docs={initial.docs}
+        share={
+          sites.some((s) => s.id === id && s.userId === userId)
+            ? { generation: initial.generation }
+            : undefined
+        }
+        canPublish={sites.some((s) => s.id === id && s.userId === userId)}
+      />
+    )
+  }
+  if (id && panel === "publish") {
+    const site = sites.find((s) => s.id === id && s.userId === userId)
+    if (!site) notFound()
+    const initial = await workspace(id)
+    if (!initial?.docs.site) redirect("/dashboard/" + id)
+    // Load only live revisions that differ from the draft, pinned to the reviewed generation.
+    const changed = Object.fromEntries(
+      Object.entries(initial.live).filter(([key, rev]) => initial.draft[key] !== rev),
+    )
+    const previous = Object.keys(changed).length ? await materialize(id, changed) : {}
+    return (
+      <DashboardPublish
+        key={id + ":" + initial.generation}
+        siteId={id}
+        initial={initial}
+        previous={previous}
+        website={publishedSiteUrl(site)}
+      />
+    )
+  }
+  if (id && (panel === "analytics" || panel === "settings")) {
+    const initial = await workspace(id)
+    if (!initial?.docs.site)
+      redirect(
+        "/dashboard/" +
+          id +
+          "/projects/" +
+          (panel === "settings" ? "settings" : "website/analytics"),
+      )
+    return (
+      <DashboardPanel
+        key={id}
+        siteId={id}
+        panel={panel}
+        initial={initial}
+        owner={sites.some((s) => s.id === id && s.userId === userId)}
+      />
+    )
+  }
   const states = await db.studioWorkspace.findMany({
     where: { siteId: { in: sites.map((s) => s.id) } },
     select: { siteId: true, release: true, draft: true },

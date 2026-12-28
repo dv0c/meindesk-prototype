@@ -224,7 +224,11 @@ export function Studio({ url, close, apply, replace }) {
   )
   return (
     <Modal
-      title="Image Studio"
+      title={
+        <>
+          <Crop aria-hidden="true" /> Image Studio
+        </>
+      }
       className="image-studio"
       onRequestClose={() => {
         if (!busy) close()
@@ -234,8 +238,7 @@ export function Studio({ url, close, apply, replace }) {
     >
       <div className="studio-grid" inert={confirm || busy}>
         <div className="studio-stage">
-          <small>Drag to position the image. Scroll or pinch to zoom.</small>
-          <div className="studio-photo">
+          <div className="studio-photo" title="Drag to reposition. Scroll or pinch to zoom.">
             {image ? (
               <Cropper
                 image={image.img.src}
@@ -251,7 +254,12 @@ export function Studio({ url, close, apply, replace }) {
                 style={{
                   // Keep both axes in bounds when the cropper swaps width and height.
                   containerStyle: rotated
-                    ? { containerType: "size", width: "100cqmin", height: "100cqmin", margin: "auto" }
+                    ? {
+                        containerType: "size",
+                        width: "100cqmin",
+                        height: "100cqmin",
+                        margin: "auto",
+                      }
                     : { containerType: "size" },
                   mediaStyle: {
                     filter,
@@ -265,7 +273,7 @@ export function Studio({ url, close, apply, replace }) {
               !error && "Loading image…"
             )}
           </div>
-          <div className="studio-actions">
+          <div className="studio-actions" role="group" aria-label="Transform image">
             {[-90, 90].map((turn) => (
               <Button
                 key={turn}
@@ -288,6 +296,26 @@ export function Studio({ url, close, apply, replace }) {
             <Button disabled={busy} isPressed={o.y < 0} onClick={() => update({ y: -o.y })}>
               <FlipVertical2 /> Flip vertical
             </Button>
+          </div>
+          <div role="status" className="studio-info">
+            {error ||
+              (!valid && area
+                ? "Limit each side to 8192 px and the total to 24 megapixels."
+                : image && ready
+                  ? image.img.width +
+                    " × " +
+                    image.img.height +
+                    " · " +
+                    size(image.bytes) +
+                    " → " +
+                    width +
+                    " × " +
+                    height +
+                    " · " +
+                    size(result.blob.size) +
+                    " · Still image" +
+                    (!apply ? " · Download only in preview" : "")
+                  : "")}
           </div>
         </div>
         <fieldset disabled={busy}>
@@ -342,27 +370,7 @@ export function Studio({ url, close, apply, replace }) {
           {o.format !== "png" && slider("quality", "Quality", 1, 100)}
         </fieldset>
       </div>
-      <div role="status" className="studio-info">
-        {error ||
-          (!valid && area
-            ? "Limit each side to 8192 px and the total to 24 megapixels."
-            : image && ready
-              ? image.img.width +
-                " × " +
-                image.img.height +
-                " · " +
-                size(image.bytes) +
-                " → " +
-                width +
-                " × " +
-                height +
-                " · " +
-                size(result.blob.size) +
-                " · Still image" +
-                (!apply ? " · Download only in preview" : "")
-              : "")}
-      </div>
-      {confirm ? (
+      {confirm && (
         <div className="studio-confirm" role="alertdialog" aria-label="Replace original">
           <strong>Replace the original everywhere?</strong>
           <p>
@@ -382,40 +390,41 @@ export function Studio({ url, close, apply, replace }) {
             {busy ? "Replacing…" : "Replace everywhere"}
           </Button>
         </div>
-      ) : (
-        <div className="studio-actions studio-footer">
-          <Button
-            disabled={busy}
-            onClick={() => {
-              set(defaults)
-              warn("")
-            }}
-          >
-            Reset
-          </Button>
-          {ready && (
-            <a href={result.src} download={name}>
-              <Download /> Download
-            </a>
-          )}
-          <Button disabled={busy} onClick={close}>
-            Cancel
-          </Button>
-          {replace && image?.version && (
-            <Button
-              className="replace-original"
-              variant="secondary"
-              disabled={!ready || busy}
-              onClick={() => ask(true)}
-            >
-              Replace original
-            </Button>
-          )}
-          <Button variant="primary" disabled={!ready || busy || !apply} onClick={() => save()}>
-            {busy ? "Saving…" : "Save as copy"}
-          </Button>
-        </div>
       )}
+      <div className="studio-actions studio-footer" inert={confirm}>
+        <Button
+          disabled={busy}
+          onClick={() => {
+            set(defaults)
+            warn("")
+          }}
+        >
+          Reset
+        </Button>
+        <a
+          href={ready ? result.src : undefined}
+          aria-disabled={!ready}
+          download={ready ? name : undefined}
+        >
+          <Download /> Download
+        </a>
+        <Button disabled={busy} onClick={close}>
+          Cancel
+        </Button>
+        {replace && image?.version && (
+          <Button
+            className="replace-original"
+            variant="secondary"
+            disabled={!ready || busy}
+            onClick={() => ask(true)}
+          >
+            Replace original
+          </Button>
+        )}
+        <Button variant="primary" disabled={!ready || busy || !apply} onClick={() => save()}>
+          {busy ? "Saving…" : "Save as copy"}
+        </Button>
+      </div>
     </Modal>
   )
 }

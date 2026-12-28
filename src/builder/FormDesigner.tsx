@@ -1,3 +1,4 @@
+import {TrackingField} from "./TrackingField"
 import { useState, type ReactNode } from "react"
 import {
   ChevronUp,
@@ -251,6 +252,7 @@ export function FormDesigner({
       ) : (
         <>
           {input("text", "Submit button", "Send message")}
+          <TrackingField form value={p.trackingId} set={v=>update("trackingId",v)}/>
           {input("success", "Success message", "Message received.")}
           {input("failure", "Error message", "Could not send. Please try again.")}
         </>

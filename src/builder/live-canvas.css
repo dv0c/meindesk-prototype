@@ -1,0 +1,232 @@
+.ms.fr .live-ui {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 160;
+  font: 12px system-ui;
+  color: white;
+}
+.live-ui :is(.live-bar, .live-chat, .live-place, button.live-pin) {
+  pointer-events: auto;
+}
+.live-bar,
+.live-chat {
+  position: absolute;
+  right: 12px;
+  top: 10px;
+  border: 1px solid #38383c;
+  background: #202023;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px #0003;
+}
+.live-bar,
+.live-chat header,
+.live-chat form {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  gap: 4px;
+}
+.live-bar span {
+  padding: 0 6px;
+  font-size: 11px;
+  color: #ccc;
+}
+.live-bar span:before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: #ffb242;
+  border-radius: 50%;
+  margin-right: 5px;
+}
+.live-bar span[data-online="true"]:before {
+  background: #45df95;
+}
+.ms.fr .live-ui button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: #303035;
+  color: white;
+}
+.ms.fr .live-ui button:is(:hover, [aria-pressed="true"]),
+.ms.fr .live-chat form button {
+  background: #087de7;
+}
+.live-ui svg {
+  width: 15px;
+  height: 15px;
+}
+.live-cursor,
+.live-place,
+.live-pin {
+  position: absolute;
+}
+.live-cursor {
+  transition:
+    top 75ms linear,
+    left 75ms linear;
+  pointer-events: none;
+  z-index: 4;
+}
+.live-cursor svg {
+  width: 22px;
+  height: 22px;
+  stroke: white;
+  stroke-width: 1.5;
+}
+.live-cursor span,
+.live-place span {
+  display: block;
+  color: white;
+  background: #087de7;
+  padding: 4px 8px;
+  white-space: nowrap;
+  border-radius: 6px;
+  margin: -5px 0 0 15px;
+}
+.live-place {
+  cursor: crosshair;
+  background: #09f0;
+  border: 1px dashed #09f;
+  z-index: 5;
+}
+.live-place span {
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  pointer-events: none;
+}
+.ms.fr .live-ui .live-pin {
+  background: #0768dd;
+  border-radius: 50% 50% 50% 0;
+  transform: translateY(-100%);
+  box-shadow: 0 2px 6px #0003;
+  border: 2px solid white;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: white;
+}
+.ms.fr .live-chat {
+  top: 56px;
+  width: min(310px, 95%);
+  overflow: hidden;
+  z-index: 6;
+}
+.live-chat header,
+.live-chat form {
+  justify-content: space-between;
+  padding: 10px 13px;
+  border-bottom: 1px solid #ffffff14;
+  font-weight: 600;
+}
+.live-chat > div {
+  max-height: 40vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.live-chat article,
+.live-chat > div > p {
+  padding: 12px 14px;
+}
+.live-chat p {
+  white-space: pre-wrap;
+  line-height: 1.5;
+  margin: 5px 0;
+}
+.live-chat small {
+  color: #aaa;
+}
+.live-chat form {
+  border-top: 1px solid #ffffff16;
+}
+.ms.fr .live-chat textarea {
+  resize: vertical;
+  flex: 1;
+  background: #141417;
+  padding: 8px;
+  color: white;
+  border: 1px solid #444;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.ms.fr .fr-board .ms-ruler {
+  background: #222;
+  border: 0;
+  border-radius: 10px;
+  color: #aaa;
+  height: 30px;
+}
+.ms.fr .fr-board .ms-ruler button:is(:first-child, :last-child) {
+  color: #aaa;
+  background: #333;
+  border-radius: 5px;
+}
+.ms.fr .fr-board .ms-ruler input {
+  color: #888;
+}
+.ms.fr .fr-current .md-edit .md-layer.md-picked {
+  outline: 1px solid #09f;
+}
+.ms.fr .fr-current .md-edit .md-layer:has(> .md-picked) {
+  outline: 1px dashed #09f;
+}
+.ms.fr button.ms-resize {
+  border-radius: 50%;
+  background: #09f;
+  border: 0;
+  width: 10px;
+  height: 10px;
+}
+
+.ms.fr .layout-rotation button[aria-label="Rotate layer"] {
+  width: 18px;
+  height: 18px;
+  top: -10px;
+  right: -10px;
+  background: radial-gradient(circle, #09f 4px, transparent 5px);
+}
+.ms.fr .layout-rotation button svg {
+  opacity: 0;
+}
+.ms.fr .layout-rotation button[aria-label="Rotate layer"]:hover {
+  background: #09f;
+}
+.ms.fr .layout-rotation button:hover svg {
+  opacity: 1;
+}
+.peer-outlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.peer-selection {
+  position: absolute;
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+.peer-selection span {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: -3px;
+  padding: 3px 7px;
+  border-radius: 5px 5px 5px 0;
+  color: white;
+  font: 600 11px/15px system-ui;
+  white-space: nowrap;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .peer-selection { animation: peer-appear 130ms ease-out; }
+  @keyframes peer-appear { from { opacity: 0; } }
+}

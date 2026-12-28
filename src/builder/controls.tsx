@@ -1,3 +1,8 @@
+import {cardGroups,hasPanels,panelKind} from "./panelLayers"
+import {OverlayInspector} from "./OverlayInspector"
+import {NotificationAction} from "./NotificationFields"
+import {ShadcnInspector} from "./ShadcnInspector"
+import {hasItems,hasDescription,variants} from "./shadcnCatalog"
 import { WorkspaceSelect } from "./WorkspaceSelect"
 import {FontPicker} from "./FontPicker"
 import {replacementFor} from "./replaceImage"
@@ -13,6 +18,8 @@ import {
   Download,
   ArrowUpRight,
   LayoutTemplate,
+  MousePointer2,
+  MousePointerClick,
   Upload,
   Trash2,
   Copy,
@@ -38,6 +45,8 @@ import {
   uid,
   pathOf,
 } from "./model"
+import {ActiveLink,IconPicker,LayerOptions} from "./SiteLayerControls"
+import {isBox} from "./siteLayers"
 import StylePanel from "./StylePanel"
 import { styleKeys } from "./view"
 import { request } from "./useWorkspace"
@@ -592,7 +601,11 @@ export function Settings({
   )
 }
 export type InspectorProps = Editor & {
+  addPanel:(id:string)=>void
+  upgradePanels:(id:string)=>void
+  editPanel:(id:string)=>void
   contentTab?: boolean
+  noticeVersion?: number
   n: Block
   device: Device
   patch: (p: Patch) => void
@@ -639,7 +652,10 @@ const options: Record<string, string[]> = {
   overflow: ["", "hidden", "auto", "visible"],
   visibility: ["", "visible", "hidden"],
 }
+import {TrackingField} from "./TrackingField"
+
 export function Inspector({
+  addPanel,upgradePanels,editPanel,update,
   n,
   d,
   docs,
@@ -647,6 +663,7 @@ export function Inspector({
   patch,
   actions,
   contentTab,
+  noticeVersion,
   widget,
   detach,
   duplicate,
@@ -726,7 +743,7 @@ export function Inspector({
     ...Object.keys(p).filter((k) => ["text", "alt", "src", "href"].includes(k)),
     ...Object.keys(n.bind),
   ]
-  if (["Image", "Text", "Heading", "Button"].includes(n.type)) editable.push("href")
+  if (isBox(n)||["Image", "Text", "Heading", "Button"].includes(n.type)) editable.push("href")
   const setStyle = (k: string, v: string) => patch({ styles: { [device]: { [k]: v } } })
   const display =
     style.display ||
@@ -791,13 +808,38 @@ export function Inspector({
       }
     />
   )
+  const tracking = (n.type==="Button" || n.type==="Form") && (
+    <TrackingField value={p.trackingId} form={n.type==="Form"} set={trackingId=>patch({p:{trackingId}})}/>
+  )
   if (actions)
     return (
       <section className="ms-section">
         <strong>Interaction</strong>
-        {prop("trigger", "When", ["Click", "Hover"])}
+        <div className="ms-field">
+          <span>When</span>
+          <div className="ms-trigger-switch" role="group" aria-label="Interaction trigger">
+            {(["Click", "Hover"] as const).map((trigger) => {
+              const selected = (p.trigger === "Hover" ? "Hover" : "Click") === trigger
+              const Icon = trigger === "Click" ? MousePointerClick : MousePointer2
+              return (
+                <button
+                  key={trigger}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => {
+                    if (!selected) patch({ p: { trigger } })
+                  }}
+                >
+                  <Icon size={13} aria-hidden="true" />
+                  {trigger}
+                </button>
+              )
+            })}
+          </div>
+        </div>
         {prop("action", "Action", ["", "Toggle", "Navigate", "Next", "Open"])}
         {prop("href", "Target URL")}
+        {tracking}
         {prop("when", "Show if", sources)}
         {control("transition")}
         <small>
@@ -810,24 +852,80 @@ export function Inspector({
     <>
       {!contentTab && <>
         <div className="ins-context"><strong>{n.name}</strong><span>{device}</span></div>
+        {tracking && <section className="ms-section"><strong>Analytics</strong>{tracking}</section>}
         <details key={n.id} open={["Text","Heading","Button"].includes(n.type)} className="ms-section ins-type">
           <summary>Typography</summary>
           <FontPicker value={style.fontFamily} set={v=>setStyle("fontFamily",v)}/>
           {groups.Typography.slice(1).map(control)}
         </details>
+        <LayerOptions {...{n,patch,docs,d}}/>
         <StylePanel {...{ n, device, patch }} />
       </>}
       {contentTab && <>
       <section className="ms-section">
         <strong>{n.name}</strong>
         {prop("anchor", "Anchor ID")}
-        {n.type === "Component" && (
+        {tracking}
+        {n.type==="Button"&&<NotificationAction label="on click" message="Notification" tone="normal" raw={p.clickNotice} save={clickNotice=>patch({p:{clickNotice}})}/>}
+        {n.type==="Form"&&<>
+          <NotificationAction label="on success" message={p.success||"Message received."} tone="success" raw={p.successNotice} save={successNotice=>patch({p:{successNotice}})}/>
+          <NotificationAction label="on error" message={p.failure||"Could not send. Please try again."} tone="error" raw={p.errorNotice} save={errorNotice=>patch({p:{errorNotice}})}/>
+        </>}
+        {n.type === "Component" && (p.component?.startsWith("shadcn/") ? (()=>{
+          const key=p.component.slice(7)
+          const details=["accordion","tabs","table","chart"].includes(key)
+          return <>
+            <small>shadcn/ui</small>
+            <OverlayInspector key={n.id} block={n} page={d} docs={docs} save={triggerLayer=>patch({p:{triggerLayer}})}/>
+            {!(key==="card"&&hasPanels(n))&&!["spinner","skeleton","separator","calendar"].includes(key) && prop("label","Label")}
+            {key==="alert-dialog"&&<>{prop("cancelText","Cancel label")}{prop("confirmText","Confirm label")}</>}
+            {key==="drawer"&&prop("closeText","Close label")}
+            {panelKind(n)&&canEditLayer&&<div className="sc-options"><div className="sc-config">
+              <strong>Canvas content</strong>
+              {hasPanels(n)&&key==="card"?cardGroups(n).map(({slot,layers})=>{
+                const section=layers.find(item=>item.type==="Stack")
+                return section ? <button type="button" className="ins-button" key={slot} onClick={()=>editPanel(section.id)}>Edit {slot}</button>
+                  : <small key={slot}>Restore {slot} on the canvas</small>
+              }):hasPanels(n)?<>
+                {n.children.map((item,i)=><div key={item.id} style={{display:"flex",gap:4}}>
+                  <input aria-label={panelKind(n)+" "+(i+1)+" name"} value={item.name} onChange={e=>{
+                    const name=e.target.value
+                    update(page=>{
+                      const layer=walk(page.nodes).find(b=>b.id===item.id)
+                      if(layer)layer.name=name
+                    })
+                  }}/>
+                  <button type="button" className="ins-button" onClick={()=>editPanel(item.id)}>Edit</button>
+                </div>)}
+                <button type="button" className="ins-button" onClick={()=>addPanel(n.id)}>+ {panelKind(n)}</button>
+                <small>Reorder, duplicate or remove items in Layers.</small>
+              </>:<button type="button" className="ins-button" onClick={()=>upgradePanels(n.id)}>Convert to editable layers</button>}
+            </div></div>}
+            {!hasPanels(n) && hasDescription(key) && prop("description","Description",undefined,true)}
+            {!hasPanels(n) && hasItems(key) && <>
+              {prop("items","Items",undefined,true)}
+              <small>One per line{details ? " · Title | "+(key==="chart"?"Number":"Content") : ["navigation-menu","pagination","breadcrumb","dropdown-menu","context-menu","command","button-group","menubar","sidebar"].includes(key)?" · Label | URL":""}</small>
+            </>}
+            {["button","badge"].includes(key)&&prop("variant","Variant",variants)}
+            {key==="button"&&<>{prop("size","Size",["sm","default","lg"])}{prop("link","Destination URL")}</>}
+            {key==="avatar"&&prop("src","Image URL")}
+            {["slider","progress"].includes(key)&&prop("amount","Value")}
+            {["toggle","switch","checkbox"].includes(key)&&prop("checked","Initially checked",["yes","no"])}
+            <ShadcnInspector key={n.id+key+noticeVersion} openNotice={!!noticeVersion} p={hasPanels(n)?{...p,items:n.children.map(item=>item.name).join("\n")}:p} save={uiConfig=>patch({p:{uiConfig}})}/>
+          </>
+        })() : p.component === "DocumentationCode" && p.version === "1" ? (
+          <>
+            {prop("label", "Code title")}
+            {prop("code", "Code", undefined, true)}
+            <small>API_ORIGIN and YOUR_SITE_ID follow the current project.</small>
+          </>
+        ) : (
           <>
             {prop("component", "React name")}
             {prop("version", "Version")}
             {prop("properties", "Props (JSON)", undefined, true)}
           </>
-        )}
+        ))}
         <small>
           {d.data.template && walk(docs[d.data.template]?.nodes || []).some((a) => a.id === n.id)
             ? "Override for this " + d.kind
@@ -878,7 +976,8 @@ export function Inspector({
         {[...new Set(editable)]
           .filter((k) => k !== "html" && k !== "href")
           .map((k) => prop(k, k === "text" ? "Content" : k, undefined, k === "text"))}
-        {(["Image","Audio","Video"].includes(n.type)) && <div className="ins-media">
+        {n.type==="Image"&&p.icon&&<IconPicker {...{n,patch}}/>}
+        {!p.icon&&(["Image","Audio","Video"].includes(n.type)) && <div className="ins-media">
           {safeURL(p.src) && (n.type==="Image"?<img src={p.src} alt={p.alt||""}/>:n.type==="Audio"?<audio controls preload="none" src={p.src}/>:<video controls preload="metadata" src={p.src}/>)}
           <BucketButton url={url} kind={n.type==="Image"?"image":n.type==="Audio"?"audio":"video"} choose={([asset])=>patch({p:{src:asset.src}})}>Choose media</BucketButton>
           {n.type==="Image" && <details><summary>Photo library</summary><div>
@@ -893,6 +992,7 @@ export function Inspector({
           <>
             {prop("href", "URL")}
             {prop("link", "Page link", choices(all.filter((x) => pathOf(x, docs))))}
+            {(p.link||p.href)&&<>{prop("label","Accessible label")}<ActiveLink {...{n,patch}}/></>}
           </>
         )}
         {n.type === "Buy" && (

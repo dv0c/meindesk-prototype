@@ -1,0 +1,137 @@
+.ms.fr .ms-left .asset-shelf details {
+  border-top: 1px solid #2a2a2c;
+  padding: 6px 0 10px;
+}
+.ms.fr .ms-left .asset-shelf summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  font: 550 12px system-ui;
+  height: 34px;
+  color: #eee;
+  padding: 0 6px;
+}
+.asset-shelf summary::-webkit-details-marker {
+  display: none;
+}
+.asset-shelf summary small {
+  margin-left: auto;
+  color: #909095;
+  font: 11px system-ui;
+}
+.asset-shelf details:not([open]) summary svg {
+  transform: rotate(-90deg);
+}
+.asset-shelf details > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+}
+.ms.fr .ms-left .asset-shelf details > div button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  font: 11px/14px system-ui;
+  color: #d4d4d8;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  min-width: 0;
+  height: auto;
+  min-height: 66px;
+  padding: 8px 2px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: grab;
+}
+.ms.fr .ms-left .asset-shelf button svg {
+  width: 20px;
+  height: 20px;
+  color: inherit;
+  stroke-width: 1.55;
+}
+.ms.fr .ms-left .asset-shelf details > div button:is(:hover, :focus-visible) {
+  background: #14334b;
+  color: #69c6ff;
+}
+.asset-peek > div {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  background: #242426;
+  color: #fff;
+  border: 1px solid #39393c;
+  border-radius: 14px;
+  width: min(330px, 95vw);
+  padding: 8px;
+  box-sizing: border-box;
+  box-shadow: 0 8px 32px #0005;
+  font: 13px system-ui;
+}
+.asset-live {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #19191b;
+}
+.asset-live > div {
+  flex: none;
+  transform-origin: center;
+}
+.asset-live .md-site {
+  min-height: 0;
+}
+.asset-peek > div > strong,
+.asset-peek > div > small {
+  display: block;
+  margin: 8px 5px 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.asset-peek > div > small {
+  color: #bababf;
+  margin-top: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .asset-peek > div {
+    animation: peer-appear 140ms ease-out;
+  }
+  .asset-shelf button,
+  .asset-shelf summary svg {
+    transition:
+      background 0.14s,
+      color 0.14s,
+      transform 0.14s;
+  }
+}
+.ms.fr .canvas-insertion {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 490;
+  overflow: hidden;
+}
+.ms.fr .ms-sheet [data-inserting] {
+ outline: 2px solid #009aff !important;
+ outline-offset: -2px;
+}
+.ms.fr .canvas-insertion > span {
+  position: absolute;
+  background: #0674db;
+  color: white;
+  font: 550 12px/24px system-ui;
+  white-space: nowrap;
+  max-width: 90%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 9px;
+  border-radius: 6px;
+  box-shadow: 0 2px 6px #0002;
+}

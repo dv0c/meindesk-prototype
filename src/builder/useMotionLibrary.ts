@@ -68,7 +68,9 @@ export function useMotionLibrary(site: string, legacy: string) {
       if (document.visibilityState === "visible") load()
     }
     document.addEventListener("visibilitychange", onVisible)
+    window.addEventListener("motion-library-changed", load)
     return () => {
+      window.removeEventListener("motion-library-changed", load)
       alive = false
       document.removeEventListener("visibilitychange", onVisible)
     }

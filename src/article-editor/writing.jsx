@@ -1,4 +1,5 @@
-import { useEffect } from "react"
+import { useEffect, useRef, useState } from "react"
+import { Keyboard, Search } from "lucide-react"
 import { useDispatch, useSelect } from "@wordpress/data"
 import { store } from "@wordpress/block-editor"
 import { createBlock } from "@wordpress/blocks"
@@ -6,6 +7,76 @@ import { createBlock } from "@wordpress/blocks"
 export const apple = /Mac|iPhone|iPad/.test(navigator.platform)
 const field =
   "input,textarea,select,button,a,[role=button],[role=toolbar],.components-popover,.components-modal__frame"
+// A gesture spans continuous input in one editable, never a toolbar or paste action.
+export function useTypingGesture() {
+  const active = useRef(null)
+  useEffect(() => {
+    const reset = () => {
+      active.current = null
+    }
+    function input(e) {
+      // After Enter the editable host can be WritingFlow, shared by every paragraph.
+      const caret = window.getSelection()?.anchorNode
+      const element = caret?.nodeType === Node.ELEMENT_NODE ? caret : caret?.parentElement
+      const field = e.target.matches(".paper > textarea")
+        ? e.target
+        : e.target.closest(".editor-styles-wrapper") && element?.closest(".rich-text, [data-block]")
+      if (
+        !field ||
+        ![
+          "insertText",
+          "insertCompositionText",
+          "deleteContentBackward",
+          "deleteContentForward",
+        ].includes(e.inputType)
+      ) {
+        reset()
+        return
+      }
+      const previous = active.current
+      const now = performance.now()
+      const same =
+        previous &&
+        previous.field === field &&
+        previous.type === e.inputType &&
+        now - previous.time < 1000
+      active.current = {
+        field,
+        type: e.inputType,
+        time: now,
+        id: same ? previous.id : Symbol("typing"),
+      }
+    }
+    function key(e) {
+      if (e.isComposing) return
+      if (
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        /^(Arrow|Home|End|Page|Enter|Escape|Tab)/.test(e.key)
+      )
+        reset()
+    }
+    const events = {
+      beforeinput: input,
+      keydown: key,
+      pointerdown: reset,
+      focusout: reset,
+      paste: reset,
+      cut: reset,
+      drop: reset,
+    }
+    for (const [name, handler] of Object.entries(events))
+      document.addEventListener(name, handler, true)
+    return () => {
+      for (const [name, handler] of Object.entries(events))
+        document.removeEventListener(name, handler, true)
+    }
+  }, [])
+  return () =>
+    active.current && performance.now() - active.current.time < 1000 ? active.current.id : undefined
+}
+
 export function useCanvas(scroll, modal) {
   const editor = useSelect(store)
   const { insertBlocks, selectBlock, multiSelect, selectionChange } = useDispatch(store)
@@ -121,7 +192,8 @@ export function useCanvas(scroll, modal) {
   return { canvasClick, titleEnter }
 }
 
-export function ShortcutHelp({ canEditSource }) {
+export function ShortcutHelp({ canEditSource, close }) {
+  const [filter, setFilter] = useState("")
   const mod = apple ? "⌘" : "Ctrl",
     access = apple ? "Ctrl Alt" : "Shift Alt",
     mode = mod + " Shift Alt"
@@ -178,23 +250,91 @@ export function ShortcutHelp({ canEditSource }) {
       Quote: "> Space",
     },
   }
+  const query = filter
+    .trim()
+    .toLowerCase()
+    .replace(/\b(cmd|command)(?=\s*\+|$)/g, "⌘")
+    .replaceAll("+", " ")
+    .split(/\s+/)
+  const modifiers = ["ctrl", "alt", "shift", "⌘"]
+  const combination = query.some((term) => modifiers.includes(term))
+  const results = Object.entries(groups)
+    .map(([name, items]) => {
+      const rows = Object.entries(items).filter(([label, keys]) => {
+        const parts = keys.toLowerCase().split(" ")
+        if (combination) {
+          const primaryAlias =
+            apple &&
+            parts.includes("⌘") &&
+            query.includes("ctrl") &&
+            [
+              "Save changes",
+              "Command palette",
+              "Undo",
+              "Redo",
+              "Duplicate",
+              "Bold",
+              "Italic",
+              "Underline",
+              "Add link",
+              "Group selection",
+            ].includes(label)
+          return query.every((term) => parts.includes(term) || (term === "ctrl" && primaryAlias))
+        }
+        const text = [name, label].join(" ").toLowerCase()
+        return query.every((term) => text.includes(term) || parts.includes(term))
+      })
+      return [name, rows]
+    })
+    .filter(([, rows]) => rows.length)
+  const count = results.reduce((sum, [, rows]) => sum + rows.length, 0)
   return (
-    <div className="shortcuts">
-      {Object.entries(groups).map(([name, items]) => (
-        <section key={name}>
-          <h3>{name}</h3>
-          {Object.entries(items).map(([label, keys]) => (
-            <div key={label}>
-              {label}
-              <span>
-                {keys.split(" ").map((key) => (
-                  <kbd key={key}>{key}</kbd>
-                ))}
-              </span>
-            </div>
-          ))}
-        </section>
-      ))}
+    <div className="commands shortcuts">
+      <div className="command-search">
+        <Search aria-hidden="true" />
+        <input
+          autoFocus
+          aria-label="Search keyboard shortcuts"
+          placeholder="Search keyboard shortcuts"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+        />
+        <button type="button" onClick={close} aria-label="Close keyboard shortcuts">
+          Esc
+        </button>
+      </div>
+      <div
+        className="shortcut-results"
+        tabIndex={0}
+        role="region"
+        aria-label="Keyboard shortcuts"
+        key={filter}
+      >
+        {!count && <p role="status">No matching shortcuts</p>}
+        {results.map(([name, rows]) => (
+          <section key={name}>
+            <h3>{name}</h3>
+            {rows.map(([label, keys]) => (
+              <div key={label}>
+                {label}
+                <span>
+                  {keys.split(" ").map((key) => (
+                    <kbd key={key}>{key}</kbd>
+                  ))}
+                </span>
+              </div>
+            ))}
+          </section>
+        ))}
+      </div>
+      <div className="command-hints">
+        <span>
+          <Keyboard size={16} aria-hidden="true" /> {apple ? "Mac" : "Windows / Linux"}
+        </span>
+        <span aria-live="polite">
+          {count} {count === 1 ? "shortcut" : "shortcuts"}
+        </span>
+      </div>
     </div>
   )
 }

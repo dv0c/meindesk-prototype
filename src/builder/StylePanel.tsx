@@ -1,3 +1,5 @@
+import {anchor} from "./siteLayers"
+import {InspectorSize} from "./InspectorSize"
 import { BuilderSelect } from "./BuilderSelect"
 import { entrances } from "./motion"
 import React, { useState } from "react"
@@ -10,8 +12,7 @@ import {
   AlignVerticalJustifyEnd,
   StretchHorizontal,
   StretchVertical,
-  Lock,
-  Unlock,
+
   RotateCcw,
   Square,
   Scan,
@@ -26,7 +27,11 @@ function Spacing({
   value: string
   update: (v: string) => void
 }) {
-  const [separate, split] = useState(false)
+  const radius = label === "Radius"
+  const [separate, split] = useState(() => radius && /^\d+(?:\.\d+)?(?:px|%)?\s+\d/.test(value || ""))
+  const unit = value?.endsWith("%") ? "%" : "px"
+  const amount = parseFloat(value) || 0
+  const maximum = Math.max(unit === "%" ? 50 : 64, Math.ceil(amount))
   const values = (value || "0").trim().split(/\s+/)
   const [a, b = a, c = a, d = b] = values
   const sides = [a, b, c, d]
@@ -64,6 +69,22 @@ function Spacing({
           </button>
         </div>
       </div>
+      {radius && !separate && (!value || /^\d+(?:\.\d+)?(?:px|%)?$/.test(value)) && (
+        <div className="fr-field">
+          <span aria-hidden="true" />
+          <input
+            className="studio-range"
+            aria-label="Corner radius"
+            aria-valuetext={amount + unit}
+            type="range"
+            min={0}
+            max={maximum}
+            value={amount}
+            style={{ "--progress": (amount / maximum) * 100 + "%" } as React.CSSProperties}
+            onChange={(e) => update(e.target.value + unit)}
+          />
+        </div>
+      )}
       {separate &&
         sides.map((v, i) => (
           <label className="fr-field" key={names[i]}>
@@ -102,8 +123,7 @@ export default function StylePanel({
   device: Device
   patch: (delta: Patch) => void
 }) {
-  const s = effective(n, device),
-    [limits, expand] = useState(false)
+  const s = effective(n, device)
   const set = (values: Dict) => patch({ styles: { [device]: values } })
   const field = (k: string, label: string, example = "", options?: string[]) => (
     <label className="fr-field" key={k}>
@@ -171,6 +191,13 @@ export default function StylePanel({
   )
   return (
     <div className="fr-inspect">
+      {field("order","Order","0")}
+      {(n.type==="Button" || n.p.tag==="button") && <label className="fr-field">Control<select value={n.p.control||""} onChange={e=>patch({p:{control:e.target.value}})}>
+        <option value="">Default</option><option value="menu">Mobile menu</option><option value="submenu">Submenu</option><option value="facebook">Share on Facebook</option><option value="twitter">Share on X</option><option value="copy">Copy link</option>
+      </select></label>}
+      {n.p.tag && <label className="fr-field">Classes<input value={n.p.classes||""} onChange={e=>patch({p:{classes:e.target.value}})}/></label>}
+      {n.type==="Collection" && n.p.firstSlugs!==undefined && <label className="fr-field">Pinned slugs<input value={n.p.firstSlugs} onChange={e=>patch({p:{firstSlugs:e.target.value}})}/></label>}
+      {n.type==="Collection" && <label className="fr-field">Pagination<select value={n.p.pagination||"pages"} onChange={e=>patch({p:{pagination:e.target.value}})}><option value="pages">Pages</option><option value="scroll">Infinite scroll</option></select></label>}
       <div className="fr-align">
         {[
           AlignHorizontalJustifyStart,
@@ -223,6 +250,12 @@ export default function StylePanel({
         {field("position", "Type", "", ["relative", "absolute", "sticky", "fixed", "static"])}
         {position !== "relative" && (
           <>
+            {(position==="fixed"||position==="absolute")&&<div className="fr-field"><span>Anchor</span><div className="site-anchor">
+              {Array.from({length:9},(_,i)=>{
+                const title=["Top","Middle","Bottom"][Math.floor(i/3)]+" "+["left","center","right"][i%3]
+                return <button key={i} title={title} aria-label={title} aria-pressed={Object.entries(anchor(i)).every(([k,v])=>s[k]===v)} onClick={()=>set(anchor(i))}><i/></button>
+              })}
+            </div></div>}
             {field("left", "Left", "auto")}
             {field("top", "Top", "auto")}
             {field("right", "Right", "auto")}
@@ -231,84 +264,10 @@ export default function StylePanel({
           </>
         )}
       </details>
-      <details open>
-        <summary>
-          Size{" "}
-          <button title="Size constraints" onClick={(e) => {e.preventDefault(); expand(!limits)}}>
-            {limits ? "−" : "+"}
-          </button>
-        </summary>
-        {["width", "height"].map((k) => {
-          const val = s[k] || "auto",
-            mode =
-              val === "100%"
-                ? "Fill"
-                : val === "auto" || val === "fit-content"
-                  ? "Fit"
-                  : val.endsWith("%")
-                    ? "%"
-                    : "Fixed"
-          return (
-            <div className="fr-field fr-dimension" key={k}>
-              <span>{k}</span>
-              {k === "width" && (
-                <button
-                  className="fr-ratio"
-                  aria-pressed={fixed}
-                  aria-label="Lock aspect ratio"
-                  onClick={toggleAspect}
-                >
-                  {fixed ? <Lock /> : <Unlock />}
-                </button>
-              )}
-              <input
-                aria-label={k}
-                value={val === "auto" ? "" : val.replace(/px$|%$/, "")}
-                placeholder="Auto"
-                onChange={(e) =>
-                  set({ [k]: e.target.value + (e.target.value && mode === "%" ? "%" : "") })
-                }
-              />
-              <BuilderSelect
-                aria-label={k + " unit"}
-                value={mode}
-                onChange={(e) =>
-                  set({
-                    [k]: (
-                      {
-                        Fill: "100%",
-                        Fit: "fit-content",
-                        "%": "50%",
-                        Fixed: k === "width" ? "300px" : "200px",
-                      } as Dict
-                    )[e.target.value],
-                  })
-                }
-              >
-                <option>Fixed</option>
-                <option>Fill</option>
-                <option>Fit</option>
-                <option>%</option>
-              </BuilderSelect>
-            </div>
-          )
-        })}
-        <div className="fr-field">
-          <span>Min Max</span>
-          <button onClick={(e) => {e.preventDefault(); expand(!limits)}}>{limits ? "Hide" : "↔　Add…"}</button>
-        </div>
-        {limits && (
-          <>
-            {field("minWidth", "Min W")}
-            {field("maxWidth", "Max W")}
-            {field("minHeight", "Min H")}
-            {field("maxHeight", "Max H")}
-            {field("aspectRatio", "Ratio", "16/9")}
-          </>
-        )}
-      </details>
+      <InspectorSize {...{s,set,fixed,toggleAspect}} local={n.styles[device]||{}}/>
       <details>
         <summary>Layout</summary>
+        {field("aspectRatio", "Ratio", "16/9")}
         {field("display", "Display", "", [
           n.type === "Grid" ? "grid" : "flex",
           "block",
