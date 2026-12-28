@@ -23,7 +23,7 @@ const nextConfig: NextConfig = {
     // Build on the same host as production. Keep page generation bounded.
     cpus: 1,
     staticGenerationMaxConcurrency: 2,
-    turbopackMemoryLimit: 1024 * 1024 * 1024,
+    turbopackMemoryLimit: 768 * 1024 * 1024,
   },
   images: {
     remotePatterns: imageHostAllowlist.map((hostname) => ({

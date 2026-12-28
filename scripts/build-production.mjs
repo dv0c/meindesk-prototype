@@ -8,7 +8,7 @@ function availableMiB() {
   return Math.floor(Number(match[1]) / 1024)
 }
 
-const reserve = 768
+const reserve = 640
 const initial = availableMiB()
 console.log(`Available before build: ${initial} MiB`)
 if (initial < reserve) throw new Error("Insufficient memory to start production build")
@@ -19,8 +19,8 @@ const build = spawn("npm", ["run", "build"], {
   env: {
     ...process.env,
     MALLOC_ARENA_MAX: "2",
-    RAYON_NUM_THREADS: "2",
-    NODE_OPTIONS: [process.env.NODE_OPTIONS, "--max-old-space-size=1536"].filter(Boolean).join(" "),
+    RAYON_NUM_THREADS: "1",
+    NODE_OPTIONS: [process.env.NODE_OPTIONS, "--max-old-space-size=1024"].filter(Boolean).join(" "),
   },
 })
 let lowest = initial
