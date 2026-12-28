@@ -1,4 +1,5 @@
 "use server"
+import { revalidateTag } from "next/cache"
 import { provisionProject } from "@/builder/createProject"
 import { db } from "@/lib/db"
 import { getAuthSession } from "@/lib/auth"
@@ -15,6 +16,7 @@ export async function createSite(formData: FormData) {
     const site = await db.$transaction((tx) => provisionProject(tx, userId, formData), {
       timeout: 30000,
     })
+    revalidateTag("site-subdomain-resolution", { expire: 0 })
     // Trigger Notification
     await triggerNotification({
       userId: session.user.id,

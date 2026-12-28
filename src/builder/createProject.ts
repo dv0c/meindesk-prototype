@@ -1,3 +1,4 @@
+import { availableTenantName } from "../lib/tenant-hosts"
 import type { Library } from "./model"
 import type { Prisma } from "@/generated/client"
 import { command, initialize, originals } from "./repository"
@@ -12,7 +13,7 @@ export async function provisionProject(
   const description = formData.get("description")?.toString().trim() || null
   const url = formData.get("url")?.toString().trim()
   const logo = formData.get("logo")?.toString().trim() || null
-  const subdomain = formData.get("subdomain")?.toString().trim() || null
+  const subdomain = formData.get("subdomain")?.toString().trim().toLowerCase() || null
 
   if (!title) {
     throw new Error("Title is required")
@@ -20,6 +21,10 @@ export async function provisionProject(
 
   if (!url || !subdomain) {
     throw new Error("Url is required")
+  }
+
+  if (!availableTenantName(subdomain)) {
+    throw new Error("Choose another subdomain using 3–40 letters, numbers or hyphens.")
   }
 
   const pages = JSON.parse(formData.get("pages")?.toString() || "[]")

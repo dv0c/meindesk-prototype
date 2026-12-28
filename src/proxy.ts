@@ -1,3 +1,4 @@
+import { REMOVED_TEST_SUBDOMAINS } from "./lib/tenant-hosts";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "./lib/db";
 import { getCachedSiteIdBySubdomain } from "./lib/actions/helpers/cached-tenant";
@@ -8,18 +9,6 @@ const APP_BASE_DOMAIN = process.env.NODE_ENV === "development" ? "localhost:3000
 const DEFAULT_TENANT_SUBDOMAIN = "prototype"; // The slug for the default tenant app
 /** Subdomains handled by other Vercel projects — do not rewrite as tenants here. */
 const IGNORED_SUBDOMAINS = new Set(["demo"]);
-/** Test tenants removed 2026-12-24 — answer 404, never rewrite to a tenant. */
-const REMOVED_TEST_SUBDOMAINS = new Set([
-  "mokiklil",
-  "prototype",
-  "tofagitoy",
-  "greece-athens-travel",
-  "awdawd",
-  "tests",
-  "efindly-ab8qw",
-  "sophia-platanisioti-0oodu",
-]);
-
 export async function proxy(req: NextRequest) {
   const url = req.nextUrl.clone();
 
