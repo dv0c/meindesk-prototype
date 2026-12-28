@@ -1,0 +1,26 @@
+import { memo, useLayoutEffect, useMemo, useRef, type ComponentProps } from "react"
+import { Sheet } from "./view"
+
+const Content = memo(Sheet)
+type Actions = Required<Pick<ComponentProps<typeof Sheet>,
+  "restoreCard" | "addPanel" | "openInsertAt" | "open" | "edit" | "labelLink" | "drag" | "drop" | "select"
+>>
+
+// Camera updates belong to the board wrapper. Keep the document tree mounted
+// with stable handlers that always dispatch to the latest committed editor.
+export function CanvasSheet({ actions, ...view }: ComponentProps<typeof Sheet> & { actions: Actions }) {
+  const handlers = useRef(actions)
+  useLayoutEffect(() => { handlers.current = actions })
+  const stable = useMemo<Actions>(() => ({
+    restoreCard: (...args) => handlers.current.restoreCard(...args),
+    addPanel: (...args) => handlers.current.addPanel(...args),
+    openInsertAt: (...args) => handlers.current.openInsertAt(...args),
+    open: (...args) => handlers.current.open(...args),
+    edit: (...args) => handlers.current.edit(...args),
+    labelLink: (...args) => handlers.current.labelLink(...args),
+    drag: (...args) => handlers.current.drag(...args),
+    drop: (...args) => handlers.current.drop(...args),
+    select: (...args) => handlers.current.select(...args),
+  }), [])
+  return <Content {...view} {...stable} />
+}

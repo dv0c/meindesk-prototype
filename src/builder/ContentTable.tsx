@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Database,
   FileText,
   Newspaper,
   Package,
@@ -104,7 +105,12 @@ export function ContentTable({
       </th>
     )
   }
-  const Icon =
+  const counts = new Map<string, number>()
+  if (kind === "collection") {
+    for (const d of Object.values(docs))
+      if (d.kind === "item") counts.set(d.data.collection, (counts.get(d.data.collection) || 0) + 1)
+  }
+  const Icon = kind === "collection" ? Database :
     kind === "article"
       ? Newspaper
       : kind === "product"
@@ -156,6 +162,7 @@ export function ContentTable({
                       )}
                       <span>
                         {title}
+                        {kind === "collection" && <small>{counts.get(x.id) || 0} <Ui text="entries" /> · {x.fields.length} <Ui text="fields" /></small>}
                         {kind === "product" && (
                           <small>
                             {x.data.digital === "yes" ? "Digital" : "Physical"}
@@ -174,13 +181,19 @@ export function ContentTable({
                   <td>
                     <div className="ps-row-actions">
                       <button className="ps-open" onClick={() => open(x.id)}>
-                        <Ui text={kind === "article" ? "Write" : "Design"}/> <ChevronRight />
+                        <Ui text={kind === "collection" ? "Entries" : kind === "article" ? "Write" : "Design"}/> <ChevronRight />
                       </button>
                       <ActionMenu label={"Actions for " + title}>
-                        <button onClick={() => duplicate(x)}>
-                          <Copy />
-                          <Ui text="Duplicate"/> <Ui text={kind}/>
-                        </button>
+                        {kind === "collection" ? (
+                          <button onClick={() => select(x.id)}>
+                            <Database /><Ui text="Collection fields" />
+                          </button>
+                        ) : (
+                          <button onClick={() => duplicate(x)}>
+                            <Copy />
+                            <Ui text="Duplicate"/> <Ui text={kind}/>
+                          </button>
+                        )}
                         {owner && (
                           <>
                             <hr />

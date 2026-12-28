@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { studios, studioPath, type StudioName } from "./studios"
+import { cmsCreateLinks, cmsPanels, studios, studioPath, type StudioName } from "./studios"
 
 const id = z.number().int().nonnegative()
 export const nextStep = z.discriminatedUnion("op", [
@@ -29,7 +29,8 @@ export function routes(siteId?: string) {
     })
     for (const panel of ["Preview", "Publish", "Links", "Settings"])
       map[panel + " panel"] = base + "?panel=" + panel.toLowerCase()
-    for (const panel of ["Pages", "Articles", "Collections"])
+    for (const {label, href} of cmsCreateLinks(siteId)) map[label] = href
+    for (const panel of Object.values(cmsPanels))
       map[panel] = studioPath(siteId, "cms") + "?panel=" + panel
     for (const label of ["Domains", "Team", "Webhooks"])
       map[label] = map.Settings + "/" + label.toLowerCase()
@@ -37,6 +38,41 @@ export function routes(siteId?: string) {
   }
   return map
 }
+const routeAliases: Record<string, string> = {
+  "νεα συλλογη": "New collection", "συλλογες": "Collections",
+  domains: "Domains", analytics: "Analytics", settings: "Settings", team: "Team",
+  domain: "Domains", "domain settings": "Domains", "manage domains": "Domains",
+  "website settings": "Settings", "team access": "Team", "manage my team": "Team",
+  "website analytics": "Analytics", stats: "Analytics", "account settings": "Account",
+  "preview links": "Links panel", preview: "Preview panel", "publish panel": "Publish panel",
+  editor: "Page Builder", "visual editor": "Page Builder", builder: "Page Builder",
+  "find a template in marketplace": "Marketplace", "help me manage my team": "Team",
+  "ρυθμισεις": "Settings", "ομαδα": "Team", "στατιστικα": "Analytics", "αρχικη": "Home",
+  "προεπισκοπηση": "Preview panel", "σελιδες": "Pages", "ιστοτοποι": "Websites",
+}
+
+export function dashboardCommand(siteId: string | undefined, input: string) {
+  const key = input.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
+    .replace(/[.!?]+$/, "").replace(/\s+/g, " ")
+    .replace(/^(?:open|go to|show|take me to|ανοιξε|πηγαινε|anoikse|anoixe|pigene|pigaine) (?:(?:the|to|sto|sta|ta|το|στο|στην?|στα|τα|τις) )?/u, "")
+  if (!key) return
+  const map = routes(siteId)
+  const label = Object.hasOwn(routeAliases, key) ? routeAliases[key] :
+    Object.keys(map).find((name) => name.toLowerCase() === key)
+  if (label) return { label, url: map[label] }
+}
+
+export function dashboardSuggestions(siteId: string | undefined, input: string) {
+  const available = routes(siteId)
+  const preferred = ["Websites", "Marketplace", "Analytics", "Domains", "Team", "Account", "Security", "Home"]
+  const query = input.trim().toLowerCase().replace(/^open\s+/, "")
+  return Array.from(new Set([...preferred, ...Object.keys(available)]))
+    .filter((name) => Object.hasOwn(available, name))
+    .map((name) => "Open " + name)
+    .filter((label) => label.toLowerCase().includes(query))
+    .slice(0, 5)
+}
+
 export function localPath(url: string, origin: string) {
   try {
     const u = new URL(url, origin)
@@ -125,6 +161,7 @@ function describe(el: HTMLElement) {
     state:
       el.getAttribute("aria-pressed") ??
       el.getAttribute("aria-expanded") ??
+      (tag === "summary" ? el.parentElement?.hasAttribute("open") : undefined) ??
       el.getAttribute("aria-checked") ??
       (type === "checkbox" || type === "radio" ? (el as HTMLInputElement).checked : undefined),
   }
@@ -135,9 +172,8 @@ function trackControl(el: HTMLElement) {
   const original = value()
   return () => value() === original
 }
-export function inspectDashboard(frame: HTMLIFrameElement, offset = 0) {
-  const doc = frame.contentDocument
-  if (!doc || !localPath(doc.URL, location.origin))
+export function inspectDashboard(doc: Document, offset = 0) {
+  if (!/^\/dashboard(?:\/|$)/.test(doc.location.pathname) || doc !== document)
     throw Error("Open a signed-in dashboard page to continue.")
   const path = doc.location.pathname
   const site = path.match(/^\/(?:dashboard|prototype)\/([a-f0-9]{24})(?:\/|$)/i)?.[1]
@@ -189,9 +225,9 @@ export function inspectDashboard(frame: HTMLIFrameElement, offset = 0) {
 }
 
 export function prepare(
-  frame: HTMLIFrameElement,
   snapshot: ReturnType<typeof inspectDashboard>,
   step: Extract<z.infer<typeof nextStep>, { id: number }>,
+  navigate: (url: string) => void,
 ) {
   const target = snapshot.controls[step.id]
   if (!target || step.id >= snapshot.ui.controls.length) throw Error("Control no longer available.")
@@ -201,7 +237,7 @@ export function prepare(
       snapshot.doc.URL !== snapshot.url ||
       !el.isConnected ||
       !target.unchanged() ||
-      frame.contentDocument !== snapshot.doc ||
+      document !== snapshot.doc ||
       !shown(el) ||
       JSON.stringify(describe(el)) !== JSON.stringify(info) ||
       el.closest("a")?.href !== href
@@ -220,7 +256,7 @@ export function prepare(
       verify()
       if (step.op === "click") {
         if (navigation) {
-          frame.src = href!
+          navigate(href!)
           return
         }
         if (el.tagName === "A") throw Error("Use the link manually.")

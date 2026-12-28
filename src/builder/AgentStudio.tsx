@@ -2,6 +2,9 @@
 import { inviteMember } from "@/lib/actions/team-actions"
 import { importAgentFile, saveAgentPresets } from "./agentFiles"
 import { marketSchema } from "./marketTemplate"
+import { existingNavTargets, wantsMobileNav } from "./agentNavigation"
+import { ReviewSummary } from "./ReviewSummary"
+import { useText } from "./Preferences"
 import { checkPreview } from "./AgentPreviewCheck"
 import { previewPages, repairLayout } from "./agentLayout"
 import { useAgentBudget } from "./useAgentBudget"
@@ -14,16 +17,15 @@ import {
   UserMessage,
   AgentReply,
   AgentThread,
-  ChatSize,
   useChatReply,
 } from "./AgentChat"
 import { useEffect, useRef, useState, Component, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import {
+  ArrowLeft,
   MessageSquarePlus,
   X,
   ArrowUp,
-  ArrowLeft,
   Monitor,
   Tablet,
   Smartphone,
@@ -34,10 +36,9 @@ import {
   Plus,
   Check,
 } from "lucide-react"
-import { DashboardPilot } from "./DashboardAgent"
 import { Sheet } from "./view"
 import { PreviewCart } from "./Shop"
-import { context, plan, response, type LiveSettings } from "./agentPlan"
+import { context, editFeedback, editIssue, plan, response, type LiveSettings } from "./agentPlan"
 import { find, type Library } from "./model"
 import { request, type useWorkspace } from "./useWorkspace"
 import { projectDetails } from "./projectDetails"
@@ -68,9 +69,14 @@ class PreviewBoundary extends Component<{ children: ReactNode }, { failed: boole
     )
   }
 }
-export function AgentStudio({ siteId, workspace, current, selected, release, rename }: Props) {
+export function AgentStudio(props: Props) {
+  return <EditorSession key={JSON.stringify([props.siteId, props.current])} {...props} />
+}
+
+function EditorSession({ siteId, workspace, current, selected, release, rename }: Props) {
+  const t = useText()
   const { docs, change, save, status, undo, redo, travel, issue } = workspace
-  const [dashboard, setDashboard] = useState<string>()
+  const [preview, setPreview] = useState(true)
   const [embedded, embed] = useState(false)
   useEffect(() => embed(window !== window.top), [])
   const templateMode = siteId.startsWith("market-")
@@ -81,7 +87,7 @@ export function AgentStudio({ siteId, workspace, current, selected, release, ren
       window.history.replaceState(window.history.state, "", location.pathname)
     }
   }, [templateMode])
-  const ai = useAgentConnection(visible && dashboard === undefined)
+  const ai = useAgentConnection(visible)
   const {
     config,
     configure,
@@ -94,6 +100,9 @@ export function AgentStudio({ siteId, workspace, current, selected, release, ren
   const [busy, work] = useState("")
   const [error, warn] = useState("")
   const [proposal, review] = useState<Proposal>()
+  useEffect(() => {
+    if (proposal) setPreview(true)
+  }, [proposal])
   const [focus, view] = useState(current)
   const [width, size] = useState(0)
   const [picking, pick] = useState(false)
@@ -101,7 +110,7 @@ export function AgentStudio({ siteId, workspace, current, selected, release, ren
   const surface = useRef<HTMLDivElement>(null)
   const [target, publish] = useState("")
   const file = useRef<HTMLInputElement>(null)
-  const modal = useRef<HTMLDialogElement>(null)
+  const modal = useRef<HTMLDivElement>(null)
   const tail = useRef<HTMLDivElement>(null)
   const controller = useRef<AbortController | null>(null)
   const latest = useRef(docs)
@@ -117,7 +126,7 @@ export function AgentStudio({ siteId, workspace, current, selected, release, ren
   useEffect(() => {
     attach(undefined)
     pick(false)
-  }, [visible, dashboard])
+  }, [visible])
   useEffect(() => {
     attach((previous) => (previous?.page === page.id ? previous : undefined))
     pick(false)
@@ -164,28 +173,25 @@ export function AgentStudio({ siteId, workspace, current, selected, release, ren
       return
     }
     scrollToPin.current = true
+    setPreview(true)
     view(p.page)
     size(p.width)
     attach({ ...p })
     pick(false)
   }
   const step = (text: string) => chat((list) => [...list, { role: "assistant", text, step: true }])
-  async function openDashboard(task = "") {
-    if (!(await workspace.beforeLeave())) {
-      warn("Save your draft before opening the dashboard.")
-      return
-    }
-    if (controller.current?.signal.aborted) return
-    setDashboard(task)
-  }
   const note = (text: string) => chat((list) => [...list, { role: "assistant", text }])
   useEffect(() => {
     if (!visible) return
-    const dialog = modal.current!
-    dialog.showModal()
+    const editor = document.querySelector<HTMLElement>(".ms.fr")
+    const previous = document.activeElement
+    const wasInert = editor?.inert
+    if (editor) editor.inert = true
+    modal.current?.querySelector("textarea")?.focus()
     return () => {
-      dialog.close()
       controller.current?.abort()
+      if (editor) editor.inert = !!wasInert
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true })
     }
   }, [visible])
   useEffect(() => {
@@ -194,7 +200,7 @@ export function AgentStudio({ siteId, workspace, current, selected, release, ren
   function close() {
     if (busy && (!controller.current || busy === "Saving changes…")) return
     controller.current?.abort()
-    setDashboard(undefined)
+    setPreview(true)
     show(false)
   }
   async function live(s: LiveSettings) {
@@ -333,6 +339,16 @@ export function AgentStudio({ siteId, workspace, current, selected, release, ren
   async function send() {
     const prompt = reply.format(text)
     if (!prompt || busy || proposal) return
+    const device = /^(?:show|preview|open) (desktop|tablet|mobile|phone)(?: preview)?[.!]?$/i.exec(prompt.trim())
+    if (device) {
+      const label = device[1].toLowerCase()
+      size(label === "desktop" ? 0 : label === "tablet" ? 768 : 390)
+      setPreview(true)
+      chat((list) => [...list, { role: "user", text: prompt }, { role: "assistant", text: "Showing " + label + " preview." }])
+      type("")
+      reply.clear()
+      return
+    }
     if (ai.loading) return
     if (config || !ai.ready) {
       configure(true)
@@ -367,7 +383,11 @@ export function AgentStudio({ siteId, workspace, current, selected, release, ren
         src: "/api/studio/" + siteId + "/images/" + a.id,
       }))
       let reads: string[] = []
-      let feedback = ""
+      const needsNav = wantsMobileNav(prompt)
+      const priorLinks = needsNav ? existingNavTargets(docs) : []
+      const navHint = "Use mobileNav alone with links containing 2-5 distinct page IDs from the index. It installs one fixed SVG bar across every page. Include home by default. Preserve current links unless told otherwise: " + JSON.stringify(priorLinks)
+      let feedback = needsNav ? navHint : ""
+      let corrections = 0
       step(
         "Read " +
           Object.keys(docs).length +
@@ -416,7 +436,7 @@ export function AgentStudio({ siteId, workspace, current, selected, release, ren
               docs,
               page.id,
               reads,
-              activePin?.layer || selected,
+              activePin?.layer || (page.id === current ? selected : ""),
               media,
               space,
               prompt,
@@ -427,19 +447,26 @@ export function AgentStudio({ siteId, workspace, current, selected, release, ren
         budget.record(result)
         const json = await result.json()
         task.signal.throwIfAborted()
+        if (!result.ok && /^Invalid JSON response/.test(json.error) && turn < 3 && ++corrections <= 2) {
+          feedback = needsNav ? navHint : "Invalid JSON. Return a concise, complete JSON object with message and actions."
+          step("Retrying incomplete JSON…")
+          continue
+        }
         if (!result.ok) throw Error(json.error || "The agent could not complete this request.")
-        if (templateMode && json?.actions?.some((a:{op:string}) =>
-          ["dashboard","settings","domain","invite","preset","marketTemplate","customWidget"].includes(a.op)))
+        if (templateMode && Array.isArray(json?.actions) && json.actions.some((a:{op:string}) =>
+          ["dashboard","settings","domain","invite","preset","marketTemplate","customWidget"].includes(a?.op)))
           throw Error("Only native template edits are available here.")
         if (json?.actions?.length === 1 && json.actions[0]?.op === "dashboard") {
-          step("Opening the live dashboard")
-          await openDashboard(prompt)
+          note("Open the dashboard agent for this task.")
           return
         }
         const parsed = response.safeParse(json)
         if (!parsed.success) {
-          if (turn >= 1) throw Error("The agent returned an invalid edit. No changes were made.")
-          feedback = "Correct the JSON format and try again. " + parsed.error.issues[0]?.message
+          const issue = editIssue(parsed.error)
+          feedback = editFeedback(issue.message + " at " + issue.path.join("."))
+          if (turn === 3 || ++corrections > 2)
+            throw Error("No changes made. " + issue.message.slice(0, 160))
+          step("Correcting an invalid edit…")
           continue
         }
         const { actions, message } = parsed.data
@@ -456,7 +483,27 @@ export function AgentStudio({ siteId, workspace, current, selected, release, ren
           feedback = "Requested documents included. Complete the original request now."
           continue
         }
-        const p = { ...plan(docs, page.id, actions), base: docs, previous: page.id }
+        const usingNav = actions.some(a => a.op === "mobileNav")
+        if (usingNav && !needsNav)
+          throw Error("The mobileNav action requires an explicit all-page request.")
+        if (needsNav && (!usingNav || actions.length !== 1)) {
+          if (turn === 3) throw Error("Incomplete navigation plan. No changes were made.")
+          feedback = navHint
+          step("Requesting coverage for every page…")
+          continue
+        }
+        let p: Proposal
+        try {
+          p = { ...plan(docs, page.id, actions), base: docs, previous: page.id }
+        } catch (error) {
+          if (!(error instanceof Error) ||
+            !/^(Use distinct existing page IDs|Select a widget for |Invalid link:|Unsupported (field|binding):|Unknown document:|Layer not found|Invalid parent layer|Use plain CSS|Use unique layer references)/.test(error.message))
+            throw error
+          if (turn === 3 || ++corrections > 2) throw error
+          feedback = needsNav ? navHint + " " + error.message : editFeedback(error.message)
+          step("Correcting an invalid edit…")
+          continue
+        }
         if (p.market) {
           if (siteId === "try") throw Error("Open a saved website to submit templates.")
           work("Checking template · Desktop · Tablet · Mobile…")
@@ -482,7 +529,13 @@ export function AgentStudio({ siteId, workspace, current, selected, release, ren
         }
         if (p.community && siteId === "try") throw Error("Sign in to publish animations.")
         let warning = ""
-        if (p.changed.length) {
+        if (p.navigation) {
+          const { pages } = p.navigation
+          work("Checking mobile navigation on " + pages.length + " pages…")
+          const issues = await checkPreview(p.docs, pages, siteId, task.signal, p.sources, p.navigation)
+          if (issues.some(i => i.id === p.navigation?.id)) throw Error("Navigation layout failed. No changes were made.")
+          step("Verified fixed SVG navigation and links · " + pages.length + "/" + pages.length + " pages · 390, 768, 1440 px")
+        } else if (p.changed.length) {
           const pages = previewPages(p.docs, p.changed, page.id)
           try {
             for (let attempt = 0; attempt <= 2; attempt++) {
@@ -555,7 +608,7 @@ export function AgentStudio({ siteId, workspace, current, selected, release, ren
               ? "Review the invitation before sending."
               : p.community
                 ? "Review public Community publication."
-                : message || "Ready."),
+                : p.navigation ? "Mobile navigation checked on every page." : message || "Ready."),
         )
         view(p.focus)
         if (warning || p.settings || p.review || (!auto && p.changed.length)) review(p)
@@ -580,9 +633,12 @@ export function AgentStudio({ siteId, workspace, current, selected, release, ren
       <button
         type="button"
         className="agent-launch"
-        aria-label="Agent mode"
-        title="Agent mode"
+        aria-label="Page Builder agent"
+        title="Page Builder agent"
+        aria-expanded={visible}
         onClick={() => {
+          if (visible) return close()
+          setPreview(true)
           view(proposal?.focus || current)
           show(true)
         }}
@@ -591,173 +647,168 @@ export function AgentStudio({ siteId, workspace, current, selected, release, ren
       </button>
       {visible &&
         createPortal(
-          <dialog
+          <div
             ref={modal}
-            className="agent-studio"
-            aria-label="Agent mode"
-            onCancel={(e) => {
-              e.preventDefault()
-              if (picking) {
-                pick(false)
-                return
-              }
-              close()
-            }}
+            className="agent-studio agent-dock agent-editor"
+            data-preview={preview}
+            role="region"
+            aria-label="Page Builder workspace"
             onClick={(e) => e.stopPropagation()}
-            onKeyDown={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              e.stopPropagation()
+              if (e.key !== "Escape" || e.defaultPrevented) return
+              if (picking) pick(false)
+              else close()
+            }}
           >
-            {dashboard !== undefined ? (
-              <DashboardPilot
-                siteId={siteId}
-                initial={"/dashboard/" + siteId}
-                prompt={dashboard}
-                exit={() => setDashboard(undefined)}
-              />
-            ) : (
-              <div className="agent-layout">
-                <aside className="agent-side">
-                  <header>
-                    <button title="Back to editor" onClick={close}>
-                      <ArrowLeft />
-                    </button>
+            <div className="agent-layout">
+              <aside className="agent-side">
+                <header>
+                  <button title="Back to editor" onClick={close}>
+                    <ArrowLeft />
+                  </button>
 
-                    {messages.length > 0 && (
-                      <AgentMascot busy={!!busy} review={!!proposal} done={!error && !issue} />
-                    )}
-                    <strong>{templateMode ? "Template agent" : "Site agent"}</strong>
-                    {!templateMode && <button
-                      title="Live dashboard"
-                      disabled={!!busy || !!proposal}
-                      onClick={() => void openDashboard()}
-                    >
-                      <Monitor />
-                    </button>}
-                    {budget.button}
-                    <ChatSize />
-                    <button
-                      title="New chat"
-                      disabled={!!busy || !!proposal}
-                      onClick={() => {
-                        attach(undefined)
-                        pick(false)
-                        budget.reset()
-                        chat([])
-                        type("")
-                        reply.clear()
-                        warn("")
-                        publish("")
-                      }}
-                    >
-                      <Plus />
-                    </button>
-                  </header>
+                  {messages.length > 0 && (
+                    <AgentMascot busy={!!busy} review={!!proposal} done={!error && !issue} />
+                  )}
+                  <strong>{templateMode ? "Template agent" : "Page Builder"}</strong>
+                  <button title="Toggle preview" aria-pressed={preview} onClick={() => setPreview(!preview)}>
+                    <Monitor />
+                  </button>
+                  {budget.button}
+                  <button
+                    title="New chat"
+                    disabled={!!busy || !!proposal}
+                    onClick={() => {
+                      attach(undefined)
+                      pick(false)
+                      budget.reset()
+                      chat([])
+                      type("")
+                      reply.clear()
+                      warn("")
+                      publish("")
+                    }}
+                  >
+                    <Plus />
+                  </button>
+                </header>
 
-                  {budget.panel}
-                  {ai.form}
-                  <AgentThread onReply={reply.reply}>
-                    {!messages.length && !config && <ChatWelcome type={type} />}
-                    {messages.map((m, i) => (
-                      <div key={i} className={m.step ? "agent-step" : "agent-msg " + m.role}>
-                        {m.step && <Check />}
-                        {!m.step && m.role === "assistant" ? (
-                          <AgentReply text={m.text} />
-                        ) : m.role === "user" ? (
-                          <>
-                            {m.pin && (
-                              <button
-                                className="agent-pin-link"
-                                disabled={!!busy || !!proposal}
-                                onClick={() => revisit(m.pin!)}
-                              >
-                                <MessageSquarePlus />
-                                {m.pin.label}
-                              </button>
-                            )}
-                            <UserMessage text={m.text} />
-                          </>
-                        ) : (
-                          m.text
-                        )}
-                      </div>
-                    ))}
-                    {busy && <AgentProgress status={busy} />}
-                    {proposal && (
-                      <div className="agent-review">
-                        <strong>
-                          {proposal.market ? "Marketplace · Public template" : "Review changes"}
-                        </strong>
-                        {proposal.market && (
-                          <div className="agent-market-review">
-                            <small>
-                              {proposal.market.pages.length} pages · Your current site stays
-                              unchanged
-                            </small>
-                            {(["name", "description"] as const).map((field) => {
-                              const Field = field === "name" ? "input" : "textarea"
-                              return (
-                                <label key={field}>
-                                  {field === "name" ? "Listing name" : "Description"}
-                                  <Field
-                                    disabled={!!busy}
-                                    value={proposal.market![field]}
-                                    maxLength={field === "name" ? 70 : 500}
-                                    onChange={(e) =>
-                                      review({
-                                        ...proposal,
-                                        market: { ...proposal.market!, [field]: e.target.value },
-                                      })
-                                    }
-                                  />
-                                </label>
-                              )
-                            })}
-                          </div>
-                        )}
-                        {proposal.logs.map((l, i) => (
-                          <p key={i}>{l}</p>
-                        ))}
-                        {proposal.invite && <p>Invite as member · {proposal.invite}</p>}
-                        {proposal.presets.length > 0 && (
-                          <p>
-                            {proposal.community
-                              ? "Save and publish publicly to Community"
-                              : "Save to Motion Library"}{" "}
-                            · {proposal.presets.map((p) => p.name).join(", ")}
-                          </p>
-                        )}
-                        {proposal.sources.map((code, i) => (
-                          <details key={i}>
-                            <summary>Review widget code · scripts run after Apply</summary>
-                            <pre
-                              style={{
-                                maxHeight: 220,
-                                overflow: "auto",
-                                whiteSpace: "pre-wrap",
-                                overflowWrap: "anywhere",
-                              }}
+                {budget.panel}
+                {ai.form}
+                <AgentThread onReply={reply.reply}>
+                  {!messages.length && !config && <ChatWelcome greeting={"Build " + page.title} type={type} />}
+                  {messages.map((m, i) => (
+                    <div key={i} className={m.step ? "agent-step" : "agent-msg " + m.role}>
+                      {m.step && <Check />}
+                      {!m.step && m.role === "assistant" ? (
+                        <AgentReply text={m.text} />
+                      ) : m.role === "user" ? (
+                        <>
+                          {m.pin && (
+                            <button
+                              className="agent-pin-link"
+                              disabled={!!busy || !!proposal}
+                              onClick={() => revisit(m.pin!)}
                             >
-                              {code}
-                            </pre>
-                          </details>
-                        ))}
-                        {proposal.domain && (
-                          <p>
-                            Live domain · {proposal.domain.action} {proposal.domain.host}
-                            {proposal.domain.pair ? " (root and www)" : ""}
-                          </p>
-                        )}
-                        {proposal.settings && (
-                          <>
-                            <strong>Live website settings</strong>
-                            {Object.entries(proposal.settings)
-                              .filter(([k]) => k !== "op")
-                              .map(([k, v]) => (
-                                <p key={k}>
-                                  {k} → {String(v)}
-                                </p>
-                              ))}
-                          </>
-                        )}
+                              <MessageSquarePlus />
+                              {m.pin.label}
+                            </button>
+                          )}
+                          <UserMessage text={m.text} />
+                        </>
+                      ) : (
+                        m.text
+                      )}
+                    </div>
+                  ))}
+                  {busy && <AgentProgress status={busy} />}
+                  {proposal && (
+                    <div className="agent-review agent-edit-review">
+                      <ReviewSummary proposal={proposal} />
+                      {proposal.market && (
+                        <div className="agent-market-review">
+                          <small>
+                            {proposal.market.pages.length} pages · Your current site stays
+                            unchanged
+                          </small>
+                          {(["name", "description"] as const).map((field) => {
+                            const Field = field === "name" ? "input" : "textarea"
+                            return (
+                              <label key={field}>
+                                {field === "name" ? "Listing name" : "Description"}
+                                <Field
+                                  disabled={!!busy}
+                                  value={proposal.market![field]}
+                                  maxLength={field === "name" ? 70 : 500}
+                                  onChange={(e) =>
+                                    review({
+                                      ...proposal,
+                                      market: { ...proposal.market!, [field]: e.target.value },
+                                    })
+                                  }
+                                />
+                              </label>
+                            )
+                          })}
+                        </div>
+                      )}
+                      {!proposal.navigation && proposal.logs.map((l, i) => (
+                        <p key={i}>{l}</p>
+                      ))}
+                      {proposal.invite && <p>Invite as member · {proposal.invite}</p>}
+                      {proposal.presets.length > 0 && (
+                        <p>
+                          {proposal.community
+                            ? "Save and publish publicly to Community"
+                            : "Save to Motion Library"}{" "}
+                          · {proposal.presets.map((p) => p.name).join(", ")}
+                        </p>
+                      )}
+                      {proposal.sources.map((code, i) => (
+                        <details key={i}>
+                          <summary>Review widget code · scripts run after Apply</summary>
+                          <pre
+                            style={{
+                              maxHeight: 220,
+                              overflow: "auto",
+                              whiteSpace: "pre-wrap",
+                              overflowWrap: "anywhere",
+                            }}
+                          >
+                            {code}
+                          </pre>
+                        </details>
+                      ))}
+                      {proposal.domain && (
+                        <p>
+                          Live domain · {proposal.domain.action} {proposal.domain.host}
+                          {proposal.domain.pair ? " (root and www)" : ""}
+                        </p>
+                      )}
+                      {proposal.settings && (
+                        <>
+                          <strong>Live website settings</strong>
+                          {Object.entries(proposal.settings)
+                            .filter(([k]) => k !== "op")
+                            .map(([k, v]) => (
+                              <p key={k}>
+                                {k} → {String(v)}
+                              </p>
+                            ))}
+                        </>
+                      )}
+                      <div className="agent-review-actions">
+                        <button
+                          disabled={!!busy}
+                          onClick={() => {
+                            review(undefined)
+                            view(proposal.previous)
+                            note("Changes discarded.")
+                          }}
+                        >
+                          {t("Discard")}
+                        </button>
                         <button
                           disabled={!!busy}
                           className="agent-primary"
@@ -793,240 +844,230 @@ export function AgentStudio({ siteId, workspace, current, selected, release, ren
                             }
                           }}
                         >
-                          <Check />
+                          <Check aria-hidden />
                           {proposal.market
                             ? "Approve & publish to Marketplace"
                             : proposal.invite
                               ? "Send invitation"
                               : proposal.community
                                 ? "Publish to Community"
-                                : "Apply"}
-                        </button>
-                        <button
-                          disabled={!!busy}
-                          onClick={() => {
-                            review(undefined)
-                            view(proposal.previous)
-                            note("Changes discarded.")
-                          }}
-                        >
-                          Discard
+                                : t("Apply")}
                         </button>
                       </div>
-                    )}
-                    {(error || issue) && <p role="alert">{error || issue}</p>}
-                    <div ref={tail} />
-                  </AgentThread>
-                  <div className="agent-compose" onKeyDownCapture={reply.keys}>
-                    {activePin && (
-                      <div className="agent-quote">
-                        <button
-                          title="Locate layer"
-                          onClick={() => revisit({ ...activePin, width })}
-                        >
-                          <MessageSquarePlus />
-                          <span>
-                            {activePin.label} ·{" "}
-                            {width === 390 ? "Phone" : width === 768 ? "Tablet" : "Desktop"}
-                          </span>
-                        </button>
-                        <button
-                          title="Remove layer"
-                          disabled={!!busy}
-                          onClick={() => attach(undefined)}
-                        >
-                          <X />
-                        </button>
-                      </div>
-                    )}
-                    {reply.bar}
-                    <textarea
-                      rows={2}
-                      maxLength={reply.bar ? 8500 : 12000}
-                      aria-label="Message agent"
-                      placeholder={activePin ? "Comment on this layer…" : "Ask for a change…"}
-                      disabled={!!proposal || !!busy}
-                      value={text}
-                      onChange={(e) => type(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                          e.preventDefault()
-                          void send()
-                        }
-                      }}
-                    />
-                    <input
-                      hidden
-                      ref={file}
-                      type="file"
-                      accept="image/png,image/webp,image/jpeg,image/gif,image/avif,.json"
-                      onChange={(e) => {
-                        const image = e.target.files?.[0]
-                        e.target.value = ""
-                        if (image) void upload(image)
-                      }}
-                    />
-                    <div>
+                    </div>
+                  )}
+                  {(error || issue) && <p role="alert">{error || issue}</p>}
+                  <div ref={tail} />
+                </AgentThread>
+                <div className="agent-compose" onKeyDownCapture={reply.keys}>
+                  {activePin && (
+                    <div className="agent-quote">
                       <button
-                        title="Attach canvas layer"
-                        aria-label="Attach canvas layer"
-                        aria-pressed={picking}
-                        disabled={!!busy || !!proposal}
-                        onClick={() => pick(!picking)}
+                        title="Locate layer"
+                        onClick={() => revisit({ ...activePin, width })}
                       >
                         <MessageSquarePlus />
+                        <span>
+                          {activePin.label} ·{" "}
+                          {width === 390 ? "Phone" : width === 768 ? "Tablet" : "Desktop"}
+                        </span>
                       </button>
-                      {!templateMode && <button
-                        title="Upload an image, template JSON or motion pack"
-                        disabled={!!busy || !!proposal}
-                        onClick={() => file.current?.click()}
-                      >
-                        <Paperclip />
-                      </button>}
                       <button
+                        title="Remove layer"
                         disabled={!!busy}
-                        title="Switch between automatic draft edits and review"
-                        onClick={() => automatic(!auto)}
+                        onClick={() => attach(undefined)}
                       >
-                        {auto ? "Auto edit" : "Review edits"}
+                        <X />
                       </button>
-                      {ai.button(!!busy)}
-                      {busy ? (
-                        <button
-                          disabled={!controller.current || busy === "Saving changes…"}
-                          title="Stop"
-                          onClick={() => controller.current?.abort()}
-                        >
-                          <Square />
-                        </button>
-                      ) : (
-                        <button
-                          title="Send"
-                          className="agent-primary"
-                          disabled={ai.loading || !text.trim() || !!proposal}
-                          onClick={() => void send()}
-                        >
-                          <ArrowUp />
-                        </button>
-                      )}
                     </div>
-                  </div>
-                </aside>
-                <section className="agent-stage">
-                  <header>
-                    <BuilderSelect
-                      aria-label="Preview document"
-                      value={page.id}
-                      onChange={(e) => view(e.target.value)}
-                    >
-                      {Object.values(draft)
-                        .filter((d) => (proposal?.market ? d.kind === "page" : d.kind !== "site"))
-                        .map((d) => (
-                          <option key={d.id} value={d.id}>
-                            {d.title} · {d.kind}
-                          </option>
-                        ))}
-                    </BuilderSelect>
-                    <div>
-                      {[Monitor, Tablet, Smartphone].map((Icon, i) => (
-                        <button
-                          key={i}
-                          title={["Desktop", "Tablet", "Phone"][i]}
-                          aria-pressed={width === [0, 768, 390][i]}
-                          onClick={() => size([0, 768, 390][i])}
-                        >
-                          <Icon />
-                        </button>
-                      ))}
-                    </div>
+                  )}
+                  {reply.bar}
+                  <textarea
+                    rows={2}
+                    maxLength={reply.bar ? 8500 : 12000}
+                    aria-label="Message agent"
+                    placeholder={activePin ? "Comment on this layer…" : "Describe a section or a change to this page…"}
+                    disabled={!!proposal || !!busy}
+                    value={text}
+                    onChange={(e) => type(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                        e.preventDefault()
+                        void send()
+                      }
+                    }}
+                  />
+                  <input
+                    hidden
+                    ref={file}
+                    type="file"
+                    accept="image/png,image/webp,image/jpeg,image/gif,image/avif,.json"
+                    onChange={(e) => {
+                      const image = e.target.files?.[0]
+                      e.target.value = ""
+                      if (image) void upload(image)
+                    }}
+                  />
+                  <div>
                     <button
-                      title="Comment on canvas"
-                      aria-label="Comment on canvas"
+                      title="Attach canvas layer"
+                      aria-label="Attach canvas layer"
                       aria-pressed={picking}
                       disabled={!!busy || !!proposal}
-                      onClick={() => pick(!picking)}
+                      onClick={() => { setPreview(true); pick(!picking) }}
                     >
                       <MessageSquarePlus />
                     </button>
-                    <small>{proposal ? "Proposed" : status || "Draft"}</small>
-                    <button
-                      title="Undo"
-                      disabled={!undo.length || !!busy || !!proposal}
-                      onClick={() => {
-                        travel(true)
-                        note("Draft edit undone.")
-                      }}
-                    >
-                      <Undo2 />
-                    </button>
-                    <button
-                      title="Redo"
-                      disabled={!redo.length || !!busy || !!proposal}
-                      onClick={() => {
-                        travel(false)
-                        note("Draft edit restored.")
-                      }}
-                    >
-                      <Redo2 />
-                    </button>
-                    <button
+                    {!templateMode && <button
+                      title="Upload an image, template JSON or motion pack"
                       disabled={!!busy || !!proposal}
-                      className="agent-primary"
-                      onClick={() => {
-                        close()
-                        release(target && docs[target] ? target : page.id)
-                      }}
+                      onClick={() => file.current?.click()}
                     >
-                      {templateMode ? "Review update" : target ? "Review publish" : "Publish"}
+                      <Paperclip />
+                    </button>}
+                    <button
+                      disabled={!!busy}
+                      title="Switch between automatic draft edits and review"
+                      onClick={() => automatic(!auto)}
+                    >
+                      {auto ? "Auto edit" : "Review edits"}
                     </button>
-                  </header>
-                  <div className="agent-surface">
-                    {picking && (
-                      <button className="agent-pin-hint" onClick={() => pick(false)}>
-                        Select a layer to comment <X size={14} />
+                    {ai.button(!!busy)}
+                    {busy ? (
+                      <button
+                        disabled={!controller.current || busy === "Saving changes…"}
+                        title="Stop"
+                        onClick={() => controller.current?.abort()}
+                      >
+                        <Square />
+                      </button>
+                    ) : (
+                      <button
+                        title="Send"
+                        className="agent-primary"
+                        disabled={ai.loading || !text.trim() || !!proposal}
+                        onClick={() => void send()}
+                      >
+                        <ArrowUp />
                       </button>
                     )}
-                    <div
-                      className="agent-page pv-frame"
-                      data-picking={picking}
-                      onPointerDownCapture={(e) => {
-                        if (picking) {
-                          e.preventDefault()
-                          e.stopPropagation()
-                        }
-                      }}
-                      onClickCapture={(e) => {
-                        if (!picking) return
+                  </div>
+                </div>
+              </aside>
+              <section className="agent-stage">
+                <header>
+                  <BuilderSelect
+                    aria-label="Preview document"
+                    value={page.id}
+                    onChange={(e) => view(e.target.value)}
+                  >
+                    {Object.values(draft)
+                      .filter((d) => (proposal?.market ? d.kind === "page" : d.kind !== "site"))
+                      .map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.title} · {d.kind}
+                        </option>
+                      ))}
+                  </BuilderSelect>
+                  <div>
+                    {[Monitor, Tablet, Smartphone].map((Icon, i) => (
+                      <button
+                        key={i}
+                        title={["Desktop", "Tablet", "Phone"][i]}
+                        aria-pressed={width === [0, 768, 390][i]}
+                        onClick={() => size([0, 768, 390][i])}
+                      >
+                        <Icon />
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    title="Comment on canvas"
+                    aria-label="Comment on canvas"
+                    aria-pressed={picking}
+                    disabled={!!busy || !!proposal}
+                    onClick={() => { setPreview(true); pick(!picking) }}
+                  >
+                    <MessageSquarePlus />
+                  </button>
+                  <small>{proposal ? "Proposed" : status || "Draft"}</small>
+                  <button
+                    title="Undo"
+                    disabled={!undo.length || !!busy || !!proposal}
+                    onClick={() => {
+                      travel(true)
+                      note("Draft edit undone.")
+                    }}
+                  >
+                    <Undo2 />
+                  </button>
+                  <button
+                    title="Redo"
+                    disabled={!redo.length || !!busy || !!proposal}
+                    onClick={() => {
+                      travel(false)
+                      note("Draft edit restored.")
+                    }}
+                  >
+                    <Redo2 />
+                  </button>
+                  <button
+                    disabled={!!busy || !!proposal}
+                    className="agent-primary"
+                    onClick={() => {
+                      close()
+                      release(target && docs[target] ? target : page.id)
+                    }}
+                  >
+                    {templateMode ? "Review update" : target ? "Review publish" : "Publish"}
+                  </button>
+                </header>
+                <div className="agent-surface">
+                  {picking && (
+                    <button className="agent-pin-hint" onClick={() => pick(false)}>
+                      Select a layer to comment <X size={14} />
+                    </button>
+                  )}
+                  <div
+                    className="agent-page pv-frame"
+                    data-picking={picking}
+                    onPointerDownCapture={(e) => {
+                      if (picking) {
                         e.preventDefault()
                         e.stopPropagation()
-                        const el = (e.target as Element).closest<HTMLElement>("[data-layer]")
-                        if (el) chooseLayer(el)
-                      }}
-                      style={{ width: width || "100%" }}
-                      key={page.id}
-                    >
-                      <div className="pv-scroll" ref={surface}>
-                        <PreviewBoundary>
-                          <PreviewCart>
-                            <Sheet
-                              preview
-                              siteId={siteId}
-                              pendingWidgetSources={proposal?.sources}
-                              docs={draft}
-                              page={page}
-                              open={(id) => {
-                                if (draft[id]) view(id)
-                              }}
-                            />
-                          </PreviewCart>
-                        </PreviewBoundary>
-                      </div>
+                      }
+                    }}
+                    onClickCapture={(e) => {
+                      if (!picking) return
+                      e.preventDefault()
+                      e.stopPropagation()
+                      const el = (e.target as Element).closest<HTMLElement>("[data-layer]")
+                      if (el) chooseLayer(el)
+                    }}
+                    style={{ width: width || "100%" }}
+                    key={page.id}
+                  >
+                    <div className="pv-scroll" ref={surface}>
+                      <PreviewBoundary>
+                        <PreviewCart>
+                          <Sheet
+                            preview
+                            siteId={siteId}
+                            pendingWidgetSources={proposal?.sources}
+                            docs={draft}
+                            page={page}
+                            open={(id) => {
+                              if (draft[id]) view(id)
+                            }}
+                          />
+                        </PreviewCart>
+                      </PreviewBoundary>
                     </div>
                   </div>
-                </section>
-              </div>
-            )}
-          </dialog>,
+                </div>
+              </section>
+            </div>
+          </div>,
           document.body,
         )}
     </>

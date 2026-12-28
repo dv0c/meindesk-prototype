@@ -35,7 +35,7 @@ export function InspectorSize({
             disabled={!remaining.length}
             onClick={(e) => e.preventDefault()}
           >
-            <Plus size={16} />
+            <Plus size={13} />Limits
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Content
@@ -64,12 +64,13 @@ export function InspectorSize({
           const mode =
             val === "100%"
               ? "Fill"
-              : val === "auto" || val === "fit-content"
+              : val === "auto" ? "Auto" : val === "fit-content"
                 ? "Fit"
                 : val.endsWith("%")
                   ? "Rel"
                   : "Fixed"
           const values: Dict = {
+            Auto: "auto",
             Fill: "100%",
             Fit: "fit-content",
             Rel: "50%",
@@ -77,7 +78,7 @@ export function InspectorSize({
           }
           return (
             <div key={k} className="dimension-row">
-              <span>{label}</span>
+              <span title={label}>{label}</span>
               {limits[k] && local[k] && (
                 <button
                   className="dimension-remove"
@@ -90,6 +91,7 @@ export function InspectorSize({
               )}
               <input
                 aria-label={label}
+                title={val}
                 value={val === "auto" || val === "fit-content" ? "" : val.replace(/px$/, "")}
                 placeholder={val === "auto" ? "Auto" : "Fit"}
                 onChange={(e) => {
@@ -103,7 +105,7 @@ export function InspectorSize({
                 onChange={(e) => set({ [k]: values[e.target.value] })}
               >
                 {Object.keys(values).map((v) => (
-                  <option key={v}>{v}</option>
+                  <option key={v} value={v}>{v === "Rel" ? "%" : v}</option>
                 ))}
               </BuilderSelect>
             </div>

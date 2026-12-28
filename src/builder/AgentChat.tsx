@@ -252,9 +252,11 @@ export function ChatSize() {
 
 export function ChatWelcome({
   dashboard = false,
+  greeting,
   type,
 }: {
   dashboard?: boolean
+  greeting?: string
   type: (value: string) => void
 }) {
   const options = dashboard
@@ -264,14 +266,14 @@ export function ChatWelcome({
         [Users, "Manage my team", "Help me manage my team"],
       ] as const)
     : ([
-        [PenLine, "Draft an article", "Write a new article in our brand voice"],
+        [PenLine, "Add a hero section", "Add a hero section with a headline, short introduction and call to action."],
         [Smartphone, "Improve mobile layout", "Improve this page on mobile"],
         [Search, "Review SEO", "Review my SEO and suggest fixes"],
       ] as const)
   return (
     <div className="agent-welcome">
       <AgentMascot />
-      <h2>{dashboard ? "How can I help?" : "What should we build?"}</h2>
+      <h2>{greeting || (dashboard ? "How can I help?" : "What should we build?")}</h2>
       {options.map(([Icon, label, prompt]) => (
         <button
           key={label}

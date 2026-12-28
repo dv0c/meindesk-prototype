@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, type RefObject } from "react"
+import type { Doc, Library } from "./model"
+import { useState, type ReactNode, useEffect, useLayoutEffect, useRef, type RefObject } from "react"
 
 export function layerRects(sheet: HTMLElement) {
   return Array.from(sheet.querySelectorAll<HTMLElement>("[data-layer]")).filter(
@@ -89,25 +90,78 @@ export function marquee(
   window.addEventListener("pointercancel", end)
   window.addEventListener("blur", end)
 }
+type LayerBox = { left: number; top: number; right: number; bottom: number; width: number; el: HTMLElement }
+
+// Updating selection geometry must not render the whole editor a second time.
+export function LayerHandles({ paper, canvas, selected, refresh, children }: {
+  paper: RefObject<HTMLDivElement | null>
+  canvas: RefObject<HTMLDivElement | null>
+  selected: string
+  refresh: RefObject<(() => void) | null>
+  children: (box: LayerBox) => ReactNode
+}) {
+  const [box, setBox] = useState<LayerBox | null>(null)
+  const target = useRef<HTMLElement | null>(null)
+  useLayoutEffect(() => {
+    const frame = canvas.current
+    if (!frame) return
+    const measure = () => {
+      const el = target.current
+      if (!el?.isConnected) return setBox(null)
+      const origin = frame.getBoundingClientRect()
+      const rect = el.getBoundingClientRect()
+      const left = rect.left - origin.left, top = rect.top - origin.top
+      const right = left + rect.width, bottom = top + rect.height
+      setBox(prev => prev?.el === el && prev.left === left && prev.top === top &&
+        prev.right === right && prev.bottom === bottom ? prev : { el, left, top, right, bottom, width: rect.width })
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(frame)
+    window.addEventListener("scroll", measure, true)
+    refresh.current = () => {
+      const el = paper.current?.querySelector<HTMLElement>('[data-layer="' + CSS.escape(selected) + '"]') ?? null
+      if (target.current !== el) {
+        if (target.current) observer.unobserve(target.current)
+        target.current = el
+        if (el) observer.observe(el)
+      }
+      measure()
+    }
+    return () => {
+      observer.disconnect()
+      target.current = null
+      refresh.current = null
+      window.removeEventListener("scroll", measure, true)
+    }
+  }, [paper, canvas, refresh, selected])
+  useLayoutEffect(() => { refresh.current?.() }, [children, refresh])
+  return box?.el.isConnected ? children(box) : null
+}
+
 export function CanvasSelection({
   paper,
   selected,
   multi,
   factor,
+  docs,
+  page,
 }: {
   paper: RefObject<HTMLDivElement | null>
   selected: string
   multi: string[]
+  docs: Library
+  page: Doc
   factor: number
 }) {
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const sheet = paper.current
     if (!sheet || !multi.length || !selected) return
-    const els = layerRects(sheet).filter((e) => multi.includes(e.dataset.layer!))
+    const ids = new Set(multi)
+    const els = Array.from(sheet.querySelectorAll<HTMLElement>("[data-layer]")).filter(e => ids.has(e.dataset.layer!))
     els.forEach((el) => el.setAttribute("data-band", ""))
     return () => els.forEach((el) => el.removeAttribute("data-band"))
-  })
+  }, [paper, selected, multi, docs, page])
   useEffect(() => {
     const root = ref.current!,
       sheet = paper.current
@@ -116,7 +170,7 @@ export function CanvasSelection({
     if (!source) return
     let target: Element = sheet
     function clear() {
-      root.replaceChildren()
+      if (root.firstChild) root.replaceChildren()
     }
     function draw() {
       clear()

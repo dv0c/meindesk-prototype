@@ -114,6 +114,15 @@ export function useWorkspace(siteId: string, initial: Workspace | null, revision
     }
   }
   async function persist(label?: string) {
+    if (siteId !== "try") return writeDraft(label)
+    const commit = () => {
+      const latest = JSON.parse(localStorage.getItem("prototype:try:1") || "null")
+      if (latest) integrate(latest)
+      return writeDraft(label)
+    }
+    return navigator.locks ? navigator.locks.request("prototype:try:1", commit) : commit()
+  }
+  async function writeDraft(label?: string) {
     const old = base.current,
       now = current.current
     if (!old || (old.docs === now && !label)) return

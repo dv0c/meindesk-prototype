@@ -1,3 +1,4 @@
+import { alignedStyle, boxParts, pixels } from "./inspectorLayout"
 import {anchor} from "./siteLayers"
 import {InspectorSize} from "./InspectorSize"
 import { BuilderSelect } from "./BuilderSelect"
@@ -18,88 +19,72 @@ import {
   Scan,
 } from "lucide-react"
 import { effective, type Block, type Device, type Dict, type Patch } from "./model"
-function Spacing({
-  label,
-  value,
-  update,
-}: {
+function Spacing({ label, value = "", local, update }: {
   label: string
-  value: string
-  update: (v: string) => void
+  value?: string
+  local: boolean
+  update: (value: string) => void
 }) {
   const radius = label === "Radius"
-  const [separate, split] = useState(() => radius && /^\d+(?:\.\d+)?(?:px|%)?\s+\d/.test(value || ""))
-  const unit = value?.endsWith("%") ? "%" : "px"
+  const [separate, split] = useState(false)
+  const [draft, setDraft] = useState<{ index: number, text: string } | null>(null)
+  const sides = boxParts(value)
+  const names = radius ? ["Top left", "Top right", "Bottom right", "Bottom left"] : ["Top", "Right", "Bottom", "Left"]
+  const unit = value.endsWith("%") ? "%" : "px"
   const amount = parseFloat(value) || 0
   const maximum = Math.max(unit === "%" ? 50 : 64, Math.ceil(amount))
-  const values = (value || "0").trim().split(/\s+/)
-  const [a, b = a, c = a, d = b] = values
-  const sides = [a, b, c, d]
-  const names =
-    label === "Padding"
-      ? ["Top", "Right", "Bottom", "Left"]
-      : ["Top left", "Top right", "Bottom right", "Bottom left"]
+  const help = radius ? "Round the corners" : label === "Padding" ? "Space inside the layer" : "Space outside the layer"
   return (
-    <>
+    <div className="ins-spacing">
       <div className="fr-field">
-        <span>{label}</span>
-        <input
-          aria-label={label}
-          value={value || ""}
-          placeholder="0"
-          onChange={(e) => update(e.target.value)}
-        />
-        <div className="fr-pill">
-          <button
-            aria-label={"Uniform " + label}
-            className={!separate ? "on" : ""}
-            onClick={() => {
-              if (separate) update(a)
-              split(false)
-            }}
-          >
-            <Square />
-          </button>
-          <button
-            aria-label={"Separate " + label}
-            className={separate ? "on" : ""}
-            onClick={() => split(true)}
-          >
-            <Scan />
-          </button>
-        </div>
+        <span title={help}>{label}</span>
+        <input aria-label={label} title={value || help} placeholder="0" value={value}
+          onChange={e => update(e.target.value)}
+          onBlur={() => {
+            if (value && local && sides && /^[-.0-9%px\s]+$/.test(value)) {
+              const next = value.trim().split(/\s+/).map(pixels).join(" ")
+              if (value !== next) update(next)
+            }
+          }} />
+        <button type="button" className="ins-sides" disabled={!sides && !separate}
+          aria-label={"Separate " + label} aria-expanded={separate}
+          title={separate ? "Hide individual values" : "Edit each " + (radius ? "corner" : "side")}
+          onClick={() => split(!separate)}><Scan /></button>
+        <button type="button" className="ins-reset" disabled={!local}
+          aria-label={"Reset " + label} title={"Reset " + label + " on this device"}
+          onClick={() => update("")}><RotateCcw /></button>
       </div>
+      {separate && sides && <div className="ins-side-grid">
+        {sides.map((v, i) => (
+          <label key={names[i]}>
+            <span>{names[i]}</span>
+            <input aria-label={label + " " + names[i]} value={draft?.index === i ? draft.text : v.replace(/px$/, "")}
+              onBlur={() => setDraft(null)}
+              onChange={e => {
+                const text = e.target.value
+                setDraft({index: i, text})
+                const part = pixels(text.trim() || "0")
+                const property = radius ? "border-radius" : label.toLowerCase()
+                if (!CSS.supports(property, part) || !boxParts(part)?.every(side => side === part)) return
+                const next = sides.slice()
+                next[i] = part
+                update(next.join(" "))
+              }} />
+          </label>
+        ))}
+        <button type="button" aria-label={"Uniform " + label} title="Use the first value for all four"
+          onClick={() => { update(sides[0]); split(false) }}><Square />Use first value for all</button>
+      </div>}
       {radius && !separate && (!value || /^\d+(?:\.\d+)?(?:px|%)?$/.test(value)) && (
         <div className="fr-field">
           <span aria-hidden="true" />
-          <input
-            className="studio-range"
-            aria-label="Corner radius"
-            aria-valuetext={amount + unit}
-            type="range"
-            min={0}
-            max={maximum}
-            value={amount}
+          <input className="studio-range" aria-label="Corner radius" aria-valuetext={amount + unit}
+            type="range" min={0} max={maximum} value={amount}
             style={{ "--progress": (amount / maximum) * 100 + "%" } as React.CSSProperties}
-            onChange={(e) => update(e.target.value + unit)}
-          />
+            onChange={e => update(e.target.value + unit)} />
         </div>
       )}
-      {separate &&
-        sides.map((v, i) => (
-          <label className="fr-field" key={names[i]}>
-            <span>{names[i]}</span>
-            <input
-              aria-label={label + " " + names[i]}
-              value={v.replace(/px$/, "")}
-              onChange={(e) => {
-                sides[i] = e.target.value || "0"
-                update(sides.map((x) => (/^-?\d+(?:\.\d+)?$/.test(x) ? x + "px" : x)).join(" "))
-              }}
-            />
-          </label>
-        ))}
-    </>
+    </div>
   )
 }
 function hex(value = "") {
@@ -131,7 +116,11 @@ export default function StylePanel({
       {options ? (
         <BuilderSelect aria-label={label} value={s[k] || options[0]} onChange={(e) => set({ [k]: e.target.value })}>
           {options.map((v) => (
-            <option key={v}>{v}</option>
+            <option key={v} value={v}>{({
+              column: "Vertical", row: "Horizontal", "column-reverse": "Bottom to top",
+              "row-reverse": "Right to left", relative: "Normal flow", absolute: "Free position",
+              sticky: "Sticky", fixed: "Fixed to screen", static: "Static", none: "Hidden",
+            } as Dict)[v] || v}</option>
           ))}
         </BuilderSelect>
       ) : (
@@ -144,6 +133,7 @@ export default function StylePanel({
       )}
       {n.styles[device]?.[k] !== undefined && (
         <button
+          aria-label={"Reset " + label}
           title={"Reset " + label}
           onClick={(e) => {
             e.preventDefault()
@@ -166,8 +156,7 @@ export default function StylePanel({
     if (box?.offsetWidth && box?.offsetHeight)
       set({ aspectRatio: box.offsetWidth + "/" + box.offsetHeight, height: "auto" })
   }
-  const align = ["flex-start", "center", "flex-end"]
-  const direction = s.flexDirection || "column"
+  const display = s.display || (n.type === "Grid" ? "grid" : ["Stack", "Section"].includes(n.type) ? "flex" : "block")
   const prop = (k: string, label: string, options?: string[], placeholder = "") => (
     <label className="fr-field">
       <span>{label}</span>
@@ -191,7 +180,7 @@ export default function StylePanel({
   )
   return (
     <div className="fr-inspect">
-      {field("order","Order","0")}
+      <div className="ins-arrange">
       {(n.type==="Button" || n.p.tag==="button") && <label className="fr-field">Control<select value={n.p.control||""} onChange={e=>patch({p:{control:e.target.value}})}>
         <option value="">Default</option><option value="menu">Mobile menu</option><option value="submenu">Submenu</option><option value="facebook">Share on Facebook</option><option value="twitter">Share on X</option><option value="copy">Copy link</option>
       </select></label>}
@@ -223,30 +212,16 @@ export default function StylePanel({
                 "Fill height",
               ][i]
             }
-            onClick={() => {
-              if (i >= 6) return set({ [i === 6 ? "width" : "height"]: "100%" })
-              const x = i < 3,
-                v = align[i % 3]
-              if (position === "absolute")
-                return set({
-                  [x ? "left" : "top"]: ["0", "50%", "auto"][i % 3],
-                  [x ? "right" : "bottom"]: i % 3 === 2 ? "0" : "auto",
-                  transform: i % 3 === 1 ? "translate" + (x ? "X" : "Y") + "(-50%)" : "none",
-                })
-              set({
-                display: "flex",
-                [x === direction.startsWith("column") ? "alignItems" : "justifyContent"]: v,
-                flexDirection: direction,
-                ...(x ? { textAlign: ["left", "center", "right"][i] } : {}),
-              })
-            }}
+            onClick={() => set(alignedStyle(s, display, i))}
           >
             <Icon />
           </button>
         ))}
       </div>
+      </div>
       <details open={position!=="relative"}>
         <summary>Position</summary>
+        {field("order","Order","0")}
         {field("position", "Type", "", ["relative", "absolute", "sticky", "fixed", "static"])}
         {position !== "relative" && (
           <>
@@ -268,22 +243,23 @@ export default function StylePanel({
       <details>
         <summary>Layout</summary>
         {field("aspectRatio", "Ratio", "16/9")}
-        {field("display", "Display", "", [
-          n.type === "Grid" ? "grid" : "flex",
-          "block",
-          n.type === "Grid" ? "flex" : "grid",
-          "inline-block",
-          "none",
-        ])}
-        {field("flexDirection", "Direction", "", [
+        {field("display", "Display", "", Array.from(new Set([display, "flex", "block", "grid", "inline-block", "none"])))}
+        {display === "flex" && field("flexDirection", "Direction", "", [
           "column",
           "row",
           "row-reverse",
           "column-reverse",
         ])}
-        {field("gap", "Gap", "16")}
-        {field("gridTemplateColumns", "Columns", "1fr 1fr")}
-        {field("margin", "Margin")}
+        {(display === "grid" || display === "flex") && field("gap", "Gap", "16")}
+        {display === "grid" && field("gridTemplateColumns", "Columns", "1fr 1fr")}
+      </details>
+      <details open className="ins-space-panel">
+        <summary>Spacing</summary>
+        <small>Padding is inside the layer. Margin is outside.</small>
+        {["padding", "margin"].map(key => (
+          <Spacing key={n.id + device + key} label={key === "padding" ? "Padding" : "Margin"}
+            value={s[key]} local={n.styles[device]?.[key] !== undefined} update={v => set({ [key]: v })} />
+        ))}
       </details>
       <details open>
         <summary>Styles</summary>
@@ -293,6 +269,7 @@ export default function StylePanel({
             {["Yes", "No"].map((v, i) => (
               <button
                 key={v}
+                aria-pressed={(s.visibility === "hidden") === !!i}
                 className={(s.visibility === "hidden") === !!i ? "on" : ""}
                 onClick={() => set({ visibility: i ? "hidden" : "visible" })}
               >
@@ -341,19 +318,10 @@ export default function StylePanel({
             />
           </div>
         ))}
-        {field("border", "Border", "Add…")}
-        {field("boxShadow", "Shadows")}
-        {[
-          ["borderRadius", "Radius"],
-          ["padding", "Padding"],
-        ].map(([key, title]) => (
-          <Spacing
-            key={n.id + device + key}
-            label={title}
-            value={s[key]}
-            update={(v) => set({ [key]: v })}
-          />
-        ))}
+        {field("border", "Border", "1px solid #ddd")}
+        {field("boxShadow", "Shadows", "0 4px 12px #0002")}
+        <Spacing key={n.id + device} label="Radius" value={s.borderRadius}
+          local={n.styles[device]?.borderRadius !== undefined} update={v => set({ borderRadius: v })} />
       </details>
       <details>
         <summary>Motion</summary>

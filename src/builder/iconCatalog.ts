@@ -1,0 +1,23 @@
+export const iconFamilies = ["Lucide", "Material", "Heroicons"]
+export const glyphs = [
+  "Home",
+  "Grid",
+  "Heart",
+  "User",
+  "Search",
+  "Bag",
+  "Cart",
+  "Phone",
+  "Location",
+  "Settings",
+  "Bookmark",
+  "Mail",
+  "Menu",
+  "Star",
+  "Calendar",
+  "Chat",
+  "Explore",
+  "Add",
+  "Arrow",
+  "Bell",
+]

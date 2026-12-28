@@ -2,13 +2,13 @@
 import {cardSection,enablePanels,hasPanels,newPanel,panelKind} from "./panelLayers"
 import { VisualEditorGate } from "./VisualEditorGate"
 import {uid as canvasTabId} from "./model"
-import {useCanvasCamera} from "./useCanvasCamera"
+import {CanvasViewport, useCanvasCamera} from "./useCanvasCamera"
 import {LayerTest} from "./LayerTest"
 import {LiveCanvas} from "./LiveCanvas"
 import {ProjectPanel} from "./ProjectPanel"
 import {CanvasNavigation,type Entry} from "./CanvasNavigation"
 import {LayoutTool,Rotation,layoutKey,drawLayout,type Tool} from "./LayoutTool"
-import {CanvasSelection,marquee,targets} from "./CanvasSelection"
+import {CanvasSelection,LayerHandles,marquee,targets} from "./CanvasSelection"
 import {snapAxis} from "./canvasSnap"
 import {CanvasMenu,type CanvasCommand} from "./CanvasMenu"
 import {InstalledTemplates} from "./InstalledTemplates"
@@ -17,7 +17,8 @@ import {installedPages} from "./installedPages"
 import { StudioNotice } from "./StudioNotice"
 import { toast } from "sonner"
 import { BuilderSelect } from "./BuilderSelect"
-import { place, pointerPlacement, trackInsertion } from "./trackInsertion"
+import { matchingLayers, selectionRoots, removeLayers, duplicateLayers } from "./layerSelection"
+import { place, pointerPlacement, trackInsertion, treePlacement } from "./trackInsertion"
 import { AgentStudio } from "./AgentStudio"
 import { SiteMedia } from "./SiteMedia"
 import { AssetShelf } from "./AssetShelf"
@@ -116,6 +117,7 @@ import { MotionCanvas, MotionPanel } from "./MotionPanel"
 import SitePreview from "./SitePreview"
 import { PublishPanel, StudioDialog, VersionPanel } from "./StudioDialog"
 import { TeamAccess } from "./TeamAccess"
+import { CanvasSheet } from "./CanvasSheet"
 import { Sheet, dropZone } from "./view"
 import { request, useWorkspace } from "./useWorkspace"
 import { WriterTools, writingBlock, shortcutKey } from "./WriterTools"
@@ -143,6 +145,7 @@ import "./studio.css"
 import "./studio-next.css"
 import "./studio-motion.css"
 import "./studio-dialog.css"
+import "./visual-inspector.css"
 import "./writer-sidebar.css"
 
 export function download(name: string, data: string) {
@@ -297,8 +300,8 @@ function EditorView({
   const [dim, tone] = useState(false)
   const [solo, isolate] = useState(false),
     [hand, hold] = useState(false)
-  const [offset, panTo] = useState({ x: 0, y: 0 })
   const [renaming, renameLayer] = useState("")
+  const [hiddenMatches, hideMatches] = useState<string[]>([])
   const [search, searchLayers] = useState("")
   const [ready, setReady] = useState(false)
   useEffect(() => {
@@ -362,12 +365,15 @@ function EditorView({
     if (innerWidth < 761) setSettings(false)
   }, [])
   const [multi, mark] = useState<string[]>([])
-  const [selected, select] = useState(
+  const [selected, setSelected] = useState(
     () => initialSelection(docs[pageId]?.nodes || docs.home?.nodes || [], write)?.id || "",
   )
+  const select = React.useCallback((id: string) => {
+    mark(previous => previous.length ? [] : previous)
+    setSelected(id)
+  }, [])
   const [device, resize] = useState<Device>("desktop"),
-    [width, size] = useState(0),
-    [zoom, scale] = useState(0),
+    [widths, setWidths] = useState([1200, 900, 390]),
     [pan, setPan] = useState(false)
   const [panel, shelf] = useState(initialPanel || "Layers"),
     [actions, interact] = useState(false),
@@ -407,16 +413,13 @@ function EditorView({
   const [fold, collapse] = useState<Dict>({}),
     [query, filter] = useState(""),
     [area, measure] = useState(800)
-  const [box, bounds] = useState<Pick<
-    DOMRect,
-    "left" | "top" | "right" | "bottom" | "width"
-  > | null>(null)
+  const measureLayer = useRef<(() => void) | null>(null)
   const stopPlacement=useRef<(() => void)|undefined>(undefined)
   const [dragPage,setDragPage]=useState<Doc>()
   const insertion=useRef<ReturnType<typeof trackInsertion>|undefined>(undefined)
   const canvas = useRef<HTMLDivElement>(null),
     paper = useRef<HTMLDivElement>(null),
-    clip = useRef<Block | null>(null)
+    clip = useRef<Block[] | null>(null)
   const d = docs[pageId] || docs.home
   const canvasPage = React.useMemo(()=>activeB && d ? {...d,activeB} : d,[d,activeB])
   useEffect(()=>setActiveB(""),[pageId])
@@ -430,21 +433,21 @@ function EditorView({
     d && w && website && w.live[d.id] && w.live[d.id] === w.draft[d.id] && pathOf(d, docs)
       ? website + pathOf(d, docs)
       : ""
-  const all = Object.values(docs).sort(byOrder)
+  const all = React.useMemo(() => Object.values(docs).sort(byOrder), [docs])
   useEffect(()=>()=>{stopPlacement.current?.();insertion.current?.cancel();insertion.current=undefined},[d?.id,device])
-  const layers = d ? layout(canvasPage, docs) : [],
-    n = find(layers, selected)
-  const surface = editingOverlay(layers, selected)
+  const layers = React.useMemo(() => canvasPage ? layout(canvasPage, docs) : [], [canvasPage, docs])
+  const n = React.useMemo(() => find(layers, selected), [layers, selected])
+  const surface = React.useMemo(() => editingOverlay(layers, selected), [layers, selected])
   const stats = write && d ? articleStats(d) : undefined
   const design = !write,
-    viewWidth = width || [1200, 900, 390][devices.indexOf(device)],
-    factor = zoom || Math.min(1, Math.max(0.12, (area * (area > 500 ? 0.8156 : 0.9)) / viewWidth))
-  const camera = useCanvasCamera({...offset,zoom:factor,auto:!zoom},panTo,scale)
+    viewWidth = widths[devices.indexOf(device)],
+    fitZoom = Math.min(1, Math.max(0.12, (area * (area > 500 ? 0.8156 : 0.9)) / viewWidth))
+  const camera = useCanvasCamera(fitZoom)
   const previousCanvas = useRef<{page:string;view:ReturnType<typeof camera.target>} | null>(null)
   useEffect(()=>{
     if(surface){
       if(!previousCanvas.current) previousCanvas.current={page:d.id,view:camera.target()}
-      camera.aim({x:0,y:0,zoom:factor,auto:!zoom})
+      camera.aim({...camera.target(),x:0,y:0})
     }else if(previousCanvas.current){
       if(previousCanvas.current.page===d?.id)camera.aim(previousCanvas.current.view)
       previousCanvas.current=null
@@ -452,8 +455,7 @@ function EditorView({
   },[surface?.id,d?.id])
   function fit(k: Device = device) {
     resize(k)
-    size(0)
-    const w = [1200,900,390][devices.indexOf(k)]
+    const w = widths[devices.indexOf(k)]
     camera.aim({x:0,y:0,zoom:Math.min(1,Math.max(0.12,area*(area>500?0.8156:0.9)/w)),auto:true})
   }
   function magnify(ratio: number, clientX?: number, clientY?: number) {
@@ -463,7 +465,9 @@ function EditorView({
     const y = (clientY ?? bounds.top + bounds.height / 2) - bounds.top - 54
     const from = camera.target()
     const target = Math.max(0.08, Math.min(4, from.zoom * ratio))
-    camera.aim({ x: x - ((x - from.x) * target) / from.zoom, y: y - ((y - from.y) * target) / from.zoom, zoom:target })
+    if (target === from.zoom) return
+    const apply = clientX === undefined ? camera.aim : camera.queue
+    apply({ x: x - ((x - from.x) * target) / from.zoom, y: y - ((y - from.y) * target) / from.zoom, zoom:target })
   }
   function open(id: string, created?: Doc) {
     const source = created || docs[id]
@@ -519,18 +523,32 @@ function EditorView({
     })
     open(item.id, item)
   }
-  function remove(id = selected) {
-    if (!find(d.nodes, id)) return warn("Change this layer in its shared template.")
-    update((x) => {
-      const list = parent(x.nodes, id)?.children || x.nodes
-      const removed = new Set(walk([find(x.nodes,id)!]).map(n=>n.id))
-      list.splice(
-        list.findIndex((b) => b.id === id),
-        1,
-      )
-      x.nodes = x.nodes.filter(item=>!removed.has(item.p.abOriginal))
-    })
-    select("")
+  function selectedLayers() {
+    if (!n) return []
+    return design && multi.length ? selectionRoots(layers, new Set([selected, ...multi])) : [n]
+  }
+  function selectBatch(blocks: Block[]) {
+    select(blocks[0]?.id || "")
+    mark(blocks.slice(1).map(block => block.id))
+  }
+  function duplicateSelection() {
+    const blocks = selectedLayers()
+    if (!blocks.length) return
+    if (blocks.length === 1) return insert(copy(blocks)[0], blocks[0].id)
+    const ids = new Set(blocks.map(block => block.id))
+    if (blocks.some(block => !find(d.nodes, block.id))) return warn("Edit shared layers in their template.")
+    let clones: Block[] = []
+    update(x => { clones = duplicateLayers(x.nodes, ids) })
+    selectBatch(clones)
+  }
+  function remove(id?: string) {
+    const blocks = id ? [find(d.nodes, id)] : selectedLayers()
+    if (!blocks.length || blocks.some(block => !block || !find(d.nodes, block.id)))
+      return warn("Change shared layers in their template.")
+    if (design && blocks.some(block => block?.p.locked)) return warn("Unlock selected layers before deleting.")
+    const ids = new Set(blocks.map(block => block!.id))
+    update(x => removeLayers(x.nodes, ids))
+    selectBatch([])
   }
   function revealLayer(id: string) {
     requestAnimationFrame(() => {
@@ -547,7 +565,8 @@ function EditorView({
         el.top > view.bottom - 90 || el.bottom < view.top + 12
           ? view.top + Math.max(42, (view.height - el.height - 36) / 2) - el.top
           : 0
-      if (x || y) camera.aim({ x: offset.x+x, y: offset.y+y, zoom:factor, auto:!zoom })
+      const viewState = camera.target()
+      if (x || y) camera.aim({ ...viewState, x: viewState.x + x, y: viewState.y + y })
     })
   }
   function addPanel(id:string){
@@ -564,7 +583,7 @@ function EditorView({
       if(owner)enablePanels(owner)
     })
   }
-  function insert(b: Block, at?: string, inside = false) {
+  function insert(b: Block, at?: string, inside = false, rest: Block[] = []) {
     const target = b.p.globalScope ? "" : at || selected
     update((x) => {
       const dest = find(x.nodes, target)
@@ -573,14 +592,20 @@ function EditorView({
           ? dest.children
           : parent(x.nodes, target)?.children || x.nodes
       const i = group.findIndex((b) => b.id === target)
-      group.splice(i < 0 ? group.length : i + 1, 0, b)
+      group.splice(i < 0 ? group.length : i + 1, 0, b, ...rest)
     })
-    select(b.id)
+    selectBatch([b, ...rest])
     if (design) revealLayer(b.id)
     dialog("")
     shelf("Layers")
   }
+  function pasteSelection() {
+    if (!clip.current?.length) return
+    const [first, ...rest] = copy(clip.current)
+    insert(first, undefined, false, rest)
+  }
   function shift(id: string, by: number) {
+    if (find(d.nodes, id)?.p.locked) return warn("Unlock the layer in Layers to move it.")
     update((x) => {
       const par = parent(x.nodes, id),
         list = par?.children || x.nodes
@@ -614,16 +639,18 @@ function EditorView({
     })
     select("")
   }
-  function startPlacement(e: React.PointerEvent, block: Block, fresh=false) {
+  function startPlacement(e: React.PointerEvent, block: Block, fresh=false, fromTree=false) {
     const sheet=paper.current, surface=canvas.current
     if(!sheet || !surface || e.button!==0 || !e.isPrimary || (!fresh && block.p.locked))return
     e.preventDefault()
     stopPlacement.current?.()
     stopPlacement.current=pointerPlacement(e.nativeEvent,()=>{
       camera.stop()
-      return trackInsertion(surface,sheet,d,block,block.name||block.type,setDragPage)
+      const session = trackInsertion(surface,sheet,d,block,block.name||block.type,setDragPage)
+      return fromTree ? treePlacement(d, block, session) : session
     },slot=>{
       update(x=>place(x,slot))
+      if (slot.parentId) collapse(prev => ({ ...prev, [slot.parentId]: "" }))
       mark([])
       select(block.id)
       if(fresh)showContent(block.type==="Buy"||!!overlayEvent(block))
@@ -673,7 +700,12 @@ function EditorView({
       }
       return
     }
+    const moving = find(d.nodes, key)
+    if (!moving || moving.p.locked || moving.p.abOriginal) return
+    if (par && find([moving], par.id)) return warn("A layer cannot be moved inside itself.")
     update((x) => move(x.nodes, key, par?.id || "", index))
+    if (par) collapse(prev => ({ ...prev, [par.id]: "" }))
+    select(key)
   }
   async function edit(id: string, record: Doc = d, typed?: string) {
     const item = find(layers, id)
@@ -704,16 +736,7 @@ function EditorView({
       if (v !== null) patch(id, { p: { [key]: v } })
     }
   }
-  function measureLayer(el: HTMLElement) {
-    const frame = canvas.current?.getBoundingClientRect()
-    if (!frame) return
-    const rect = el.getBoundingClientRect()
-    const left = rect.left - frame.left
-    const top = rect.top - frame.top
-    bounds({ left, top, right: left + rect.width, bottom: top + rect.height, width: rect.width })
-  }
   const [tool,setTool]=useState<Tool>()
-  const rotateTarget=selected&&box?paper.current?.querySelector<HTMLElement>('[data-layer="'+CSS.escape(selected)+'"]'):null
   function chooseTool(next:Tool){
     setPan(false)
     setTool(next)
@@ -723,7 +746,18 @@ function EditorView({
     null,
   )
   const [snapping, setSnapping] = useState(true)
-  const [guides, setGuides] = useState<{ x?: number; y?: number }>({})
+  const guideX = useRef<HTMLElement>(null)
+  const guideY = useRef<HTMLElement>(null)
+  function showGuides(x?: number, y?: number) {
+    if (guideX.current) {
+      guideX.current.hidden = x === undefined
+      if (x !== undefined) guideX.current.style.left = x + "px"
+    }
+    if (guideY.current) {
+      guideY.current.hidden = y === undefined
+      if (y !== undefined) guideY.current.style.top = y + "px"
+    }
+  }
   const builderActive =
     design && !hub && !preview && !modal && !timeline && !motionTab && studio === "builder"
   function toggleSnap() {
@@ -756,13 +790,14 @@ function EditorView({
           "Copy",
           "⌘/Ctrl C",
           () => {
-            clip.current = n
+            clip.current = selectedLayers()
           },
         ],
-        ["Duplicate", "⌘/Ctrl D", () => insert(copy([n])[0])],
+        ["Duplicate", "⌘/Ctrl D", () => duplicateSelection()],
       )
       if (find(d.nodes, n.id))
         actions.push(
+          [n.p.locked ? "Unlock position" : "Lock position", "", () => patch(n.id, {p:{locked:n.p.locked ? "" : "yes"}})],
           [
             "Rename",
             "F2",
@@ -776,7 +811,7 @@ function EditorView({
             "Cut",
             "⌘/Ctrl X",
             () => {
-              clip.current = n
+              clip.current = selectedLayers()
               remove()
             },
           ],
@@ -786,7 +821,7 @@ function EditorView({
           ["Delete", "Del", () => remove()],
         )
     }
-    if (clip.current) actions.push(["Paste", "⌘/Ctrl V", () => insert(copy([clip.current!])[0])])
+    if (clip.current) actions.push(["Paste", "⌘/Ctrl V", () => pasteSelection()])
     if (menu?.title === "Sidebar")
       actions.push(
         ...["Pages", "Layers", "Assets"].map((p): CanvasCommand => [p, "", () => shelf(p)]),
@@ -811,13 +846,14 @@ function EditorView({
     return actions
   }
   function pointer(e: React.PointerEvent, kind: "move" | "resize" | "pan") {
-    if (e.button === 2) return
+    if (e.button === 2 || (kind !== "pan" && n?.p.locked)) return
     e.preventDefault()
     const startX = e.clientX,
       startY = e.clientY
     camera.stop()
-    const start = offset
-    const el = paper.current?.querySelector<HTMLElement>('[data-layer="' + selected + '"]')
+    const start = camera.target()
+    const factor = start.zoom
+    const el = kind === "pan" ? null : paper.current?.querySelector<HTMLElement>('[data-layer="' + selected + '"]')
     const orig = el && { w: el.offsetWidth, h: el.offsetHeight, x: el.offsetLeft, y: el.offsetTop }
     const rect = el?.getBoundingClientRect(),
       sheet = paper.current?.getBoundingClientRect()
@@ -826,17 +862,30 @@ function EditorView({
     const initial = el?.style.cssText
     let changed = false
     const px = (value: number) => Math.round(value * 100) / 100 + "px"
+    let pending: PointerEvent | undefined
+    let frameId: number | undefined
     function track(ev: PointerEvent) {
+      if (ev.pointerId !== e.pointerId) return
+      if (kind === "pan") return apply(ev)
+      pending = ev
+      if (frameId === undefined) frameId = requestAnimationFrame(flush)
+    }
+    function flush() {
+      frameId = undefined
+      if (pending) apply(pending)
+      pending = undefined
+    }
+    function apply(ev: PointerEvent) {
       let dx = ev.clientX - startX,
         dy = ev.clientY - startY
       if (!changed && Math.hypot(dx, dy) < 3) return
       changed = true
       if (kind === "pan") {
-        panTo({ x: start.x + dx, y: start.y + dy })
+        camera.queue({ ...start, x: start.x + dx, y: start.y + dy })
         return
       }
       if (!orig || !el || !sheet || !rect || !frame) return
-      el.setAttribute("data-live-drag","")
+      if (!el.hasAttribute("data-live-drag")) el.setAttribute("data-live-drag","")
       const resize = kind === "resize",
         lock = ev.shiftKey && !resize
       const fixedX = lock && Math.abs(dx) < Math.abs(dy),
@@ -858,10 +907,10 @@ function EditorView({
         resize,
         enabled && !fixedY,lines?.y,
       )
-      setGuides({
-        x: x.guide === undefined ? undefined : sheet.left - frame.left + x.guide,
-        y: y.guide === undefined ? undefined : sheet.top - frame.top + y.guide,
-      })
+      showGuides(
+        x.guide === undefined ? undefined : sheet.left - frame.left + x.guide,
+        y.guide === undefined ? undefined : sheet.top - frame.top + y.guide,
+      )
       const tx = (dx + x.delta) / factor,
         ty = (dy + y.delta) / factor
       if (resize)
@@ -871,7 +920,7 @@ function EditorView({
         })
       else {
         Object.assign(el.style, {
-          position: "absolute",
+          position: n && effective(n, device).position === "fixed" ? "fixed" : "absolute",
           left: px(orig.x + tx),
           top: px(orig.y + ty),
         })
@@ -879,15 +928,18 @@ function EditorView({
         el.style.left = px(orig.x + tx + (rect.left + dx + x.delta - actual.left) / factor)
         el.style.top = px(orig.y + ty + (rect.top + dy + y.delta - actual.top) / factor)
       }
-      measureLayer(el)
+      measureLayer.current?.()
     }
     function done(ev: Event) {
+      if (ev instanceof PointerEvent && ev.pointerId !== e.pointerId) return
+      if (frameId !== undefined) cancelAnimationFrame(frameId)
+      if (ev.type === "pointerup") flush()
       window.removeEventListener("pointermove", track)
       window.removeEventListener("pointerup", done)
       window.removeEventListener("pointercancel", done)
       window.removeEventListener("blur", done)
       window.removeEventListener("keydown", cancel, true)
-      setGuides({})
+      showGuides()
       if (!changed || kind === "pan" || !el) return
       el.removeAttribute("data-live-drag")
       const { width, height, left, top, position } = el.style
@@ -902,13 +954,16 @@ function EditorView({
         })
         if(builderActive)void save().catch(()=>{})
       } else {
-        measureLayer(el)
+        measureLayer.current?.()
       }
     }
     function cancel(e: KeyboardEvent) {
       if (e.key === "Escape") {
-        e.stopPropagation()
+        e.preventDefault()
+        e.stopImmediatePropagation()
         done(e)
+      } else if (e.key.length === 1 || ["Delete", "Backspace", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+        e.stopPropagation()
       }
     }
     window.addEventListener("keydown", cancel, true)
@@ -924,24 +979,31 @@ function EditorView({
     observer.observe(el)
     return () => observer.disconnect()
   }, [design, !!preview, !!d, hub])
-  useEffect(() => {
-    const el = paper.current?.querySelector<HTMLElement>('[data-layer="' + selected + '"]')
-    if (!el || !n || preview || !design || motionTab) {
-      bounds(null)
-      return
+  function zoomShortcut(e: KeyboardEvent) {
+    return (e.ctrlKey || e.metaKey) && ["+", "=", "-", "_", "0"].includes(e.key)
+  }
+  // Browser zoom must be cancelled before panels, portals or widgets consume the event.
+  React.useLayoutEffect(() => {
+    if (!design || hub) return
+    const preventZoom = (e: WheelEvent | KeyboardEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return
+      if ("key" in e && !zoomShortcut(e)) return
+      e.preventDefault()
     }
-    const measure = () => measureLayer(el)
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(el)
-    if (canvas.current) observer.observe(canvas.current)
-    window.addEventListener("scroll", measure, true)
+    const preventPinch = (e: Event) => e.preventDefault()
+    const capture = { capture: true, passive: false }
+    window.addEventListener("wheel", preventZoom, capture)
+    window.addEventListener("keydown", preventZoom, capture)
+    window.addEventListener("gesturestart", preventPinch, capture)
+    window.addEventListener("gesturechange", preventPinch, capture)
     return () => {
-      observer.disconnect()
-      window.removeEventListener("scroll", measure, true)
+      window.removeEventListener("wheel", preventZoom, true)
+      window.removeEventListener("keydown", preventZoom, true)
+      window.removeEventListener("gesturestart", preventPinch, true)
+      window.removeEventListener("gesturechange", preventPinch, true)
     }
-  }, [docs, selected, preview, design, factor, viewWidth, offset, area, solo, motionTab])
-  useEffect(() => {
+  }, [design, hub])
+  React.useLayoutEffect(() => {
     const el = canvas.current
     if (!el) return
     const wheel = (e: WheelEvent) => {
@@ -951,7 +1013,7 @@ function EditorView({
       if (e.ctrlKey || e.metaKey) magnify(Math.exp(-e.deltaY * 0.008), e.clientX, e.clientY)
       else {
         const p = camera.target()
-        camera.aim({ ...p,
+        camera.queue({ ...p,
           x: p.x - (e.shiftKey ? e.deltaY : e.deltaX),
           y: p.y - (e.shiftKey ? 0 : e.deltaY),
         })
@@ -967,26 +1029,30 @@ function EditorView({
       }
     }
     const release = () => hold(false)
-    el.addEventListener("wheel", wheel, { passive: false })
+    const zoomWheel = (e: WheelEvent) => { if (e.ctrlKey || e.metaKey) wheel(e) }
+    const panWheel = (e: WheelEvent) => { if (!e.ctrlKey && !e.metaKey) wheel(e) }
+    el.addEventListener("wheel", zoomWheel, { capture: true, passive: false })
+    el.addEventListener("wheel", panWheel, { passive: false })
     window.addEventListener("keydown", space)
     window.addEventListener("keyup", space)
     window.addEventListener("blur", release)
     return () => {
-      el.removeEventListener("wheel", wheel)
+      el.removeEventListener("wheel", zoomWheel, true)
+      el.removeEventListener("wheel", panWheel)
       window.removeEventListener("keydown", space)
       window.removeEventListener("keyup", space)
       window.removeEventListener("blur", release)
     }
-  })
+  }, [design, !!preview, !!d, hub, following, motionTab])
   useEffect(() => {
     function keys(e: KeyboardEvent) {
       if (projectPanel) return
       if (
-        e.defaultPrevented ||
+        (e.defaultPrevented && !zoomShortcut(e)) ||
         e.isComposing ||
         menu ||
         (builderActive && document.querySelector(".bt-card")) ||
-        document.querySelector("dialog[open]") ||
+        document.querySelector("dialog[open], .agent-editor") ||
         (e.target as Element)?.closest?.(".bt-card")
       )
         return
@@ -1061,7 +1127,7 @@ function EditorView({
             return
           }
           if (k === "x" && n && find(d.nodes, n.id)) {
-            clip.current = n
+            clip.current = selectedLayers()
             remove()
             return
           }
@@ -1095,14 +1161,14 @@ function EditorView({
       }
       if (mod && k === "v" && clip.current) {
         e.preventDefault()
-        insert(copy([clip.current])[0])
+        pasteSelection()
         return
       }
       if (!n) return
-      if (mod && k === "c") clip.current = n
+      if (mod && k === "c") clip.current = selectedLayers()
       if (mod && k === "d") {
         e.preventDefault()
-        insert(copy([n])[0])
+        duplicateSelection()
       }
       if (k === "delete" || k === "backspace") {
         e.preventDefault()
@@ -1110,10 +1176,11 @@ function EditorView({
       }
       if (k.startsWith("arrow")) {
         e.preventDefault()
+        if (n.p.locked) return warn("Unlock the layer in Layers to move it.")
         const delta = ["arrowdown", "arrowright"].includes(k) ? 1 : -1
         if (
           (builderActive ? e.altKey : e.shiftKey) ||
-          effective(n, device).position === "absolute"
+          ["absolute", "fixed"].includes(effective(n, device).position)
         ) {
           const resizeLayer = builderActive ? e.altKey : e.shiftKey
           const axis = ["arrowleft", "arrowright"].includes(k),
@@ -1295,23 +1362,52 @@ function EditorView({
         }}
       />
     )
+  const matching = matchingLayers(design ? layers : d?.nodes || [], search)
   function tree(list: Block[], depth = 0): React.ReactNode {
     return list
-      .filter(
-        (b) =>
-          !search ||
-          walk([b]).some((item) => item.name.toLowerCase().includes(search.toLowerCase())),
-      )
-      .map((b) => (
+      .filter(b => !matching || matching.has(b.id))
+      .map((b) => {
+        const expanded = (matching ? !hiddenMatches.includes(b.id) : fold[b.id] === "") || !!(renaming && find(b.children, renaming))
+        return (
         <React.Fragment key={b.id}>
           <div
             data-tree-layer={b.id}
             className={"ms-row " + (selected === b.id || multi.includes(b.id) ? "active" : "")}
             style={{ paddingLeft: "min(" + (22 + depth * 16) + "px, 45%)" }}
-            draggable
+            draggable={!design && !b.p.locked && !renaming}
+            onPointerDown={e => {
+              if (!design || renaming || e.shiftKey || b.p.abOriginal || (e.target as Element).closest("button,input")) return
+              const source = find(d.nodes, b.id)
+              if (source && !source.p.locked) {
+                e.currentTarget.focus({preventScroll: true})
+                startPlacement(e, source, false, true)
+              }
+            }}
+            tabIndex={0}
+            aria-label={b.name}
+            title="Click to select · Double-click to rename · Drag to move"
+            onKeyDown={e => {
+              if (e.target !== e.currentTarget) return
+              if (e.key === "Enter" || e.key === " " || e.key === "F2") {
+                e.preventDefault()
+                e.stopPropagation()
+                select(b.id)
+                revealLayer(b.id)
+                if (e.key === "F2") renameLayer(b.id)
+              }
+            }}
             onDragStart={(e) => drag(e, b.id)}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => drop(e, b.id)}
+            onDragOver={e => {
+              e.preventDefault()
+              e.currentTarget.dataset.dropZone = dropZone(e, b)
+            }}
+            onDragLeave={e => {
+              if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) delete e.currentTarget.dataset.dropZone
+            }}
+            onDrop={e => {
+              delete e.currentTarget.dataset.dropZone
+              drop(e, b.id)
+            }}
             onClick={(e) => {
               if (e.shiftKey && selected)
                 mark(multi.includes(b.id) ? multi.filter((x) => x !== b.id) : [...multi, b.id])
@@ -1324,15 +1420,17 @@ function EditorView({
             onDoubleClick={() => renameLayer(b.id)}
           >
             <button
-              aria-label={b.children.length ? (fold[b.id] !== "" ? "Expand " : "Collapse ") + b.name : undefined}
+              aria-expanded={b.children.length ? expanded : undefined}
+              aria-label={b.children.length ? (expanded ? "Collapse " : "Expand ") + b.name : undefined}
               aria-hidden={!b.children.length}
               tabIndex={b.children.length ? 0 : -1}
               onClick={(e) => {
                 e.stopPropagation()
-                collapse({ ...fold, [b.id]: fold[b.id] !== "" ? "" : "1" })
+                if (matching) hideMatches(prev => expanded ? [...prev, b.id] : prev.filter(id => id !== b.id))
+                else collapse({ ...fold, [b.id]: expanded ? "1" : "" })
               }}
             >
-              {b.children.length ? fold[b.id] !== "" ? <ChevronRight /> : <ChevronDown /> : null}
+              {b.children.length ? expanded ? <ChevronDown /> : <ChevronRight /> : null}
             </button>
             {b.name === "Logo" ? (
               <Box />
@@ -1376,7 +1474,12 @@ function EditorView({
             ) : (
               <span title={b.name}>{b.name}</span>
             )}
-            {b.p.href ? (
+            {design && b.p.locked && find(d.nodes, b.id) ? (
+              <button type="button" aria-label={"Unlock position of " + b.name} title="Unlock position"
+                onClick={e => { e.stopPropagation(); patch(b.id, {p:{locked:""}}) }}>
+                <LockKeyhole />
+              </button>
+            ) : b.p.href ? (
               <Link2 />
             ) : selected === b.id && (containers.includes(b.type) || overlayEvent(b)) ? (
               <Frame />
@@ -1384,13 +1487,14 @@ function EditorView({
               Object.keys(b.bind).length > 0 && <Database />
             )}
           </div>
-          {design && (fold[b.id] === "" || search || renaming && find(b.children,renaming)) && (
+          {design && expanded && (
             <div className={selected === b.id ? "fr-family" : ""}>
               {tree(b.children, depth + 1)}
             </div>
           )}
         </React.Fragment>
-      ))
+        )
+      })
   }
   const docIcon = (id: string) => {
     const Icon = id === "home" ? House : ({
@@ -1484,7 +1588,7 @@ function EditorView({
       const mutate = (f: (item: Block) => void) => update((x) => f(x.nodes[index]))
       switch (s) {
         case "Copy block":
-          clip.current = structuredClone(b)
+          clip.current = [structuredClone(b)]
           void navigator.clipboard?.writeText(b.p.text || b.p.src || b.name).catch(() => {})
           return
         case "Copy styles":
@@ -2122,7 +2226,7 @@ function EditorView({
                       ...(local&&!market?[["Reset example",resetExample] as Entry]:[])
                     ],
                     Edit:[["Undo",()=>travel(true),"⌘ Z"],["Redo",()=>travel(false),"⇧⌘ Z"],
-                      ...(n?[["Duplicate",()=>insert(copy([n])[0]),"⌘ D"],["Delete",()=>remove(),"Del"]] as Entry[]:[])],
+                      ...(n?[["Duplicate",()=>duplicateSelection(),"⌘ D"],["Delete",()=>remove(),"Del"]] as Entry[]:[])],
                     View:[["Fit canvas",()=>fit(),"⇧1"],[solo?"All breakpoints":"Focus mode",()=>{isolate(!solo);fit()},"⇧F"],["Layers",()=>shelf("Layers")],["Pages",()=>shelf("Pages")]],
                     Tool:[["Insert library",()=>dialog("Insert"),"I"],["Select",()=>{setTool(undefined);setPan(false)},"V"],["Hand",()=>{setTool(undefined);setPan(true)},"H"]],
                     ...(studio==="builder"?{Layout:(["Frame","Stack","Grid","Masonry","Image","Video"] as Tool[]).map((tool,i):Entry=>[tool,()=>chooseTool(tool),["F","S","⇧G","⇧M","⇧I","⇧V"][i]])}:{}),
@@ -2403,11 +2507,15 @@ function EditorView({
                       <label className="fr-search">
                         <Search />
                         <input
-                          placeholder="Search…"
+                          type="search"
+                          aria-label="Search layers"
+                          placeholder="Search layers or text…"
+                          onKeyDown={e => { if (e.key === "Escape") { e.stopPropagation(); searchLayers("") } }}
                           value={search}
-                          onChange={(e) => searchLayers(e.target.value)}
+                          onChange={(e) => { hideMatches([]); searchLayers(e.target.value) }}
                         />
                       </label>
+                      {matching?.size === 0 && <p className="layer-empty" role="status">No matching layers. Try a name, type or text.</p>}
                       {devices.map((k, i) => {
                         const Icon = icons[i]
                         return (
@@ -2582,7 +2690,26 @@ function EditorView({
             )}
             <div className="ms-center">
               {design ? (
-                <>
+                <CanvasViewport camera={camera} preview={view => {
+                  const root = canvas.current
+                  if (!root || motionTab || following || root.querySelector(".live-ui")?.querySelector(".live-pin, .live-cursor, .live-place")) return false
+                  const sheets: HTMLElement[] = []
+                  for (const board of root.children) {
+                    if (!(board instanceof HTMLElement) || !board.classList.contains("fr-board")) continue
+                    const sheet = board.lastElementChild
+                    if (!(sheet instanceof HTMLElement) || !sheet.classList.contains("ms-sheet")) return false
+                    sheets.push(sheet)
+                    sheet.style.willChange = "transform"
+                    board.style.width = parseFloat(sheet.style.width) * view.zoom + "px"
+                    board.style.transform = "translate3d(" + (view.x + Number(board.dataset.origin) * view.zoom + Number(board.dataset.gap)) + "px," + view.y + "px,0)"
+                    sheet.style.transform = "scale(" + view.zoom + ")"
+                  }
+                  measureLayer.current?.()
+                  return () => { for (const sheet of sheets) sheet.style.willChange = "" }
+                }}>{offset => {
+                  const factor = offset.zoom
+                  const zoom = !offset.auto
+                  return <>
                   <div className="ms-tools">
                     <button
                       title="Select"
@@ -2618,13 +2745,13 @@ function EditorView({
                     </button>
                     <BuilderSelect
                       aria-label="Canvas zoom"
-                      value={zoom ? String(factor) : "fit"}
+                      value={zoom ? String(Math.round(factor * 100) / 100) : "fit"}
                       onChange={(e) => {
                         if (e.target.value === "fit") fit()
                         else magnify(Number(e.target.value) / camera.target().zoom)
                       }}
                     >
-                      <option value="fit">Fit · {Math.round(factor * 100)}%</option>
+                      <option value="fit">Fit · {Math.round(fitZoom * 100)}%</option>
                       {[
                         ...new Set([
                           0.1,
@@ -2636,7 +2763,7 @@ function EditorView({
                           2,
                           3,
                           4,
-                          ...(zoom ? [factor] : []),
+                          ...(zoom ? [Math.round(factor * 100) / 100] : []),
                         ]),
                       ]
                         .sort((a, b) => a - b)
@@ -2650,11 +2777,17 @@ function EditorView({
                   <div
                     className="ms-canvas" data-drawing={tool}
                     ref={canvas}
+                    onAuxClickCapture={(e) => {
+                      if (e.button !== 1) return
+                      e.preventDefault()
+                      e.stopPropagation()
+                    }}
                     style={{
                       cursor: !motionTab && (pan || hand) ? "grab" : "default",
                       background: dim ? "#e8e8ea" : undefined,
                     }}
                     onPointerDownCapture={(e) => {
+                      if (e.button === 1) e.preventDefault()
                       if(e.button===2||(e.target as Element).closest(".live-ui"))return
                       if(tool&&builderActive&&!hand&&e.button===0&&paper.current?.contains(e.target as Node)){
                         drawLayout(e,tool,paper.current,d.nodes,factor,(b,id)=>{
@@ -2719,6 +2852,7 @@ function EditorView({
                       e.preventDefault()
                       e.stopPropagation()
                       update(x=>place(x,slot))
+                      if (slot.parentId) collapse(prev => ({ ...prev, [slot.parentId]: "" }))
                       select(slot.block.id)
                       showContent(slot.block.type==="Buy"||!!overlayEvent(slot.block))
                     }}
@@ -2733,12 +2867,11 @@ function EditorView({
                             visit(studioPath(siteId,"builder",peer.page))
                           return
                         }
-                        resize(peer.device);size(v.width);isolate(v.solo)
+                        resize(peer.device);setWidths(prev => prev.map((w, i) => devices[i] === peer.device ? v.width : w));isolate(v.solo)
                         camera.aim({zoom:v.zoom,x:v.x*v.zoom,y:v.y*v.zoom+canvas.current.clientHeight/2})
                       }}/>}
-                    {builderActive&&<CanvasSelection key={d.id+device} {...{paper,selected,multi,factor}}/>}
-                    {guides.x!==undefined&&<i className="snap-guide" style={{left:guides.x,width:1}}/>}
-                    {guides.y!==undefined&&<i className="snap-guide" style={{top:guides.y,height:1}}/>}
+                    <i ref={guideX} hidden className="snap-guide" style={{width:1}}/>
+                    <i ref={guideY} hidden className="snap-guide" style={{height:1}}/>
                     {motionTab ? (
                       <MotionCanvas
                         {...{ docs, siteId, open, area, selected, select, browsing }}
@@ -2750,19 +2883,18 @@ function EditorView({
                       devices.map((k, i) => {
                         const active = k === device
                         if (solo && !active) return null
-                        const dims = [1200, 900, 390]
-                        dims[devices.indexOf(device)] = viewWidth
-                        const start = (idx: number) =>
-                          dims.slice(0, idx).reduce((a, b) => a + b * factor + 92, 0)
-                        const x =
-                          offset.x -
-                          (viewWidth * factor) / 2 +
-                          start(i) -
-                          start(devices.indexOf(device))
+                        const dims = widths
+                        const current = devices.indexOf(device)
+                        const start = (idx: number) => dims.slice(0, idx).reduce((a, b) => a + b, 0)
+                        const origin = start(i) - start(current) - viewWidth / 2
+                        const gap = (i - current) * 92
+                        const x = offset.x + origin * factor + gap
                         const title = ["Desktop", "Tablet", "Phone"][i]
                         return (
                           <div
                             key={k}
+                            data-origin={origin}
+                            data-gap={gap}
                             className={"fr-board " + (active ? "fr-current" : "")}
                             style={{
                               width: dims[i] * factor,
@@ -2800,7 +2932,7 @@ function EditorView({
                                       Math.min(Number(e.target.max), Number(e.target.value)),
                                     )
                                     e.target.value = String(val)
-                                    size(val)
+                                    setWidths(prev => prev.map((w, index) => index === i ? val : w))
                                   }
                                 }}
                               />
@@ -2817,31 +2949,27 @@ function EditorView({
                                 transformOrigin: "top left",
                               }}
                             >
-                              <Sheet
+                              <CanvasSheet
                                 siteId={siteId}
                                 docs={docs}
                                 page={d.kind === "site" ? docs.home : active && dragPage ? dragPage : canvasPage}
                                 design={active && d.kind !== "site"}
                                 preview={!active || d.kind === "site"}
                                 selected={active ? selected : ""}
-                                restoreCard={(id,slot)=>{
-                                  const section=cardSection(slot)
-                                  update(x=>find(x.nodes,id)?.children.push(section))
-                                  select(section.id)
-                                }}
-                                addPanel={addPanel}
                                 editOverlay={active ? surface?.id : undefined}
-                                openInsertAt={(id)=>{select(id);dialog("Insert")}}
-                                open={open}
-                                edit={edit}
-                                labelLink={(id, pageId, text) =>
-                                  patch(id, { p: { ["nav_" + pageId]: text } })
-                                }
-                                drag={drag}
-                                drop={drop}
-                                select={(id) => {
-                                  if (["header", "footer"].includes(id)) open(id)
-                                  else {mark([]);select(id)}
+                                actions={{
+                                  addPanel, open, edit, drag, drop,
+                                  restoreCard: (id, slot) => {
+                                    const section = cardSection(slot)
+                                    update(x => find(x.nodes, id)?.children.push(section))
+                                    select(section.id)
+                                  },
+                                  openInsertAt: id => { select(id); dialog("Insert") },
+                                  labelLink: (id, pageId, text) => patch(id, { p: { ["nav_" + pageId]: text } }),
+                                  select: id => {
+                                    if (["header", "footer"].includes(id)) open(id)
+                                    else { mark([]); select(id) }
+                                  },
                                 }}
                               />
                               {!layers.length && d.kind !== "site" && (
@@ -2855,34 +2983,42 @@ function EditorView({
                         )
                       })
                     )}
+                    {builderActive && !motionTab && (
+                      <CanvasSelection key={d.id + device} {...{ paper, selected, multi, factor, docs }} page={dragPage || canvasPage} />
+                    )}
                   </div>
-                  {!dragPage && !tool && !motionTab && box && n && box.bottom > 0 && box.right > 0 && box.left < area && (
-                    <>
-                      {builderActive&&rotateTarget?.isConnected&&rotateTarget.closest(".ms-canvas")&&<Rotation el={rotateTarget} angle={parseFloat(effective(n,device).rotate)||0} commit={rotate=>patch(n.id,{styles:{[device]:{rotate}}})}/>}
-                      <button
-                        className={
-                          "ms-move" + (box.width >= viewWidth * factor - 2 ? " fr-wide-move" : "")
-                        }
-                        title={"Move " + n.name}
-                        aria-label={"Move " + n.name}
-                        style={{
-                          left: Math.max(0, Math.min(box.left, area - 160)),
-                          top: Math.max(0, box.top - 22),
-                        }}
-                        onPointerDown={(e) => builderActive && !["absolute","fixed"].includes(effective(n,device).position) ? startPlacement(e,n) : pointer(e, "move")}
-                      >
-                        <GripVertical />
-                        <span>{n.name}</span>
-                      </button>
-                      <button
-                        className="ms-resize"
-                        title="Resize"
-                        style={{ left: box.right - 5, top: box.bottom - 5 }}
-                        onPointerDown={(e) => pointer(e, "resize")}
-                      />
-                    </>
+                  {!dragPage && !tool && !motionTab && !preview && n && !n.p.locked && (
+                    <LayerHandles {...{ paper, canvas, selected }} refresh={measureLayer}>
+                      {box => box.bottom > 0 && box.right > 0 && box.left < area && (
+                        <>
+                          {builderActive&&box.el.closest(".ms-canvas")&&<Rotation el={box.el} angle={parseFloat(effective(n,device).rotate)||0} commit={rotate=>patch(n.id,{styles:{[device]:{rotate}}})}/>}
+                          <button
+                            className={
+                              "ms-move" + (box.width >= viewWidth * factor - 2 ? " fr-wide-move" : "")
+                            }
+                            title={"Move " + n.name}
+                            aria-label={"Move " + n.name}
+                            style={{
+                              left: Math.max(0, Math.min(box.left, area - 160)),
+                              top: Math.max(0, box.top - 22),
+                            }}
+                            onPointerDown={(e) => builderActive && !["absolute","fixed"].includes(effective(n,device).position) ? startPlacement(e,n) : pointer(e, "move")}
+                          >
+                            <GripVertical />
+                            <span>{n.name}</span>
+                          </button>
+                          <button
+                            className="ms-resize"
+                            title="Resize"
+                            style={{ left: box.right - 5, top: box.bottom - 5 }}
+                            onPointerDown={(e) => pointer(e, "resize")}
+                          />
+                        </>
+                      )}
+                    </LayerHandles>
                   )}
-                </>
+                  </>
+                }}</CanvasViewport>
               ) : (
                 <WritingSurface
                   {...{ d, selected, select, update, canMove }}
@@ -2953,6 +3089,7 @@ function EditorView({
               ) : (
                 <div className="ms-tabs">
                   <button
+                    aria-pressed={!motionTab && contentTab}
                     className={!motionTab && contentTab ? "active" : ""}
                     onClick={() => {
                       showMotion(false)
@@ -2963,6 +3100,7 @@ function EditorView({
                     Content
                   </button>
                   <button
+                    aria-pressed={!motionTab && !contentTab && !actions}
                     className={!motionTab && !contentTab && !actions ? "active" : ""}
                     onClick={() => {
                       showMotion(false)
@@ -2973,6 +3111,7 @@ function EditorView({
                     Style
                   </button>
                   <button
+                    aria-pressed={motionTab}
                     className={motionTab ? "active" : ""}
                     onClick={() => {
                       showContent(false)
@@ -2987,6 +3126,7 @@ function EditorView({
                     className={"fr-sub " + (actions ? "active" : "")}
                     title="Interactions"
                     aria-label="Interactions"
+                    aria-pressed={actions}
                     onClick={() => {
                       showContent(false)
                       showMotion(false)
@@ -3055,9 +3195,9 @@ function EditorView({
                     noticeVersion={noticeEditor.id===n.id?noticeEditor.version:0}
                     widget={() => void widget()}
                     remove={() => remove()}
-                    duplicate={() => insert(copy([n])[0])}
+                    duplicate={() => duplicateSelection()}
                     editable={!!find(d.nodes, n.id)}
-                    selectionCount={new Set([n.id, ...multi]).size}
+                    selectionCount={multi.length ? selectedLayers().length : 1}
                     patch={(delta) => patch(n.id, delta)}
                   /></>
                 ) : (

@@ -176,6 +176,11 @@ export function WorkspaceFrame({
             icon: PanelsTopLeft,
           },
 
+          {label: "Collections", href: studioPath(site.id, "cms") + "?panel=Collections", icon: Database},
+          ...documents.filter(d => d.kind === "collection").map(d => ({
+            label: d.title, category: "Collections", kind: d.kind, icon: Database,
+            href: studioPath(site.id, "cms") + "?panel=" + encodeURIComponent(d.id),
+          })),
           ...documents
             .filter((d) => ["page","article","template","widget"].includes(d.kind))
             .map((d) => ({
@@ -251,7 +256,7 @@ export function WorkspaceFrame({
     )
     .slice(0, 4)
   const sidebar = useRef<HTMLElement>(null)
-  useEffect(() => {
+  React.useLayoutEffect(() => {
     const node=sidebar.current
     if(!node) return
     const fit=()=>{
@@ -284,12 +289,13 @@ export function WorkspaceFrame({
         </span>
       </button>
       <div className="ws-rail">
+        {!mobile && <div className="dash-agent-slot" data-agent-ignore />}
         {link("home", "/dashboard", "Home", Home)}
         {link("websites", "/dashboard?websites=1", "Websites", Globe)}
         {link("marketplace","/dashboard/marketplace","Marketplace",Store)}
         {link("profile", "/dashboard/account", "Account settings", UserRound)}
       </div>
-      <div key={section} className="ws-context">
+      <div className="ws-context">
         {global && current !== "profile" && account.sites.length > 0 && (
           <>
             <b>{t(current === "home" ? "Quick access" : "Your websites")}</b>
@@ -525,7 +531,7 @@ export function WorkspaceFrame({
             </kbd>
           </button>
         )}
-        <DashboardAgent siteId={site?.id} beforeLeave={onLeave} />
+        <DashboardAgent name={account.name} siteId={site?.id} beforeLeave={onLeave} />
         {actions}
         <button
           className="ws-avatar"

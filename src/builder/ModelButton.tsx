@@ -41,7 +41,7 @@ export function ModelButton({
   settings?: () => void
   connected?: boolean
 }) {
-  const [host, setHost] = useState<HTMLDialogElement | null>(null)
+  const [host, setHost] = useState<HTMLElement | null>(null)
   const [custom, setCustom] = useState(false)
   const name = catalog[provider].find(([id]) => id === model)?.[1]
   if (!connected)
@@ -57,7 +57,7 @@ export function ModelButton({
           <button
             type="button"
             ref={(el) => {
-              if (el) setHost(el.closest("dialog"))
+              if (el) setHost(el.closest<HTMLElement>(".agent-studio, dialog"))
             }}
             disabled={busy}
             className="agent-model"

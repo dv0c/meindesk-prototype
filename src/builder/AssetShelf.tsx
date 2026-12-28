@@ -91,7 +91,7 @@ export function AssetShelf({
   const entry = active?.item
   return (
     <div className="asset-shelf">
-      {!items.length && <p>No matching blocks</p>}
+      <p className="asset-help">{items.length ? "Click a block to add it, or drag it onto the canvas." : "No matching blocks. Try a shorter search."}</p>
       {Array.from(groups, ([group, entries]) => (
         <details open key={group}>
           <summary>

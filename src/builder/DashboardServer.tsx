@@ -178,13 +178,14 @@ export default async function DashboardServer({
       documents={
         w
           ? docs.flatMap((d) =>
-              d.kind === "page" || d.kind === "article"
+              d.kind === "page" || d.kind === "article" || d.kind === "collection" || d.kind === "item"
                 ? [
                     {
                       id: d.id,
                       kind: d.kind,
                       title: d.title,
                       path: pathOf(d, w.docs),
+                      collection: d.kind === "item" ? d.data.collection : undefined,
                       status: w.live[d.id]
                         ? w.live[d.id] === w.draft[d.id]
                           ? "Published"

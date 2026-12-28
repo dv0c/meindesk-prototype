@@ -197,63 +197,43 @@ export function trackInsertion(
 }
 
 // Use pointer events for direct manipulation. Native HTML drag suppresses key events.
-export function pointerPlacement(
-  start: PointerEvent,
-  begin: () => ReturnType<typeof trackInsertion>,
-  commit: (slot: Placement) => void,
-) {
-  const events = new AbortController()
-  const opts = { capture: true, signal: events.signal }
-  let session: ReturnType<typeof trackInsertion> | undefined
-  function finish(apply = false) {
-    if (events.signal.aborted) return
-    events.abort()
-    if (!session) return
-    const suppress = (e: MouseEvent) => {
-      e.preventDefault()
-      e.stopImmediatePropagation()
-    }
-    window.addEventListener("click", suppress, { once: true, capture: true })
-    const release = () => window.removeEventListener("click", suppress, true)
-    if (apply) setTimeout(release, 0)
-    else window.addEventListener("pointerdown", release, { once: true, capture: true })
-    if (!apply) return session.cancel()
-    const slot = session.take()
-    if (slot) commit(slot)
+export { pointerPlacement } from "./pointerPlacement"
+
+// Tree rows must stay still while choosing a target. Only preview document
+// changes when the pointer leaves the list and moves onto the canvas.
+export function treePlacement(page: Doc, block: Block, session: ReturnType<typeof trackInsertion>) {
+  let row: HTMLElement | undefined
+  let slot: Placement | undefined
+  function reset() {
+    if (row) delete row.dataset.dropZone
+    row = undefined
+    slot = undefined
   }
-  function cancel() {
-    finish()
+  return {
+    preview(e: MouseEvent) {
+      reset()
+      const hit = document.elementFromPoint(e.clientX, e.clientY)
+      session.preview(e, hit || undefined)
+      row = hit?.closest<HTMLElement>("[data-tree-layer]") || undefined
+      if (!row) return
+      const target = find(page.nodes, row.dataset.treeLayer!)
+      if (!target || find([block], target.id)) return
+      const zone = layerZone(row, e, target)
+      const inside = zone === "inside"
+      const container = inside ? target : parent(page.nodes, target.id)
+      const list = container?.children || page.nodes
+      const index = inside ? list.length : list.indexOf(target) + Number(zone === "after" || zone === "right")
+      row.dataset.dropZone = zone
+      slot = { parentId: container?.id || "", block, index }
+    },
+    cancel() {
+      reset()
+      session.cancel()
+    },
+    take() {
+      const result = slot
+      reset()
+      return session.take() || result
+    },
   }
-  window.addEventListener(
-    "pointermove",
-    (e) => {
-      if (e.pointerId !== start.pointerId) return
-      if (!session && Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) < 5) return
-      session ??= begin()
-      session.preview(e)
-    },
-    opts,
-  )
-  window.addEventListener(
-    "pointerup",
-    (e) => {
-      if (e.pointerId === start.pointerId) finish(true)
-    },
-    opts,
-  )
-  window.addEventListener("dragstart", (e) => e.preventDefault(), opts)
-  window.addEventListener("pointercancel", cancel, opts)
-  window.addEventListener("blur", cancel, opts)
-  window.addEventListener(
-    "keydown",
-    (e) => {
-      if (e.key === "Escape") {
-        e.preventDefault()
-        e.stopImmediatePropagation()
-        cancel()
-      }
-    },
-    opts,
-  )
-  return cancel
 }

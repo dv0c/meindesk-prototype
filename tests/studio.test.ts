@@ -1275,3 +1275,75 @@ test("Card sections retain their roles after renaming, reordering and copying",(
   const html=renderUI(element(Shadcn,{p:card.p,panels:groups.map(({slot})=>({id:slot,name:slot,content:slot}))}))
   for(const slot of cardSlots) assert.ok(html.includes('data-slot="card-'+slot.toLowerCase()+'"'))
 })
+
+import { boxParts, pixels, alignedStyle } from "../src/builder/inspectorLayout"
+import { selectionRoots, removeLayers, duplicateLayers } from "../src/builder/layerSelection"
+import { node as auditLayer } from "../src/builder/model"
+
+test("spacing expands short values without splitting calculations", () => {
+  assert.deepEqual(boxParts("2.2% 4%"), ["2.2%", "4%", "2.2%", "4%"])
+  assert.deepEqual(boxParts("calc(10% - 2px) auto -4px"), ["calc(10% - 2px)", "auto", "-4px", "auto"])
+  assert.equal(boxParts("5px / 10px"), undefined)
+  assert.equal(pixels("-2.5"), "-2.5px")
+  assert.equal(pixels("4%"), "4%")
+})
+test("alignment respects grids, reverse rows and the other positioned axis", () => {
+  assert.deepEqual(alignedStyle({}, "grid", 1), {justifyItems: "center"})
+  assert.equal(alignedStyle({flexDirection:"row-reverse"}, "flex", 0).justifyContent, "flex-end")
+  for (const position of ["fixed", "absolute"]) {
+    const x = alignedStyle({position}, "block", 1)
+    assert.equal(alignedStyle({position, ...x}, "block", 4).translate, "-50% -50%")
+  }
+})
+test("bulk operations skip selected descendants and keep copied triggers linked", () => {
+  const child = auditLayer("Text")
+  const group = auditLayer("Grid", {}, {}, [child])
+  const button = auditLayer("Button", {triggerLayer:child.id})
+  const nodes = [group, button, auditLayer("Text", {abOriginal:child.id})]
+  const ids = new Set([child.id, button.id, group.id])
+  assert.deepEqual(selectionRoots(nodes, ids), [group, button])
+  const clones = duplicateLayers(nodes, ids)
+  assert.equal(clones.length, 2)
+  assert.equal(clones[1].p.triggerLayer, clones[0].children[0].id)
+  assert.notEqual(clones[1].p.triggerLayer, child.id)
+  removeLayers(nodes, ids)
+  assert.deepEqual(nodes, clones)
+})
+
+import { matchingLayers } from "../src/builder/layerSelection"
+test("layer search keeps ancestors, searches text and types and ignores surrounding spaces", () => {
+  const title = auditLayer("Heading", { text: "Studio news" }, {}, [], "Intro")
+  const group = auditLayer("Grid", {}, {}, [title, auditLayer("Text")])
+  for (const query of [" news ", "HEADING", "Intro"])
+    assert.deepEqual(matchingLayers([group], query), new Set([title.id, group.id]))
+  assert.equal(matchingLayers([group], "  "), undefined)
+  assert.equal(matchingLayers([group], "missing")?.size, 0)
+})
+
+import { pointerPlacement } from "../src/builder/pointerPlacement"
+test("Delete during drag is suppressed and Escape cancels without committing", () => {
+  const events = new EventTarget()
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "window")
+  Object.defineProperty(globalThis, "window", {value: events, configurable:true})
+  try {
+    let cancelled = 0, committed = 0, shortcuts = 0
+    const block = auditLayer("Text")
+    pointerPlacement({pointerId:1,clientX:0,clientY:0} as PointerEvent, () => ({
+      preview() {},
+      cancel() { cancelled++ },
+      take() { return {block, index:0, parentId:""} },
+    }), () => { committed++ })
+    events.dispatchEvent(Object.assign(new Event("pointermove"), {pointerId:1,clientX:12,clientY:0}))
+    const del = Object.assign(new Event("keydown"), {key:"Delete"})
+    del.stopPropagation = () => { shortcuts++ }
+    events.dispatchEvent(del)
+    events.dispatchEvent(Object.assign(new Event("keydown"), {key:"Escape"}))
+    events.dispatchEvent(Object.assign(new Event("pointerup"), {pointerId:1}))
+    assert.equal(shortcuts, 1)
+    assert.equal(cancelled, 1)
+    assert.equal(committed, 0)
+  } finally {
+    if (previous) Object.defineProperty(globalThis, "window", previous)
+    else Reflect.deleteProperty(globalThis, "window")
+  }
+})

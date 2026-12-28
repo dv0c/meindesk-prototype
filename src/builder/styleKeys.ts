@@ -23,6 +23,7 @@ export const styleKeys = [
   "alignItems",
   "alignSelf",
   "justifyContent",
+  "justifyItems",
   "gap",
   "padding",
   "margin",

@@ -141,9 +141,8 @@ export default function ProjectStudio({
   const query = useSearchParams()
   const blog = articleIndex(docs)
   const cms = studio === "cms" || studio === "articles"
-  const collection =
-    collections.find((c) => c.id === initialPanel) ||
-    (initialPanel === "Collections" ? collections[0] : undefined)
+  const collection = collections.find(c => c.id === initialPanel)
+  const collectionIndex = cms && initialPanel === "Collections"
   const source = initialPanel === "Pages" ? "$pages" : collection?.id || "$articles"
   const q = query.get("q") || ""
   const state = query.get("status") || "all"
@@ -165,7 +164,7 @@ export default function ProjectStudio({
   function remove(d: Doc) {
     deleteDocument(d, () => {
       setRemoved(d)
-      if (d.kind === "collection") tab("Articles")
+      if (d.kind === "collection") tab("Collections")
       else if (chosen === d.id) select("")
     })
   }
@@ -178,11 +177,14 @@ export default function ProjectStudio({
   const defaultTemplate = docs.articleTemplate ? "articleTemplate" : ""
   const [template, setTemplate] = useState(defaultTemplate)
   const [name, title] = useState(""),
-    [formKind, add] = useState<Kind | undefined>(
-      studio === "cms" && initialPanel === "Collections" && !collections.length
-        ? "collection"
-        : undefined,
-    )
+    [formKind, add] = useState<Kind>()
+  const createKind = query.get("create")
+  useEffect(() => {
+    if (!cms || !createKind) return
+    if (createKind === "page" || createKind === "article" || createKind === "collection")
+      add(createKind)
+    changeView({ create: "" }, true)
+  }, [cms, createKind])
   useEffect(() => {
     if (formKind) document.querySelector<HTMLInputElement>(".ps .ms-dialog input")?.focus()
     else {
@@ -193,7 +195,7 @@ export default function ProjectStudio({
       setDelivery("no")
     }
   }, [formKind, defaultTemplate])
-  const kind: Kind =
+  const kind: Kind = collectionIndex ? "collection" :
     studio === "forms" || studio === "widgets"
       ? "widget"
       : studio === "store"
@@ -228,6 +230,15 @@ export default function ProjectStudio({
   )
   const selected = studio === "design" ? docs.site : studio === "forms" ? activeForm?.d : item
   const inspector = !!selected && studio !== "developers"
+  const settingsLabel = studio === "forms" ? "Form settings" : studio === "design" ? "Design settings" : ""
+  const showSheet = inspector && (!settingsLabel || chosen === selected?.id)
+  const sheetRef = React.useRef<HTMLDialogElement>(null)
+  React.useLayoutEffect(() => {
+    const sheet = sheetRef.current
+    if (!showSheet || !sheet) return
+    sheet.showModal()
+    return () => sheet.close()
+  }, [showSheet, selected?.id])
   useEffect(() => {
     function escape(e: KeyboardEvent) {
       if (
@@ -286,7 +297,7 @@ export default function ProjectStudio({
     })
     title("")
     add(undefined)
-    if (k === "collection") changeView({ panel: d.id, edit: d.id, q: "", status: "" })
+    if (k === "collection") changeView({ panel: d.id, edit: d.id, q: "", status: "", page: "" })
     else if (studio === "forms") changeView({ form: d.nodes[0].id })
     else if (studio === "articles" || studio === "widgets" || studio === "theme" || k === "article")
       open(d.id, d)
@@ -318,7 +329,7 @@ export default function ProjectStudio({
   const tabs = [
     { name: "Pages", icon: Files, type: "page" },
     { name: "Articles", icon: Newspaper, type: "article" },
-    ...collections.map((c) => ({ name: c.title, icon: Database, type: c.id })),
+    { name: "Collections", icon: Database, type: "collection" },
   ]
   return (
     <div className="ps">
@@ -405,11 +416,14 @@ export default function ProjectStudio({
                   <Download /> <Ui text="Import content" />
                 </button>
               )}
-              <button onClick={() => add("collection")}>
-                <Plus />
-                <Ui text="New collection" />
-              </button>
             </ActionMenu>
+          )}
+          {settingsLabel && selected && (
+            <button type="button" aria-haspopup="dialog" aria-expanded={showSheet}
+              onClick={() => select(selected.id)}>
+              <Settings2 />
+              <Ui text={settingsLabel} />
+            </button>
           )}
           {studio === "forms" && forms.length > 0 && (
             <button
@@ -432,22 +446,26 @@ export default function ProjectStudio({
         {cms && (
           <nav className="ps-tabs" aria-label="Content">
             {tabs.map(({ name, icon: Icon, type }) => {
-              const panel = type === "article" || type === "page" ? name : type
-              const active = kind === "item" ? source === type : kind === type
+              const active = kind === type || (kind === "item" && type === "collection")
               return (
                 <button
-                  key={type} data-guide={panel}
-                  onClick={() => tab(panel)}
+                  key={type} data-guide={name}
+                  onClick={() => tab(name)}
                   aria-current={active ? "page" : undefined}
                 >
                   <Icon />
-                  {type==="page"||type==="article"?<Ui text={name}/>:name}
+                  <Ui text={name}/>
                   <small>
-                    {rows.filter((x) => x.kind === type || x.data.collection === type).length}
+                    {rows.filter(x => x.kind === type).length}
                   </small>
                 </button>
               )
             })}
+            {!collectionIndex && (
+              <button className="ps-new-collection" data-guide="New collection" onClick={() => add("collection")}>
+                <Plus /><Ui text="New collection" />
+              </button>
+            )}
           </nav>
         )}
         {studio === "forms" && !!forms.length && (
@@ -463,7 +481,7 @@ export default function ProjectStudio({
             ))}
           </nav>
         )}
-        <div className={"ps-layout" + (inspector ? " ps-split" : "")}>
+        <div className="ps-layout">
           <section key={source} className="ps-main ws-enter">
             {studio === "store" ? (
               owner ? (
@@ -585,6 +603,18 @@ export default function ProjectStudio({
             ) : (
               <>
                 <div className="ps-collection">
+                  {group && (
+                    <div className="ps-group ps-collection-head">
+                      <WorkspaceSelect label="Collections" value={source} change={tab}
+                        options={Object.fromEntries(collections.map(c => [c.id, c.title]))} />
+                      <button onClick={() => select(group.id)}>
+                        <Settings2 /><Ui text="Collection fields" />
+                      </button>
+                      <button onClick={() => open(group.id)}>
+                        <Ui text="Design collection page" /> <ChevronRight />
+                      </button>
+                    </div>
+                  )}
                   <div className="ps-toolbar">
                     <label className="ps-search">
                       <Search />
@@ -601,7 +631,7 @@ export default function ProjectStudio({
                       change={(status) => changeView({ status, page: "" }, true)}
                       options={{ all: "All statuses", live: "Published", draft: "Draft changes" }}
                     />
-                    <button className="ms-blue" onClick={() => add(kind)}>
+                    <button className="ms-blue" data-guide={collectionIndex ? "New collection" : undefined} onClick={() => add(kind)}>
                       <Plus />
                       <Ui text={"New "+kind}/>
                     </button>
@@ -617,7 +647,7 @@ export default function ProjectStudio({
                       owner,
                       isLive,
                       select,
-                      open,
+                      open: collectionIndex ? tab : open,
                       duplicate,
                       remove,
                     }}
@@ -625,7 +655,7 @@ export default function ProjectStudio({
                     {!matches.length && (
                       <section className="ps-empty">
                         <Files />
-                        <h2>{q || state !== "all" ? "No matches" : "No " + kind + "s yet"}</h2>
+                        <h2>{q || state !== "all" ? "No matches" : collectionIndex ? t("No collections yet") : "No " + kind + "s yet"}</h2>
                         {q || state !== "all" ? (
                           <button
                             className="ms-outline"
@@ -633,6 +663,8 @@ export default function ProjectStudio({
                           >
                             <Ui text="Clear filters" />
                           </button>
+                        ) : collectionIndex ? (
+                          <p><Ui text="Create a collection for content like projects or team members. Define the fields once, then add entries." /></p>
                         ) : (
                           <p>
                             <Ui text="Use “New" /> {kind}<Ui text="” above to add your first" /> {kind}.
@@ -641,28 +673,28 @@ export default function ProjectStudio({
                       </section>
                     )}
                   </ContentTable>
-                  {group && (
-                    <div className="ps-group">
-                      <button onClick={() => select(group.id)}>
-                        <Settings2 />
-                        <Ui text="Collection fields" />
-                      </button>
-                      <button onClick={() => open(group.id)}>
-                        <Ui text="Design collection page" /> <ChevronRight />
-                      </button>
-                    </div>
-                  )}
                 </div>
               </>
             )}
           </section>
-          {selected && inspector && (
-            <aside className="ps-details ws-enter" key={"settings-" + selected.id}>
-              {chosen && (
-                <button className="ps-close" aria-label="Close settings" onClick={() => select("")}>
-                  <X />
-                </button>
-              )}
+          {selected && showSheet && (
+            <dialog
+              key={"settings-" + selected.id}
+              ref={sheetRef}
+              className="ps-details ps-sheet"
+              aria-label={t(settingsLabel || "Settings") + " · " + selected.title}
+              onCancel={(event) => {
+                event.preventDefault()
+                select("")
+              }}
+              onClick={(event) => {
+                if (event.target === event.currentTarget &&
+                    event.clientX < event.currentTarget.getBoundingClientRect().left) select("")
+              }}
+            >
+              <button type="button" className="ps-close" aria-label={t("Close settings")} onClick={() => select("")}>
+                <X />
+              </button>
               {studio === "forms" && widget ? (
                 <FormDesigner key={widget.id} config={widget.p} update={updateForm}>
                   <button onClick={() => open(selected.id)}>
@@ -699,7 +731,7 @@ export default function ProjectStudio({
                   )}
                 </>
               )}
-            </aside>
+            </dialog>
           )}
         </div>
       </WorkspaceFrame>

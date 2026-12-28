@@ -66,29 +66,8 @@ import {
 } from "react-icons/hi2"
 import type { Dict } from "./model"
 
-export const iconFamilies = ["Lucide", "Material", "Heroicons"]
-export const glyphs = [
-  "Home",
-  "Grid",
-  "Heart",
-  "User",
-  "Search",
-  "Bag",
-  "Cart",
-  "Phone",
-  "Location",
-  "Settings",
-  "Bookmark",
-  "Mail",
-  "Menu",
-  "Star",
-  "Calendar",
-  "Chat",
-  "Explore",
-  "Add",
-  "Arrow",
-  "Bell",
-]
+import { glyphs, iconFamilies } from "./iconCatalog"
+export { glyphs, iconFamilies }
 const icons = [
   [
     House,

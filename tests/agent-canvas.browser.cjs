@@ -8,7 +8,7 @@ const pup = require("puppeteer"),
         contents: `
 import React from "react";import {createRoot} from "react-dom/client";import {AgentStudio} from "./src/builder/AgentStudio";import {starter} from "./src/builder/starters";import {useWorkspace} from "./src/builder/useWorkspace"
 const initial={docs:starter("Blank","North"),generation:1,draft:{},live:{}}
-function App(){const w=useWorkspace("0123456789abcdef01234567",initial);return <AgentStudio workspace={w} siteId="0123456789abcdef01234567" current="home" selected="" rename={()=>{}} release={id=>window.published=id}/>}
+function App(){const [current,setCurrent]=React.useState("home");window.switchDoc=setCurrent;const w=useWorkspace("0123456789abcdef01234567",initial);return <AgentStudio workspace={w} siteId="0123456789abcdef01234567" current={current} selected="" rename={()=>{}} release={id=>window.published=id}/>}
 createRoot(document.querySelector("main")).render(<App/>);`,
         resolveDir: process.cwd(),
         loader: "tsx",
@@ -41,7 +41,7 @@ createRoot(document.querySelector("main")).render(<App/>);`,
     p.on("pageerror", (e) => console.log(e.message.slice(0, 200)))
     await p.setViewport({ width: 1250, height: 760 })
     await p.setContent(
-      "<style>*{box-sizing:border-box}body{margin:0}button{font:inherit}</style><main></main>",
+      "<style>*{box-sizing:border-box}body{margin:0}button{font:inherit}</style><main style='position:fixed;inset:0;z-index:200;background:white'></main>",
     )
     for (const f of ["site", "agent-studio", "agent-motion", "dashboard-agent"])
       await p.addStyleTag({ path: "src/builder/" + f + ".css" })
@@ -99,11 +99,30 @@ createRoot(document.querySelector("main")).render(<App/>);`,
     await p.waitForSelector(".agent-launch")
     await p.click(".agent-launch")
     await p.waitForSelector(".agent-model:enabled")
+    await p.evaluate(() => Promise.all(document.querySelector(".agent-dock").getAnimations().map(a => a.finished)))
+    assert.ok(await p.$eval('[title="Back to editor"]', (button) => {
+      const r = button.getBoundingClientRect()
+      return button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+    }))
+    assert.equal(await p.$(".agent-dashboard-frame"), null)
+    assert.ok(await p.evaluate(() => {
+      const side = document.querySelector(".agent-side").getBoundingClientRect()
+      const stage = document.querySelector(".agent-stage").getBoundingClientRect()
+      return side.x === 0 && side.right === stage.left && stage.right === innerWidth && stage.height === innerHeight
+    }))
+    await p.type("textarea", "preview phone")
+    await p.click('[title="Send"]')
+    await p.waitForSelector('[title="Phone"][aria-pressed=true]')
+    assert.equal(await p.evaluate(() => window.calls), 0)
+    await p.click('[title="Desktop"]')
+    await p.click('[title="New chat"]')
     await p.click(".agent-model")
     await p.type("input[type=password]", "local-mock-key")
     await p.click(".agent-config .agent-primary")
+    await p.waitForSelector(".agent-config", {hidden:true})
     async function send(msg) {
       await p.type("textarea", msg)
+      await p.waitForSelector('[title="Send"]:enabled')
       await p.click('[title="Send"]')
     }
     await p.evaluate((t) => {
@@ -113,7 +132,7 @@ createRoot(document.querySelector("main")).render(<App/>);`,
     await p.waitForSelector(".agent-market-review")
     assert.equal(await p.evaluate(() => window.submission || window.saved), undefined)
     assert.match(await p.$eval(".agent-page", (e) => e.innerText), /Design in motion/)
-    await p.click(".agent-review button:last-child")
+    await p.click(".agent-review-actions button:not(.agent-primary)")
     assert.equal(await p.evaluate(() => window.submission), undefined)
     await send("Create it again")
     await p.waitForSelector(".agent-market-review")
@@ -151,7 +170,7 @@ createRoot(document.querySelector("main")).render(<App/>);`,
       await p.evaluate(() => window.lastBody.conversation.at(-1).text),
       /"device":"phone"/,
     )
-    await p.click(".agent-review button:last-child")
+    await p.click(".agent-review-actions button:not(.agent-primary)")
     await p.waitForFunction(() =>
       document.querySelector(".agent-page").innerText.includes("Hello Athens"),
     )
@@ -164,7 +183,14 @@ createRoot(document.querySelector("main")).render(<App/>);`,
       () => !document.querySelector(".agent-page").innerText.includes("Hello Athens"),
     )
     await p.click('[title="Back to editor"]')
-    assert.equal(await p.$("dialog[open]"), null)
+    assert.equal(await p.$(".agent-dock"), null)
+    await p.click(".agent-launch")
+    await p.waitForSelector(".agent-dock")
+    await p.evaluate(() => window.switchDoc("another-page"))
+    await p.waitForSelector(".agent-dock", { hidden: true })
+    await p.click(".agent-launch")
+    await p.waitForSelector(".agent-welcome")
+    assert.equal(await p.$(".agent-msg"), null)
     console.log(
       "Passed browser agent mode, read, save, preview, breakpoint, discard, undo and exit",
     )

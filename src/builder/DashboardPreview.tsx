@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import * as Menu from "@radix-ui/react-dropdown-menu"
 import { trackPreviewOpen } from "./previewActions"
 import "./preview-ui.css"
 import { PrototypeLogo } from "./PrototypeLogo"
@@ -83,22 +84,28 @@ export default function DashboardPreview({
         </div>
         <div className="pr-center">
           <span>{context}</span>
-          <label className="pr-select">
-            <Globe />
-            <strong>{page.title}</strong>
-            <ChevronDown />
-            <select
-              aria-label="Preview page"
-              value={page.id}
-              onChange={(e) => open(e.target.value)}
-            >
-              {pages.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.title} · {pathOf(d, docs)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Menu.Root>
+            <Menu.Trigger className="pr-select" aria-label={(el ? "Σελίδα προεπισκόπησης" : "Preview page") + " · " + page.title}>
+              <Globe />
+              <strong>{page.title}</strong>
+              <ChevronDown />
+            </Menu.Trigger>
+            <Menu.Content className="pr-pages" sideOffset={6} collisionPadding={10}>
+              <Menu.RadioGroup value={page.id} onValueChange={open}>
+                {pages.map((d) => (
+                  <Menu.RadioItem key={d.id} value={d.id} textValue={d.title}
+                    className="pr-page-option" ref={(node) => {
+                      if (node && d.id === page.id) requestAnimationFrame(() => {
+                        if (node.isConnected) node.parentElement?.parentElement?.scrollTo(0, node.offsetTop)
+                      })
+                    }}>
+                    <div>{d.title}</div>
+                    <small>{pathOf(d, docs)}</small>
+                  </Menu.RadioItem>
+                ))}
+              </Menu.RadioGroup>
+            </Menu.Content>
+          </Menu.Root>
         </div>
         <div className="pr-right">
           {!guest && share && (

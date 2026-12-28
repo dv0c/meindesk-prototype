@@ -92,6 +92,7 @@ export function Field({
       ) : (
         <input
           type={type}
+          title={type === "text" ? v : undefined}
           value={v || ""}
           placeholder={placeholder}
           onChange={(e) => set(e.target.value)}
@@ -837,21 +838,24 @@ export function Inspector({
             })}
           </div>
         </div>
-        {prop("action", "Action", ["", "Toggle", "Navigate", "Next", "Open"])}
-        {prop("href", "Target URL")}
+        {prop("action", "Action", { "": "None", Toggle: "Show or hide", Navigate: "Go to link", Next: "Next slide", Open: "Open popup" })}
+        {p.action === "Navigate" && prop("href", "Target URL")}
         {tracking}
         {prop("when", "Show if", sources)}
         {control("transition")}
         <small>
-          Toggle collapses content after the first child. Next advances a slider. Open shows a
-          popup.
+          {p.action === "Toggle" ? "The first child stays visible. The others show or hide together."
+            : p.action === "Next" ? "Moves to the next slide in a slider."
+            : p.action === "Open" ? "Opens a popup. Test it in Preview."
+            : p.action === "Navigate" ? "Use a path like /shop or a full https:// address."
+            : "Choose what happens when someone clicks or hovers over this layer."}
         </small>
       </section>
     )
   return (
     <>
       {!contentTab && <>
-        <div className="ins-context"><strong>{n.name}</strong><span>{device}</span></div>
+        <div className="ins-context"><strong title={n.name}>{n.name}</strong><span>{device}</span></div>
         {tracking && <section className="ms-section"><strong>Analytics</strong>{tracking}</section>}
         <details key={n.id} open={["Text","Heading","Button"].includes(n.type)} className="ms-section ins-type">
           <summary>Typography</summary>
@@ -863,8 +867,7 @@ export function Inspector({
       </>}
       {contentTab && <>
       <section className="ms-section">
-        <strong>{n.name}</strong>
-        {prop("anchor", "Anchor ID")}
+        <strong className="ins-layer-name">{n.name}</strong>
         {tracking}
         {n.type==="Button"&&<NotificationAction label="on click" message="Notification" tone="normal" raw={p.clickNotice} save={clickNotice=>patch({p:{clickNotice}})}/>}
         {n.type==="Form"&&<>
@@ -926,11 +929,9 @@ export function Inspector({
             {prop("properties", "Props (JSON)", undefined, true)}
           </>
         ))}
-        <small>
-          {d.data.template && walk(docs[d.data.template]?.nodes || []).some((a) => a.id === n.id)
-            ? "Override for this " + d.kind
-            : device + " · " + n.type}
-        </small>
+        {d.data.template && walk(docs[d.data.template]?.nodes || []).some(a => a.id === n.id) && (
+          <small>Override for this {d.kind}</small>
+        )}
         {n.type === "Widget" && (
           <>
             {prop(
@@ -1028,10 +1029,13 @@ export function Inspector({
           </>
         )}
         {d.kind === "widget" && prop("expose", "Expose as")}
+        {prop("anchor", "Anchor ID")}
       </section>
       {!!editable.length && (
-        <section className="ms-section">
-          <strong>CMS bindings</strong>
+        <details key={n.id + "-bindings"} className="ms-section ins-bindings"
+          open={!!p.record || Object.values(n.bind).some(Boolean)}>
+          <summary>Connect to CMS</summary>
+          <small>Choose a field to show its value from each record.</small>
           {prop(
             "record",
             "Record",
@@ -1040,8 +1044,9 @@ export function Inspector({
               "Current item",
             ),
           )}
-          {[...new Set(editable)].map((k) => binding(k, k))}
-        </section>
+          {[...new Set(editable)].map(k => binding(k,
+            ({ text: "Text", src: "Image", alt: "Alt text", href: "Link" } as Dict)[k] || k))}
+        </details>
       )}
       </>}
       {!contentTab &&
@@ -1052,7 +1057,7 @@ export function Inspector({
         }).map(([name, keys]) => (
           <details open={false} key={name} className="ms-section">
             <summary>{name}</summary>
-            {name === "Layout" && display === "grid" && (
+            {name === "Layout CSS" && display === "grid" && (
               <div className="ms-switch">
                 <button
                   className={style.gridTemplateColumns === "1fr 1fr" ? "active" : ""}
@@ -1084,11 +1089,11 @@ export function Inspector({
               </button>
               <button onClick={duplicate}>
                 <Copy />
-                Duplicate layer
+                {selectionCount > 1 ? "Duplicate " + selectionCount + " layers" : "Duplicate layer"}
               </button>
               <button className="ins-delete" onClick={remove}>
                 <Trash2 />
-                Delete layer
+                {selectionCount > 1 ? "Delete " + selectionCount + " layers" : "Delete layer"}
               </button>
             </>
           ) : (

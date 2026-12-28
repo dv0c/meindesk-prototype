@@ -1,0 +1,160 @@
+/* Shared spacing for the visual inspector only. Keep the writer and motion timeline independent. */
+.ms.fr .ms-right {
+  --ins-edge: 13px;
+  --ins-label: clamp(68px, 6vw, 84px);
+  --ins-rule: #29292c;
+}
+.ms.fr .ms-right .ins-context {
+  padding: 10px var(--ins-edge);
+  min-height: 46px;
+  border-color: var(--ins-rule);
+}
+.ms.fr .ms-right .ins-context span { flex: none; }
+.ms.fr .ms-right .ms-scroll > .ms-section,
+.ms.fr .ms-right .fr-inspect > details {
+  margin: 0;
+  padding: 12px var(--ins-edge);
+  border-bottom: 1px solid var(--ins-rule);
+}
+.ms.fr .ms-right .ms-scroll > details.ms-section,
+.ms.fr .ms-right .fr-inspect > details {
+  padding-block: 0;
+}
+.ms.fr .ms-right .ms-scroll > details.ms-section[open],
+.ms.fr .ms-right .fr-inspect > details[open] {
+  padding-bottom: 12px;
+}
+.ms.fr .ms-right .ms-scroll > details.ms-section > summary,
+.ms.fr .ms-right .fr-inspect > details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 42px;
+  height: auto;
+  padding: 0;
+  margin: 0;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #f2f2f4;
+  list-style: none;
+  cursor: pointer;
+}
+.ms.fr .ms-right .ms-scroll summary::-webkit-details-marker { display:none; }
+.ms.fr .ms-right .ms-scroll summary:hover { color: #8acbff; }
+.ms.fr .ms-right .ms-scroll summary:focus-visible,
+.ms.fr .ms-right button:focus-visible { outline: 2px solid #229eff; outline-offset: -2px; }
+.ms.fr .ms-right .fr-inspect > .ins-arrange { padding-inline: var(--ins-edge); border-bottom: 1px solid var(--ins-rule); }
+.ms.fr .ms-right .fr-inspect .fr-align { gap: 1px; padding: 6px 0; border: 0; }
+.ms.fr .ms-right .fr-inspect .fr-align button { width: 100%; color: #b8b8c0; }
+.ms.fr .ms-right .fr-inspect .fr-align button:hover { color: white; }
+.ms.fr .ms-right .fr-inspect .fr-field,
+.ms.fr .ms-right .ms-scroll > .ms-section > .ms-field:not(.vertical) {
+  min-width: 0;
+  margin: 0;
+  min-height: 38px;
+  gap: 6px;
+  padding: 0;
+}
+.ms.fr .ms-right .fr-inspect .fr-field > span:first-child,
+.ms.fr .ms-right .ms-scroll > .ms-section > .ms-field:not(.vertical) > span:first-child {
+  flex: 0 0 var(--ins-label);
+  width: var(--ins-label);
+  padding: 0;
+  font-size: 12px;
+  line-height: 1.3;
+  color: #c3c3ca;
+  overflow-wrap: anywhere;
+}
+.ms.fr .ms-right .ms-scroll > .ms-section > .ms-field.vertical > span { width: auto; }
+.ms.fr .ms-right .ins-layer-name { overflow-wrap: anywhere; }
+.ms.fr .ms-right .dimension-rows {
+  --key: var(--ins-label);
+  margin: 4px 0;
+  gap: 8px;
+}
+.ms.fr .ms-right .dimension-row {
+  grid-template-columns: var(--key) minmax(0, 1fr) clamp(60px, 5vw, 74px);
+  gap: 6px;
+}
+.ms.fr .ms-right .dimension-row > span { padding: 0; white-space: normal; line-height: 1.2; }
+.ms.fr .ms-right .dimension-row:has(.dimension-remove) > span { padding-right: 20px; }
+.ms.fr .ms-right .fr-inspect .dimension-panel > summary button { margin-left: auto; }
+.ms.fr .ms-right .fr-inspect .dimension-panel > summary::after { display: block; }
+.ms.fr .ms-right .fr-inspect .ins-space-panel > small,
+.ms.fr .ms-right .ms-scroll > .ins-bindings > small {
+  display: block;
+  line-height: 1.45;
+  margin: -2px 0 7px;
+  color: #aaaab2;
+  font-size: 11px;
+}
+.ms.fr .ms-right .fr-inspect .ins-spacing .fr-field { gap: 4px; }
+.ms.fr .ms-right .fr-inspect .ins-spacing .fr-field > span:first-child { margin-right: 2px; }
+.ms.fr .ms-right .fr-inspect .ins-spacing .fr-field > button:is(.ins-sides,.ins-reset) {
+  flex: 0 0 24px;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 0;
+  height: 28px;
+  min-height: 28px;
+  border-radius: 6px;
+  background: transparent;
+  color: #babac3;
+  opacity: 1;
+}
+.ms.fr .ms-right .fr-inspect .ins-spacing .fr-field > .ins-reset:disabled { display: none; }
+.ms.fr .ms-right .fr-inspect .ins-spacing .fr-field > button:is(:hover,[aria-expanded=true]) {
+  color: #90d0ff;
+  background: #193550;
+}
+.ms.fr .ms-right .ins-spacing button svg { width: 14px; height: 14px; }
+.ms.fr .ms-right .ins-side-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 7px 10px;
+  padding: 8px 0;
+}
+.ms.fr .ms-right .ins-side-grid label { display: grid; gap: 4px; font-size: 11px; color: #bcbcc4; }
+.ms.fr .ms-right .ins-side-grid input {
+  width: 100%; min-width: 0; box-sizing: border-box;
+  background: var(--field,#242424); color: #fafafa;
+  border: 1px solid transparent; border-radius: 7px; height: 30px; padding: 0 8px;
+}
+.ms.fr .ms-right .ins-side-grid input:focus { outline: 1px solid #229eff; }
+.ms.fr .ms-right .ins-side-grid button {
+  grid-column: 1 / -1;
+  background: #242426;
+  color: #dddde2;
+  font-size: 11px;
+  min-height: 28px;
+  border-radius: 6px;
+}
+.ms.fr .ms-right .ins-side-grid button:hover { background: #333338; color: white; }
+.ms.fr .ms-right .fr-inspect .fr-field .fr-pill button { padding: 0 3px; min-width: 0; }
+.ms.fr .ms-right .fr-inspect .fr-field .bd-choice > span { width: auto; max-width: none; min-width: 0; flex: 1; padding: 0; }
+.ms.fr .ms-right .ms-scroll > .ins-type .ms-field:has(input[title*="("]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 4px;
+  padding-block: 5px;
+}
+.ms.fr .ms-right .ms-scroll > .ins-type .ms-field:has(input[title*="("]) > span:first-child {
+  grid-column: 1 / -1;
+}
+@media (max-width: 1160px) {
+  .ms.fr .ms-right { --ins-edge: 11px; --ins-label: 64px; }
+  .ms.fr .ms-right .fr-inspect .ins-spacing .fr-field > button:is(.ins-reset,.ins-sides) { flex-basis: 21px; }
+}
+.ms.fr .ms-right .ms-scroll > .ms-section > .ms-field.vertical textarea { min-height: 64px; resize: vertical; }
+.ms.fr .ms-right .fr-inspect .dimension-panel > summary button {
+  width: auto; padding: 0 6px; gap: 3px; font-size: 11px; display: inline-flex; align-items: center;
+}
+.ms.fr .ms-left [data-tree-layer]:focus-visible { outline: 2px solid #52adff; outline-offset: -2px; }
+.ms.fr .ms-left [data-drop-zone="before"], .ms.fr .ms-left [data-drop-zone="left"] { box-shadow: inset 0 2px #52adff; }
+.ms.fr .ms-left [data-drop-zone="after"], .ms.fr .ms-left [data-drop-zone="right"] { box-shadow: inset 0 -2px #52adff; }
+.ms.fr .ms-left [data-drop-zone="inside"] { box-shadow: inset 0 0 0 2px #52adff; background: #248aff30; }
+.ms.fr .ms-left .layer-empty, .ms.fr .ms-left .asset-help { margin: 8px 14px 12px; font-size: 12px; line-height: 1.5; color: #b6b6bf; }
+.ms.fr .ms-top button.ms-blue { background: #0867c4; color: white; }
+.ms.fr .ms-top button.ms-blue:hover:enabled { background: #0756a4; }

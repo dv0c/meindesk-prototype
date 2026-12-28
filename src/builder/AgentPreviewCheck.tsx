@@ -1,3 +1,5 @@
+import { verifyMobileNav, type NavCheck } from "./agentNavigation"
+import { siteWidths } from "./responsiveSite"
 import { createRoot } from "react-dom/client"
 import { flushSync } from "react-dom"
 import { Sheet } from "./view"
@@ -11,6 +13,7 @@ export async function checkPreview(
   siteId: string,
   signal: AbortSignal,
   pendingWidgetSources: readonly string[] = [],
+  navigation?: NavCheck,
 ) {
   const results: Finding[] = []
   await Promise.all(
@@ -84,6 +87,8 @@ export async function checkPreview(
             clearTimeout(timer)
           }
           signal.throwIfAborted()
+          if (navigation)
+            verifyMobileNav(frame, navigation, width < siteWidths(docs.site.data)[1], docs[id].title)
           results.push(...inspectLayout(frame, id, device))
         }
       } finally {

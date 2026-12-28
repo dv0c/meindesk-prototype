@@ -288,8 +288,12 @@ export function LiveCanvas(props: Props) {
     if (log.current) log.current.scrollTop = log.current.scrollHeight
   }, [notes, panel])
   const sheet = paper.current
+  const pins = notes.filter((n) => n.page === page && n.device === device && n.x !== null)
+  const needsPosition = panel === "place" || !!pin || pins.length > 0 ||
+    Object.values(people).some(p => p.page === page && p.device === device && p.view?.pointer !== false)
   const [offset, setOffset] = useState({ left: 0, top: 0, width: 0, height: 0 })
   useLayoutEffect(() => {
+    if (!needsPosition) return
     const r = paper.current?.getBoundingClientRect(),
       frame = paper.current?.closest(".ms-canvas")?.getBoundingClientRect()
     if (!r || !frame) return
@@ -304,8 +308,7 @@ export function LiveCanvas(props: Props) {
       setOffset({ left, top, width: r.width, height: r.height })
   })
   const { left, top } = offset
-  const r = sheet?.getBoundingClientRect()
-  const pins = notes.filter((n) => n.page === page && n.device === device && n.x !== null)
+  const r = panel === "place" ? sheet?.getBoundingClientRect() : undefined
   const thread = notes.find((n) => n.id === panel)
   const visible =
     panel === "chat"

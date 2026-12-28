@@ -1,3 +1,4 @@
+import { installMobileNav, type NavCheck } from "./agentNavigation"
 import { marketSchema, marketSite } from "./marketTemplate"
 import { effects } from "./motionCatalog"
 import { agentProps } from "./agentProps"
@@ -51,6 +52,7 @@ const patch = {
   styles: styles.optional(),
   bind: map.optional(),
 }
+const destinations = new WeakMap<Block, string>()
 const refs = new WeakMap<Block, string>()
 const tree: z.ZodType<Block, z.ZodTypeDef, unknown> = z.lazy(() =>
   z
@@ -61,13 +63,24 @@ const tree: z.ZodType<Block, z.ZodTypeDef, unknown> = z.lazy(() =>
       children: z.array(tree).optional(),
     })
     .strict()
-    .transform((raw) => {
-      if (raw.type === "HTML" || raw.type === "Component")
-        throw Error("Custom code is unavailable in Agent mode.")
-      const block = node(raw.type, {}, {}, raw.children, raw.name)
-      if (raw.ref) refs.set(block, raw.ref)
-      applyLayer(block, raw)
-      return block
+    .transform((raw, ctx) => {
+      try {
+        if (raw.type === "HTML" || raw.type === "Component")
+          throw Error("Custom code is unavailable in Agent mode.")
+        const block = node(raw.type, {}, {}, raw.children, raw.name)
+        if (raw.ref) refs.set(block, raw.ref)
+        const destination = internalDestination(raw.p)
+        if (destination) {
+          destinations.set(block, destination)
+          delete raw.p!.href
+        }
+        applyLayer(block, raw)
+        return block
+      } catch (error) {
+        if (!(error instanceof Error)) throw error
+        ctx.addIssue({ code: "custom", message: error.message })
+        return z.NEVER
+      }
     }),
 )
 const target = { doc: id.optional() }
@@ -125,6 +138,7 @@ const domainAction = z
   })
   .strict()
 export const agentAction = z.union([
+  z.object({ op: z.literal("mobileNav"), links: z.array(id).min(2).max(5) }).strict(),
   domainAction,
   z.object({ op: z.literal("marketTemplate"), template: marketSchema.refine(t=>!t.canvas) }).strict(),
   z
@@ -199,10 +213,15 @@ export const response = z
   .strict()
 const restricted =
   /sandboxSource|secret|pass(word)?|token|key$|(?:^|custom|head|body|footer)script|tracking|html|webhook|credential|customcss|cookie|analytics|integration|private|^code$|^file$|^gutenberg$/i
+function internalDestination(p?: Dict) {
+  const href = p?.href?.trim()
+  return href && !p?.link && /^[\p{L}\p{N}_-]+$/u.test(href) ? href : ""
+}
 function checkValues(values: Dict, layer = false) {
   for (const [key, value] of Object.entries(values)) {
     if (restricted.test(key) || (layer && !agentProps.has(key)))
       throw Error("Unsupported field: " + key)
+    if (layer && key === "locked" && value !== "" && value !== "yes") throw Error("Use yes or an empty string for locked.")
     if (["src", "href", "cover", "poster", "social"].includes(key) && value && !safeURL(value))
       throw Error("Invalid link: " + key)
   }
@@ -245,12 +264,29 @@ export function plan(before: Library, current: string, actions: z.infer<typeof a
     review = false,
     settings: LiveSettings | undefined
   const resolve = (key: string) => aliases.get(key) || key
+  function pageLink(destination: string) {
+    const key = resolve(destination)
+    if (Object.hasOwn(docs, key) && pathOf(docs[key], docs)) return key
+    const page = Object.values(docs).find((d) => d.kind === "page" && d.slug === destination)
+    if (!page) throw Error("Invalid link: href")
+    return page.id
+  }
   const get = (key: string) => {
     const d = docs[resolve(key)]
     if (!d) throw Error("Unknown document: " + key)
     return d
   }
+  let navigation: NavCheck | undefined
   for (const a of actions) {
+    if (a.op === "mobileNav") {
+      if (actions.length !== 1) throw Error("Use mobileNav alone.")
+      const result = installMobileNav(docs, a.links)
+      navigation = result.check
+      review = result.review
+      if (!navigation.pages.includes(focus)) focus = "home"
+      logs.push("Mobile navigation · " + navigation.pages.length + " pages")
+      continue
+    }
     if (a.op === "marketTemplate") {
       if (actions.length !== 1) throw Error("Review a standalone Marketplace template separately.")
       market = a.template
@@ -339,6 +375,8 @@ export function plan(before: Library, current: string, actions: z.infer<typeof a
     }
     if ("blocks" in a && a.blocks) {
       for (const b of walk(a.blocks)) {
+        const destination = destinations.get(b)
+        if (destination) b.p.link = pageLink(destination)
         const ref = refs.get(b)
         if (ref) {
           if (layerRefs.has(ref) || find(d.nodes, ref)) throw Error("Use unique layer references.")
@@ -398,6 +436,8 @@ export function plan(before: Library, current: string, actions: z.infer<typeof a
       const children = dest?.children || d.nodes
       if (a.op === "append") children.splice(a.index ?? children.length, 0, ...a.blocks)
       else if (item) {
+        if (item.p.locked && (a.op === "move" || a.op === "remove")) throw Error("Unlock the layer before moving or deleting it.")
+        if (a.op === "layer" && a.p?.locked === "" && item.p.locked) review = true
         const siblings = parent(d.nodes, item.id)?.children || d.nodes
         if (a.op === "effect") {
           const effect = effects.find((e) => e.name.toLowerCase() === a.name.toLowerCase())
@@ -415,7 +455,13 @@ export function plan(before: Library, current: string, actions: z.infer<typeof a
           if (!a.frames.length) review = true
           item.p[trackKeys[a.device]] = encodeProperties(tracks)
         }
-        if (a.op === "layer") applyLayer(item, a)
+        if (a.op === "layer") {
+          const destination = internalDestination(a.p)
+          if (destination) applyLayer(item, { ...a, p: { ...a.p, href: "", link: pageLink(destination) } })
+          else if (a.p?.link) applyLayer(item, { ...a, p: { ...a.p, link: resolve(a.p.link) } })
+          else if (a.p?.href && a.p.link === undefined) applyLayer(item, { ...a, p: { ...a.p, link: "" } })
+          else applyLayer(item, a)
+        }
         if (a.op === "duplicate") siblings.splice(siblings.indexOf(item) + 1, 0, ...copy([item]))
         if (a.op === "remove") {
           review = true
@@ -446,6 +492,7 @@ export function plan(before: Library, current: string, actions: z.infer<typeof a
   if (publish && !docs[publish]) throw Error("Cannot publish a removed document.")
   return {
     market,
+    navigation,
     docs,
     focus,
     logs,
@@ -589,4 +636,23 @@ export function context(
     visit(d.nodes)
   }
   return JSON.stringify(payload)
+}
+
+// Zod reports the entire action union when a nested block fails validation.
+export function editIssue(error: z.ZodError) {
+  const first = error.issues[0]
+  if (first.code !== "invalid_union") return first
+  const matching = first.unionErrors.find((branch) =>
+    branch.issues.every((issue) => issue.path[first.path.length] !== "op"),
+  )
+  return matching?.issues[0] ?? first
+}
+
+export function editFeedback(reason: string) {
+  if (reason.startsWith("Select a widget for "))
+    return "Nothing applied. Regenerate all actions. Create a native widget with alias first, then use that exact alias in each Widget p.widget."
+  const hint = reason.startsWith("Invalid link: href")
+    ? "For navigation use p.link with an existing document ID. Use p.href only for /paths, #anchors, https://, mailto: or tel: URLs."
+    : reason.slice(0, 160)
+  return "Nothing applied. Regenerate the complete original request with valid actions. " + hint
 }

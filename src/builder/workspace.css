@@ -1039,7 +1039,7 @@
   .ws[data-compact="true"] .ws-body {
     grid-template-columns: 70px minmax(0, 1fr);
   }
-  .ws[data-compact="true"] .ws-body .ws-nav :is(span, strong, svg:nth-of-type(2)) {
+  .ws[data-compact="true"] .ws-body .ws-nav :is(span:not(.md-bot), strong, svg:nth-of-type(2)) {
     display: none;
   }
   .ws[data-compact="true"] .ws-body .ws-nav b {
@@ -1059,11 +1059,6 @@
   .ws-body {
     transition: grid-template-columns 0.26s cubic-bezier(0.22, 0.8, 0.24, 1);
   }
-  .ws-context,
-  .ws-nav a span,
-  .ws-minimize span {
-    animation: ws-context-in 0.24s ease-out both;
-  }
   .ws-nav svg {
     transition:
       rotate 0.25s ease,
@@ -1075,12 +1070,6 @@
   }
   .ws .ws-pop.ws-dialog-nav[open] {
     animation: ws-nav-slide 0.24s ease-out;
-  }
-  @keyframes ws-context-in {
-    from {
-      opacity: 0;
-      transform: translateX(-7px);
-    }
   }
   @keyframes ws-nav-slide {
     from {
@@ -1171,7 +1160,7 @@
     border-right: 1px solid #dcdce1;
     background: #e8e8ec;
   }
-  .ws:not(.ws-global)[data-compact="false"] .ws-body .ws-rail span {
+  .ws:not(.ws-global)[data-compact="false"] .ws-body .ws-rail span:not(.md-bot) {
     display: none;
   }
 }

@@ -101,7 +101,7 @@
   .ws[data-compact="true"]
     .ws-body
     > .ws-nav:is(:hover, :has(:focus-visible)):not([data-agent-preview] .ws-nav)
-    :is(span, strong, svg:nth-of-type(2)) {
+    :is(span:not(.md-bot), strong, svg:nth-of-type(2)) {
     display: block;
   }
   .ws[data-compact="true"] .ws-body > .ws-nav:is(:hover, :has(:focus-visible)):not([data-agent-preview] .ws-nav) b {
@@ -129,7 +129,7 @@
   .ws:not(.ws-global)[data-compact="false"]
     .ws-body
     .ws-rail:is(:hover, :has(:focus-visible)):not([data-agent-preview] .ws-rail)
-    span {
+    span:not(.md-bot) {
     display: block;
   }
 }

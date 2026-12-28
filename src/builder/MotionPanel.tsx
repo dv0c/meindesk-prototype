@@ -123,7 +123,7 @@ function controls(values: Dict, set: Change) {
           onChange={(e) => set({ [key]: e.target.value })}
         >
           {list.map((v) => (
-            <option key={v}>{v}</option>
+            <option key={v} value={v}>{key === "pin" ? ({ All: "All screens", Wide: "810px and up", Stack: "Stack sections" } as Record<string, string>)[v] || v : v}</option>
           ))}
         </BuilderSelect>
       </label>
@@ -182,6 +182,7 @@ function LayerControls({
     <>
       <section>
         <strong>Scroll animation</strong>
+        <p>Choose an effect, then drag the preview slider to see it as you scroll.</p>
         {choice("scrollEffect", "Effect", ["None", ...Object.keys(scrollEffects)])}
         {active("scrollEffect") && (
           <>
@@ -239,7 +240,8 @@ function LayerControls({
         )}
       </section>
       <section>
-        <strong>Entrance & hover</strong>
+        <strong>Entrance &amp; hover</strong>
+        <p>Use Replay to watch the entrance again. Hover effects need a pointer.</p>
         {choice("entrance", "Appear", ["None", ...entrances])}
         {active("entrance") && choice("start", "Trigger", ["Load", "In view"], "Load")}
         {choice("hover", "Hover", ["None", "Lift", "Grow", "Dim", "Spin", "Tilt"])}

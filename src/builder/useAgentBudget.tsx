@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react"
 import { useEffect, useState } from "react"
 import { estimate, windows, type WindowSize } from "../lib/agent-budget"
 
@@ -57,8 +58,11 @@ export function useAgentBudget(draft: string, busy: boolean) {
     ),
     panel: open && (
       <div className="agent-usage">
-        <strong>Context window</strong>
-        <div>
+        <div className="usage-heading">
+          <strong>Context window</strong>
+          <span>Draft ≈ {size.toLocaleString()} tokens</span>
+        </div>
+        <div className="usage-options" role="group" aria-label="Input limit">
           {windows.map((w, i) => (
             <button
               key={w}
@@ -71,22 +75,19 @@ export function useAgentBudget(draft: string, busy: boolean) {
                 } catch {}
               }}
             >
-              {["Eco", "Balanced", "Large"][i]} · {w / 1024}K
+              {["Eco", "Balanced", "Large"][i]} <span>{w / 1024}K</span>
             </button>
           ))}
         </div>
-        <small>
-          Estimated input cap per call, including project context. Older messages drop out first.
-        </small>
-        <span>Draft only ≈ {size.toLocaleString()} tokens</span>
-        <span>
-          Last call · {usage.input.toLocaleString()} in · {usage.output.toLocaleString()} out
-        </span>
-        <span>
-          {usage.requests} calls · {usage.estimated ? "≈ " : ""}
-          {usage.total.toLocaleString()} tokens · {usage.cached.toLocaleString()} cached
-        </span>
-        <small>Chat totals include cached input. Missing usage is estimated from input only.</small>
+        <details>
+          <summary>
+            <span>Usage <ChevronDown /></span>
+            <span>{usage.requests} {usage.requests === 1 ? "call" : "calls"} · {usage.estimated ? "≈ " : ""}{usage.total.toLocaleString()} tokens</span>
+          </summary>
+          <div><span>Last call</span><span>{usage.input.toLocaleString()} in · {usage.output.toLocaleString()} out</span></div>
+          <div><span>Cached input</span><span>{usage.cached.toLocaleString()} tokens</span></div>
+          <p>The limit includes project context. Older messages drop out first. Totals include cached input and use estimated input when usage is unavailable.</p>
+        </details>
       </div>
     ),
   }

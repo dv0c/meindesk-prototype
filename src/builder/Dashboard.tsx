@@ -1,4 +1,5 @@
 "use client"
+import * as Popover from "@radix-ui/react-popover"
 import {Promotions} from "./Promotions"
 import { BuilderTour } from "./BuilderTour"
 import { recordTour } from "./tourClient"
@@ -9,6 +10,10 @@ import { InvitationInbox, type Invitations } from "./TeamAccess"
 import React, { useEffect, useState } from "react"
 import {
   CircleHelp,
+  Ellipsis,
+  ChevronDown,
+  Eye,
+  Link2,
   Copy,
   ChevronLeft,
   HardDrive,
@@ -30,7 +35,7 @@ import {
   Trash2,
 } from "lucide-react"
 import { useSearchParams } from "next/navigation"
-import { studioPath, type StudioName } from "./studios"
+import { cmsCreateLinks, cmsPanels, studioPath, type StudioName } from "./studios"
 import { WorkspaceFrame } from "./WorkspaceFrame"
 import { ActionMenu } from "./ActionMenu"
 import { WebsiteDeletionDialog } from "@/components/Settings/DeleteSite"
@@ -53,7 +58,7 @@ type Props = {
   email?: string | null
   name: string
   active?: string
-  documents: { id: string; kind: "article" | "page"; title: string; path: string; status: string }[]
+  documents: { id: string; kind: "article" | "page" | "collection" | "item"; collection?: string; title: string; path: string; status: string }[]
   days?: number[]
   usage?: { plan: string; used: number; limit: number }
   stats: number[]
@@ -172,26 +177,34 @@ export default function Dashboard({
                   {t(site.status)}
                 </span>
                 <div className="ov-buttons">
-                  {site.status !== "Set up" && (
-                    <a className="pt-action" href={"/dashboard/" + site.id + "?panel=preview"}>
-                      <Ui text="Preview" />
-                    </a>
+                  {(site.owner || site.status !== "Set up") && (
+                    <Popover.Root>
+                      <Popover.Trigger className="ov-more" aria-label={t("More actions")} title={t("More actions")}>
+                        <Ellipsis />
+                      </Popover.Trigger>
+                      <Popover.Portal>
+                        <Popover.Content className="ov-more-menu" sideOffset={6} collisionPadding={10} aria-label={t("More actions")}>
+                          {site.status !== "Set up" && (
+                            <a href={"/dashboard/" + site.id + "?panel=preview"}><Eye />{t("Preview")}</a>
+                          )}
+                          {site.owner && (
+                            <a href={"/dashboard/" + site.id + "?panel=links"}><Link2 />{t("Preview links")}</a>
+                          )}
+                          {site.status === "Published" && site.url && (
+                            <a href={site.url} target="_blank" rel="noopener"><ExternalLink />{t("View website")}</a>
+                          )}
+                        </Popover.Content>
+                      </Popover.Portal>
+                    </Popover.Root>
                   )}
-                  {site.owner && <a className="pt-action" href={"/dashboard/"+site.id+"?panel=links"}><Ui text="Preview links" /></a>}
                   {site.owner && edits > 0 && (
                     <a className="pt-primary" href={"/dashboard/" + site.id + "?panel=publish"}>
                       <Ui text="Publish" />
                     </a>
                   )}
                   <a className={site.owner && edits > 0 ? "pt-action" : "pt-primary"} href={go("builder")}>
-                    <PanelsTopLeft />
                     <Ui text="Edit website" />
                   </a>
-                  {site.status === "Published" && site.url && (
-                    <a className="pt-action" href={site.url} target="_blank" rel="noopener">
-                      <Ui text="View website" /> <ExternalLink />
-                    </a>
-                  )}
                 </div>
               </div>
               <div className="ov-info">
@@ -344,72 +357,87 @@ export default function Dashboard({
                 <ChevronRight />
               </a>
             </div>
-            {documents.length > 0 && (
               <section className="pt-content">
-                <div className="pt-heading">
-                  <h2>
-                    <Ui text="Website content" />
-                  </h2>
-                  <WorkspaceSelect
-                    label="Filter website content"
-                    value={content}
-                    change={setContent}
-                    options={{ all: "All content", page: "Pages", article: "Articles" }}
-                  />
-                </div>
-                <div className="pt-card">
-                  {!visibleDocs.length && (
-                    <p className="pt-none">
-                      <Ui text="No content yet." />
-                    </p>
-                  )}
-                  {visibleDocs.map((doc) => {
-                    const write = doc.kind === "article"
-                    const Icon = write ? PenLine : PanelsTopLeft
-                    const href = go(write ? "articles" : "builder", doc.id)
-                    return (
-                      <div key={doc.id}>
-                        <div className="pt-doc">
-                          <Icon />
-                          <span>
-                            {doc.title}
-                            <small>{doc.path}</small>
-                            {developer && (
-                              <small>
-                                <Ui text="ID ·" /> {doc.id}
-                              </small>
-                            )}
-                          </span>
-                        </div>
-                        <span>{t(write ? "Article" : "Page")}</span>
-                        <span className="ws-status" data-status={t(doc.status)}>
-                          {t(doc.status)}
+                <details className="ov-summary" open>
+                  <summary aria-label={t("Website content")}>
+                    <strong>{t("Website content")}</strong>
+                    <span className="ov-counts">
+                      {["Published", "Changes", "Draft"].map((status) => (
+                        <span key={status} data-state={status}>
+                          {t(status)} <b>{documents.filter((doc) => doc.status === status).length}</b>
                         </span>
-                        <div className="pt-row-actions">
-                          <a className="pt-action" href={href}>
-                            {t(write ? "Write" : "Design")} <ChevronRight />
-                          </a>
-                          <a
-                            className="pt-doc-settings"
-                            aria-label={"Edit details for " + doc.title}
-                            title="Edit details"
-                            href={
-                              go("cms") +
-                              "?panel=" +
-                              (write ? "Articles" : "Pages") +
-                              "&edit=" +
-                              encodeURIComponent(doc.id)
-                            }
-                          >
-                            <Settings />
-                          </a>
+                      ))}
+                    </span>
+                    <ChevronDown />
+                  </summary>
+                  <div className="pt-heading ov-cms-tools">
+                    <WorkspaceSelect
+                      label="Filter website content"
+                      value={content}
+                      change={setContent}
+                      options={{ all: "All content", ...cmsPanels, item: "Entries" }}
+                    />
+                    <div className="ov-cms-create">
+                      {cmsCreateLinks(site.id).map(({ label, href }) => (
+                        <a key={label} href={href}><Plus />{t(label)}</a>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="pt-card">
+                    {!visibleDocs.length && (
+                      <p className="pt-none">
+                        <Ui text="No content yet." />
+                      </p>
+                    )}
+                    {visibleDocs.map((doc) => {
+                      const write = doc.kind === "article"
+                      const collection = doc.kind === "collection"
+                      const panel = doc.kind === "item" ? doc.collection : cmsPanels[doc.kind]
+                      const cms = go("cms") + "?panel=" + encodeURIComponent(panel || "Collections")
+                      const Icon = write ? PenLine : doc.kind === "page" ? PanelsTopLeft : Database
+                      const href = collection ? go("cms") + "?panel=" + encodeURIComponent(doc.id)
+                        : doc.kind === "item" ? cms + "&edit=" + encodeURIComponent(doc.id)
+                        : go(write ? "articles" : "builder", doc.id)
+                      return (
+                        <div key={doc.id}>
+                          <div className="pt-doc">
+                            <Icon />
+                            <span>
+                              {doc.title}
+                              <small>{doc.path}</small>
+                              {developer && (
+                                <small>
+                                  <Ui text="ID ·" /> {doc.id}
+                                </small>
+                              )}
+                            </span>
+                          </div>
+                          <span>{t(({article: "Article", page: "Page", collection: "Collection", item: "Entry"})[doc.kind])}</span>
+                          <span className="ws-status" data-status={t(doc.status)}>
+                            {t(doc.status)}
+                          </span>
+                          <div className="pt-row-actions">
+                            <a className="pt-action" href={href}>
+                              {t(collection ? "Entries" : doc.kind === "item" ? "Edit" : write ? "Write" : "Design")} <ChevronRight />
+                            </a>
+                            <a
+                              className="pt-doc-settings"
+                              aria-label={(doc.kind === "item" ? "Design " : "Edit details for ") + doc.title}
+                              title={doc.kind === "item" ? "Design" : "Edit details"}
+                              href={
+                                doc.kind === "item" ? go("builder", doc.id)
+                                  : cms + "&edit=" + encodeURIComponent(doc.id)
+                              }
+                            >
+                              {doc.kind === "item" ? <Brush /> : <Settings />}
+                            </a>
+                          </div>
                         </div>
-                      </div>
-                    )
-                  })}
-                </div>
+                      )
+                    })}
+                  </div>
+                </details>
               </section>
-            )}
           </>
         ) : (
           <>

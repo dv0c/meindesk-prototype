@@ -65,11 +65,11 @@ export function iconBlock(icon = "Home") {
     "Icon",
   )
 }
-export function mobileNavigation(docs: Doc[]) {
+export function mobileNavigation(docs: Doc[], icons = ["Home", "Grid", "Heart", "User"]) {
   const pages = docs
     .filter((d) => d.kind === "page")
     .sort((a, b) => Number(b.id === "home") - Number(a.id === "home"))
-  const items = ["Home", "Grid", "Heart", "User"].map((icon, i) => {
+  const items = icons.map((icon, i) => {
     const target = pages[i]
     const label = target?.title || ["Home", "Explore", "Saved", "Account"][i]
     return node(

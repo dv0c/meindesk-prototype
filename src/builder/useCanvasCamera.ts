@@ -1,64 +1,112 @@
-import { useLayoutEffect, useRef } from "react"
+import { useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from "react"
 
-type Point = { x: number; y: number }
-type View = Point & { zoom: number; auto?: boolean }
+type View = { x: number; y: number; zoom: number; auto?: boolean }
 
-export function useCanvasCamera(
-  current: View,
-  pan: (p: Point) => void,
-  scale: (z: number) => void,
-) {
-  const goal = useRef<View | null>(null)
-  const frame = useRef(0)
+type Preview = (view: View) => false | (() => void)
+
+function createCamera(initialZoom: number) {
+  let view: View = { x: 0, y: 0, zoom: initialZoom, auto: true }
+  let pending: View | null = null
+  let frame: number | null = null
+  const listeners = new Set<() => void>()
+
+  let idle: ReturnType<typeof setTimeout> | undefined
+  let preview: Preview | undefined
+  let release: (() => void) | undefined
+  function publish() {
+    clearTimeout(idle)
+    idle = undefined
+    release?.()
+    release = undefined
+    listeners.forEach(notify => notify())
+  }
+
   function stop() {
-    cancelAnimationFrame(frame.current)
-    goal.current = null
+    if (frame !== null) cancelAnimationFrame(frame)
+    frame = null
+    pending = null
   }
-  function finish(end: View) {
+
+  function aim(next: View) {
     stop()
-    pan({ x: end.x, y: end.y })
-    scale(end.auto ? 0 : end.zoom)
+    if (view.x === next.x && view.y === next.y && view.zoom === next.zoom && !!view.auto === !!next.auto && !idle) return
+    view = next
+    publish()
   }
+
+  function flush() {
+    if (pending) aim(pending)
+  }
+
+  function paint() {
+    frame = null
+    if (!pending) return
+    // Apply every wheel frame immediately. Reconcile controls once the gesture ends.
+    const cleanup = (idle || pending.zoom !== view.zoom) && preview?.(pending)
+    if (cleanup) {
+      release = cleanup
+      view = pending
+      pending = null
+      clearTimeout(idle)
+      idle = setTimeout(publish, 80)
+    } else flush()
+  }
+
+  function queue(next: View) {
+    if (document.hidden) return aim(next)
+    pending = next
+    if (frame === null) frame = requestAnimationFrame(paint)
+  }
+
+  return {
+    aim, queue, stop, flush,
+    setPreview(fn?: typeof preview) {
+      preview = fn
+      if (!fn) {
+        release?.()
+        release = undefined
+        clearTimeout(idle)
+        idle = undefined
+      }
+    },
+    target: () => pending ?? view,
+    snapshot: () => view,
+    subscribe(notify: () => void) {
+      listeners.add(notify)
+      return () => { listeners.delete(notify) }
+    },
+  }
+}
+
+export function useCanvasCamera(fitZoom: number) {
+  const [camera] = useState(() => createCamera(fitZoom))
   useLayoutEffect(() => {
-    // Background tabs suspend animation frames while presence keeps updating.
+    const view = camera.target()
+    if (view.auto) camera.aim({ ...view, zoom: fitZoom })
+  }, [camera, fitZoom])
+  useLayoutEffect(() => {
     function settle() {
-      if (document.hidden && goal.current) finish(goal.current)
+      if (document.hidden) camera.flush()
     }
     document.addEventListener("visibilitychange", settle)
     return () => {
       document.removeEventListener("visibilitychange", settle)
-      stop()
+      camera.stop()
     }
-  }, [])
-  function aim(next: View) {
-    if (document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches)
-      return finish(next)
-    const running = goal.current !== null
-    goal.current = next
-    if (running) return
-    let { x, y, zoom } = current
-    let last = performance.now()
-    function step(time: number) {
-      const end = goal.current
-      if (!end) return
-      const t = 1 - Math.exp(-Math.min(32, Math.max(1, time - last)) / 44)
-      last = time
-      x += (end.x - x) * t
-      y += (end.y - y) * t
-      zoom += (end.zoom - zoom) * t
-      if (
-        (Math.abs(end.x - x) < 0.12 &&
-          Math.abs(end.y - y) < 0.12 &&
-          Math.abs(end.zoom - zoom) < 0.0001)
-      ) {
-        finish(end)
-        return
-      }
-      pan({ x, y })
-      scale(zoom)
-      frame.current = requestAnimationFrame(step)
-    }
-    frame.current = requestAnimationFrame(step)
-  }
-  return { aim, stop, target: () => goal.current ?? current }
+  }, [camera])
+  return camera
+}
+
+// Subscribe only the viewport. The layer tree and inspector stay idle during navigation.
+export function CanvasViewport({ camera, children, preview }: {
+  camera: ReturnType<typeof createCamera>
+  preview: Preview
+  children: (view: View) => ReactNode
+}) {
+  const view = useSyncExternalStore(camera.subscribe, camera.snapshot, camera.snapshot)
+  useLayoutEffect(() => {
+    camera.setPreview(preview)
+    return () => camera.setPreview()
+  }, [camera, preview])
+  return children(view)
 }
