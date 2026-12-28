@@ -10,6 +10,10 @@ const frameAncestors =
   "'self' https://efindly.gr https://*.efindly.gr";
 
 const nextConfig: NextConfig = {
+  env: {
+    NEXT_PUBLIC_APP_VERSION:
+      process.env.NEXT_PUBLIC_APP_VERSION || process.env.SOURCE_COMMIT || "1.0.0",
+  },
   ...(process.env.NEXT_DIST_DIR ? {distDir:process.env.NEXT_DIST_DIR} : {}),
   devIndicators: false,
   reactCompiler: false, //causing issues with Builder, haven't found a solution yet
