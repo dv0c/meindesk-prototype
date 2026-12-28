@@ -4,7 +4,7 @@ import { VersionProvider } from "@/components/Providers/VersionProvider";
 import { Toaster } from "@/components/ui/sonner";
 import { ScrollToTop } from "@/hooks/scrollToTop";
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import "./app-fonts.css"
 import "./globals.css";
 import { ThemeProvider } from "@/components/Providers/ThemeProvider";
 
@@ -28,16 +28,6 @@ html[data-studio-intro="run"] [data-hero-media]{opacity:0!important;visibility:h
 `.replace(/\n/g, "")
 
 const STUDIO_INTRO_BOOT = `(function(){try{var p=location.pathname.replace(/\\/+$/,"")||"/";if(p!=="/"||location.hostname.split(".").length>(location.hostname.endsWith("localhost")?1:2)&&!location.hostname.startsWith("www."))return;if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;var KEY="meindesk-studio-intro-seen";var nav=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];var isReload=nav?nav.type==="reload":(performance.navigation&&performance.navigation.type===1);if(!isReload){try{if(sessionStorage.getItem(KEY))return}catch(e){}}else{try{sessionStorage.removeItem(KEY)}catch(e){}}var html=document.documentElement;html.setAttribute("data-studio-intro","run");html.style.backgroundColor="#121211";if(!document.getElementById("studio-intro-cover")){var el=document.createElement("div");el.id="studio-intro-cover";el.setAttribute("aria-hidden","true");var mount=function(){if(!document.getElementById("studio-intro-cover"))(document.body||html).appendChild(el)};if(document.body)mount();else document.addEventListener("DOMContentLoaded",mount)}}catch(e){}})();`
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   title: "PROTOTYPE — Blog Builder & Drag-Drop CMS",
@@ -128,7 +118,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className="antialiased"
       >
         <ThemeProvider
           attribute="class"

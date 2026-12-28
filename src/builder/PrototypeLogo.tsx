@@ -1,12 +1,8 @@
-import { Bebas_Neue } from "next/font/google"
-
-const bebas = Bebas_Neue({ weight: "400", subsets: ["latin"] })
-
 export function PrototypeLogo({ compact = false }: { compact?: boolean }) {
   return (
     <span
       aria-label="Prototype"
-      className={bebas.className}
+      className="prototype-display"
       style={{
         display: "inline-block",
         fontSize: compact ? "1.45em" : 30,

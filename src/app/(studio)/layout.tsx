@@ -1,6 +1,6 @@
 import type React from "react"
 import type { Metadata } from "next"
-import { Poppins, EB_Garamond, JetBrains_Mono, Bebas_Neue } from "next/font/google"
+
 import { unstable_cache } from "next/cache"
 import { db } from "@/lib/db"
 import { hasReachedViewLimit, viewLimitSelect } from "@/lib/analytics/view-limit"
@@ -10,35 +10,6 @@ import { StudioFestiveTheme } from "./components/StudioFestiveTheme"
 import { getFeaturedLocations } from "./data/studio-locations"
 import { STUDIO_SITE_URL } from "./lib/studio-seo-meta"
 import "./studio.css"
-
-const poppins = Poppins({
-  weight: ["400", "500", "600", "700"],
-  subsets: ["latin"],
-  variable: "--font-studio-sans",
-  display: "swap",
-})
-
-const ebGaramond = EB_Garamond({
-  weight: ["400", "500"],
-  style: ["normal", "italic"],
-  subsets: ["latin", "greek"],
-  variable: "--font-studio-serif",
-  display: "swap",
-})
-
-const jetbrainsMono = JetBrains_Mono({
-  weight: ["400", "500"],
-  subsets: ["latin", "greek"],
-  variable: "--font-studio-mono",
-  display: "swap",
-})
-
-const bebasNeue = Bebas_Neue({
-  weight: "400",
-  subsets: ["latin"],
-  variable: "--font-studio-display",
-  display: "swap",
-})
 
 export const metadata: Metadata = {
   metadataBase: new URL(STUDIO_SITE_URL),
@@ -139,7 +110,7 @@ export default async function StudioLayout({
 
   return (
     <div
-      className={`studio-root ${poppins.variable} ${ebGaramond.variable} ${jetbrainsMono.variable} ${bebasNeue.variable} antialiased`}
+      className="studio-root antialiased"
     >
       <script
         type="application/ld+json"
