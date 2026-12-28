@@ -1,17 +1,30 @@
+import { origin, staticMarketingPaths, languages } from "./prototype/seo"
+import { topics, topicUrl } from "./prototype/topics"
+import { stories, storyUrl } from "./prototype/blog/stories"
+import { STUDIO_CONTENT } from "@/app/(studio)/data/studio-content"
 import { MetadataRoute } from "next"
 import { db } from "@/lib/db"
 import { LOCATION_SLUGS } from "@/app/(studio)/data/studio-locations"
-import {
-  DEMO_SLUGS,
-  PACKAGE_SLUGS,
-  SERVICE_SLUGS,
-  WORK_SLUGS,
-} from "@/app/(studio)/data/studio-seo-pages"
+import { DEMO_SLUGS, PACKAGE_SLUGS, SERVICE_SLUGS, WORK_SLUGS } from "@/app/(studio)/data/studio-seo-pages"
 
 export const dynamic = "force-dynamic"
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = "https://www.meindesk.gr"
+  const baseUrl = origin
+  const showcase = STUDIO_CONTENT.el
+  const productPaths = [
+    ...staticMarketingPaths,
+    ...topics.map((t) => topicUrl(t[0], false)),
+    ...stories.map((t) => storyUrl(t.slug, false)),
+    "/prototype/showcase-sites",
+    ...[...showcase.workSection.items, ...showcase.demosSection.items].map(
+      (t) => "/prototype/showcase-sites/" + t.id,
+    ),
+  ]
+  const productEntries: MetadataRoute.Sitemap = productPaths.flatMap((path) => {
+    const variants = languages(path)
+    return [variants.el, variants.en].map((url) => ({ url, alternates: { languages: variants } }))
+  })
 
   const studioHubs = [
     "",
@@ -42,7 +55,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const studioEntries: MetadataRoute.Sitemap = studioRoutes.map((route) => ({
     url: `${baseUrl}${route}`,
-    lastModified: new Date(),
+
     changeFrequency: route === "" || route === "/articles" ? "weekly" : "monthly",
     priority:
       route === ""
@@ -86,15 +99,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/features/seo",
     "/features/analytics",
     "/features/themes",
-    "/resources/documentation",
-    "/resources/api-reference",
-    "/support/help-center",
-    "/support/community",
   ]
 
   const legacyEntries: MetadataRoute.Sitemap = legacyRoutes.map((route) => ({
     url: `${baseUrl}${route}`,
-    lastModified: new Date(),
+
     changeFrequency: "monthly",
     priority: 0.5,
   }))
@@ -129,5 +138,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     /* db may be unavailable at build time */
   }
 
-  return [...studioEntries, ...articleEntries, ...legacyEntries, ...tenantEntries]
+  return [...studioEntries, ...articleEntries, ...legacyEntries, ...productEntries, ...tenantEntries]
 }

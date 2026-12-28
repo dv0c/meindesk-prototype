@@ -1,78 +1,79 @@
-import { Metadata } from "next"
-import { MarketingPageWrapper } from "../../../components/marketing-page-wrapper"
-
-export const metadata: Metadata = {
-    title: "Domain Configuration — PROTOTYPE",
-    description: "Learn how to configure custom domains and subdomains for your site.",
-}
-
-export default function DomainDocsPage() {
-    return (
-        <MarketingPageWrapper
-            title="DOMAIN SETUP"
-            subtitle="Configuration Guide"
-        >
-            <div className="max-w-4xl space-y-12">
-                <div className="space-y-6">
-                    <p className="font-mono text-lg text-foreground/70 leading-relaxed italic border-l-2 border-orange-500 pl-8">
-                        Connect your custom domain to your PROTOTYPE site. We support both root domains (example.com) and subdomains (blog.example.com).
-                    </p>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-                    <div className="space-y-8">
-                        <h3 className="font-[var(--font-bebas)] text-3xl tracking-tight uppercase">1. Add Your Domain</h3>
-                        <p className="text-muted-foreground">
-                            Go to your project dashboard, navigate to <strong>Settings &gt; Domains</strong>, and click the "Add Domain" button. Enter your desired domain name.
-                        </p>
-                    </div>
-
-                    <div className="space-y-8">
-                        <h3 className="font-[var(--font-bebas)] text-3xl tracking-tight uppercase">2. Configure DNS</h3>
-                        <p className="text-muted-foreground">
-                            Copy the unique TXT value from your dashboard to _meindesk.example.com or _meindesk.blog.example.com. Keep it in place. Add the matching A record below with DNS proxying disabled. For Cloudflare, enable proxying with Full (strict) after HTTPS is ready. Allow /.well-known/ requests through to the origin.
-                        </p>
-
-                        <div className="space-y-6 border border-white/10 p-6 bg-white/[0.02]">
-                            <div>
-                                <h4 className="font-mono text-xs uppercase text-orange-500 mb-2">For Root Domains (example.com)</h4>
-                                <div className="grid grid-cols-3 gap-4 text-sm font-mono text-muted-foreground border-b border-white/5 pb-2">
-                                    <span>Type</span>
-                                    <span>Name</span>
-                                    <span>Value</span>
-                                </div>
-                                <div className="grid grid-cols-3 gap-4 text-sm font-mono text-foreground pt-2">
-                                    <span>A</span>
-                                    <span>@</span>
-                                    <span>IP shown in Domains</span>
-                                </div>
-                            </div>
-
-                            <div>
-                                <h4 className="font-mono text-xs uppercase text-orange-500 mb-2">For Subdomains (blog.example.com)</h4>
-                                <div className="grid grid-cols-3 gap-4 text-sm font-mono text-muted-foreground border-b border-white/5 pb-2">
-                                    <span>Type</span>
-                                    <span>Name</span>
-                                    <span>Value</span>
-                                </div>
-                                <div className="grid grid-cols-3 gap-4 text-sm font-mono text-foreground pt-2">
-                                    <span>A</span>
-                                    <span>blog</span>
-                                    <span>IP shown in Domains</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="p-8 border border-orange-500/20 bg-orange-500/[0.05]">
-                    <h3 className="font-mono text-xs uppercase tracking-widest text-orange-500 mb-4">Verification</h3>
-                    <p className="font-mono text-sm text-foreground/80">
-                        After adding the records, it may take up to 48 hours for DNS changes to propagate.
-                        Ownership, DNS and HTTPS are checked automatically in your dashboard. Once verified, your site will be accessible via your custom domain.
-                    </p>
-                </div>
-            </div>
-        </MarketingPageWrapper>
-    )
+import { metadataFor } from "@/app/prototype/seo"
+import { Guide, type GuideProps } from "../../Guide"
+import c from "../../guide.module.css"
+export const generateMetadata = metadataFor("/resources/documentation/subdomains")
+export default async function DomainDocsPage({ searchParams }: GuideProps) {
+  const en = (await searchParams).lang === "en"
+  return (
+    <Guide
+      en={en}
+      path="/resources/documentation/subdomains"
+      intro={
+        en
+          ? "Connect your custom domain to your Prototype site. We support both root domains (example.com) and subdomains (blog.example.com)."
+          : "Συνδέστε το δικό σας domain (example.com) ή subdomain (blog.example.com) στο site σας."
+      }
+    >
+      <section className={c.columns}>
+        <div>
+          <h2>01 / {en ? "Add your domain" : "Προσθήκη domain"}</h2>
+          <p>
+            {en ? "In your project dashboard, navigate to" : "Από το dashboard του project μεταβείτε στα"}{" "}
+            <strong>Settings → Domains</strong>.{" "}
+            {en
+              ? "Click Add Domain and enter your desired domain name."
+              : "Πατήστε Add Domain και συμπληρώστε το όνομα του domain."}
+          </p>
+          <h2>02 / {en ? "Configure DNS" : "Ρύθμιση DNS"}</h2>
+          <p>
+            {en
+              ? "Copy the unique TXT value from your dashboard to"
+              : "Αντιγράψτε τη μοναδική τιμή TXT από το dashboard στο"}{" "}
+            <code>_meindesk.example.com</code> {en ? "or" : "ή"} <code>_meindesk.blog.example.com</code>.{" "}
+            {en
+              ? "Keep it in place. Add the matching A record with DNS proxying disabled."
+              : "Διατηρήστε την εγγραφή. Προσθέστε την αντίστοιχη εγγραφή A με απενεργοποιημένο DNS proxy."}
+          </p>
+          <p>
+            {en
+              ? "For Cloudflare, enable proxying with Full (strict) after HTTPS is ready. Allow /.well-known/ requests through to the origin."
+              : "Στο Cloudflare ενεργοποιήστε το proxy με Full (strict) όταν είναι έτοιμο το HTTPS. Επιτρέψτε στα αιτήματα /.well-known/ να φτάνουν στον αρχικό server."}
+          </p>
+        </div>
+        <article>
+          <h2>{en ? "DNS records" : "Εγγραφές DNS"}</h2>
+          {[
+            ["example.com", "@"],
+            ["blog.example.com", "blog"],
+          ].map(([host, name]) => (
+            <table key={host}>
+              <caption>{host}</caption>
+              <thead>
+                <tr>
+                  <th>{en ? "Type" : "Τύπος"}</th>
+                  <th>{en ? "Name" : "Όνομα"}</th>
+                  <th>{en ? "Value" : "Τιμή"}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>A</td>
+                  <td>{name}</td>
+                  <td>{en ? "IP shown in Domains" : "IP από το Domains"}</td>
+                </tr>
+              </tbody>
+            </table>
+          ))}
+        </article>
+      </section>
+      <section className={c.note}>
+        <h2>03 / {en ? "Verification" : "Επαλήθευση"}</h2>
+        <p>
+          {en
+            ? "DNS changes can take up to 48 hours to propagate. Ownership, DNS and HTTPS are checked automatically in your dashboard. Once verified, your site will be accessible via your custom domain."
+            : "Η διάδοση των αλλαγών DNS μπορεί να διαρκέσει έως 48 ώρες. Το dashboard ελέγχει αυτόματα την ιδιοκτησία, το DNS και το HTTPS. Μετά την επαλήθευση το site θα είναι διαθέσιμο στο domain σας."}
+        </p>
+      </section>
+    </Guide>
+  )
 }

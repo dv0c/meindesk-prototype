@@ -1,3 +1,4 @@
+import { plans } from "../../prototype/pricingPlans"
 import { Metadata } from "next"
 import { MarketingPageWrapper } from "../components/marketing-page-wrapper"
 import { Check, X } from "lucide-react"
@@ -9,58 +10,6 @@ export const metadata: Metadata = {
 }
 
 export default function PricingPage() {
-    const plans = [
-        {
-            name: "FREE TIER",
-            price: "$0",
-            description: "Perfect for personal projects",
-            features: [
-                "1 Blog / Site",
-                "5,000 Views / Month",
-                "Basic RSS Scraper",
-                "Community Themes",
-                "Prototype Badge"
-            ],
-            notIncluded: ["Custom Domain", "Advanced Analytics", "SEO Tools"],
-            cta: "Continue Free",
-            highlighted: false
-        },
-        {
-            name: "PRO PLAN",
-            price: "$19",
-            description: "For professional creators",
-            features: [
-                "5 Blogs / Sites",
-                "100,000 Views / Month",
-                "Advanced RSS Scraping",
-                "All Premium Themes",
-                "Remove Watermark",
-                "Custom Domains",
-                "SEO Suite"
-            ],
-            notIncluded: ["Dedicated Support"],
-            cta: "Get Started",
-            highlighted: true
-        },
-        {
-            name: "ENTERPRISE",
-            price: "Custom",
-            description: "For high-volume publishing",
-            features: [
-                "Unlimited Blogs",
-                "Unlimited Views",
-                "Custom RSS Logic",
-                "API Access",
-                "White-label Solution",
-                "SSO / Team Support",
-                "Priority 24/7 Support"
-            ],
-            notIncluded: [],
-            cta: "Talk to Sales",
-            highlighted: false
-        }
-    ]
-
     return (
         <MarketingPageWrapper
             title="PRICING"
