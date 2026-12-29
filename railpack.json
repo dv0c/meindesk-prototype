@@ -17,7 +17,7 @@
       ],
       "secrets": [],
       "commands": [
-        "node scripts/check-build-space.mjs && PUPPETEER_SKIP_DOWNLOAD=true npm ci --include=dev --prefer-offline --no-audit --no-fund"
+        "node check-build-space.mjs && PUPPETEER_SKIP_DOWNLOAD=true npm ci --include=dev --prefer-offline --no-audit --no-fund"
       ]
     },
     "build": {
