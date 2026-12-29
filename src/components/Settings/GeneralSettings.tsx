@@ -1,6 +1,5 @@
 "use client"
-import {Ui} from "@/builder/Preferences"
-
+import { Ui } from "@/builder/Preferences"
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
@@ -23,6 +22,7 @@ export function GeneralSettings({
   const [message, notify] = useState("")
   const [busy, wait] = useState(false)
   const [copied, mark] = useState(false)
+  const dirty = name.trim() !== saved.name || description !== saved.description
   return (
     <>
       <form
@@ -50,9 +50,13 @@ export function GeneralSettings({
           }
         }}
       >
-        <div className="ws-person">
-          <span>{saved.name.slice(0,1).toUpperCase()}</span>
-          <div><h3><Ui text="Website details" /></h3><small><Ui text={owner ? "Owner" : "Member"}/> · {saved.name}</small></div>
+        <div>
+          <h3>
+            <Ui text="Website details" />
+          </h3>
+          <p>
+            <Ui text="The project name and fallback description also appear in search results." />
+          </p>
         </div>
         <label>
           <Ui text="Project name" />
@@ -71,25 +75,40 @@ export function GeneralSettings({
             value={description}
             onChange={(e) => describe(e.target.value)}
             maxLength={500}
-            rows={3}
+            rows={5}
           />
         </label>
+        <small className="web-count">{description.length} / 500</small>
         {message && <p role="alert">{message}</p>}
         {owner ? (
-          <Button
-            className="ws-save"
-            disabled={
-              !name.trim() || busy || (name === saved.name && description === saved.description)
-            }
-          >
-            <Ui text={busy ? "Saving…" : "Save changes"}/>
-          </Button>
+          <footer>
+            {dirty && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  rename(saved.name)
+                  describe(saved.description)
+                  notify("")
+                }}
+              >
+                <Ui text="Discard changes" />
+              </button>
+            )}
+            <Button className="ws-save" disabled={!name.trim() || busy || !dirty}>
+              <Ui text={busy ? "Saving…" : "Save changes"} />
+            </Button>
+          </footer>
         ) : (
-          <p><Ui text="The website owner can edit this information." /></p>
+          <p>
+            <Ui text="The website owner can edit this information." />
+          </p>
         )}
       </form>
-      <div className="ws-settings-card">
-        <h3><Ui text="Project ID" /></h3>
+      <div className="ws-settings-card web-id">
+        <h3>
+          <Ui text="Project ID" />
+        </h3>
         <div className="ws-id">
           <code>{site.id}</code>
           <Button

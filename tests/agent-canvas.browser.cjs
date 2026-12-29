@@ -8,6 +8,7 @@ const pup = require("puppeteer"),
         contents: `
 import React from "react";import {createRoot} from "react-dom/client";import {AgentStudio} from "./src/builder/AgentStudio";import {starter} from "./src/builder/starters";import {useWorkspace} from "./src/builder/useWorkspace"
 const initial={docs:starter("Blank","North"),generation:1,draft:{},live:{}}
+initial.docs.badge={...initial.docs.home,id:"badge",kind:"widget",title:"Badge",slug:"badge",nodes:[]}
 function App(){const [current,setCurrent]=React.useState("home");window.switchDoc=setCurrent;const w=useWorkspace("0123456789abcdef01234567",initial);return <AgentStudio workspace={w} siteId="0123456789abcdef01234567" current={current} selected="" rename={()=>{}} release={id=>window.published=id}/>}
 createRoot(document.querySelector("main")).render(<App/>);`,
         resolveDir: process.cwd(),
@@ -186,11 +187,43 @@ createRoot(document.querySelector("main")).render(<App/>);`,
     assert.equal(await p.$(".agent-dock"), null)
     await p.click(".agent-launch")
     await p.waitForSelector(".agent-dock")
+    await p.evaluate(() => window.switchDoc("badge"))
+    await p.waitForSelector('[aria-label="Widget Editor agent"]')
+    await p.click(".agent-launch")
+    await p.waitForSelector('[aria-label="Widget Editor workspace"]')
+    await p.waitForSelector(".agent-model:enabled")
+    await send("Update the widget")
+    await p.waitForSelector(".agent-review-actions .agent-primary")
+    assert.equal(await p.evaluate(() => JSON.parse(window.lastBody.context).current), "badge")
+    assert.equal(await p.evaluate(() => !!window.saved?.some(d=>d.id==="badge")), false)
+    await p.click(".agent-review-actions .agent-primary")
+    await p.waitForFunction(() => window.saved?.some(d=>d.id==="badge" && d.nodes[0]?.p.text==="New proposal"))
     await p.evaluate(() => window.switchDoc("another-page"))
     await p.waitForSelector(".agent-dock", { hidden: true })
     await p.click(".agent-launch")
     await p.waitForSelector(".agent-welcome")
     assert.equal(await p.$(".agent-msg"), null)
+    await p.click('[title="Back to editor"]')
+    await p.setViewport({width:320,height:640})
+    await p.click(".agent-launch")
+    await p.waitForSelector(".agent-editor[data-compact] .agent-compose",{visible:true})
+    assert.equal(await p.$eval(".agent-stage",el=>el.offsetWidth),0)
+    assert.equal(await p.$eval(".agent-compose",el=>el.scrollWidth<=el.clientWidth),true)
+    await p.type(".agent-compose textarea","phone draft")
+    await p.evaluate(()=>{
+      Object.defineProperty(visualViewport,"height",{value:330,configurable:true})
+      visualViewport.dispatchEvent(new Event("resize"))
+    })
+    assert.equal(await p.$eval(".agent-compose",el=>el.getBoundingClientRect().bottom<=330),true)
+    await p.evaluate(()=>{
+      delete visualViewport.height
+      visualViewport.dispatchEvent(new Event("resize"))
+    })
+    await p.click('[title="Toggle preview"]')
+    await p.waitForSelector(".agent-page",{visible:true})
+    assert.equal(await p.$eval(".agent-side",el=>el.offsetWidth),0)
+    await p.click('[title="Back to chat"]')
+    assert.equal(await p.$eval(".agent-compose textarea",el=>el.value),"phone draft")
     console.log(
       "Passed browser agent mode, read, save, preview, breakpoint, discard, undo and exit",
     )

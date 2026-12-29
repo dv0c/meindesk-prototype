@@ -1,6 +1,7 @@
 import {Ui} from "./Preferences"
 import { Fragment, useState, type ReactNode } from "react"
 import {
+  Sparkles,
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
@@ -32,6 +33,7 @@ type Props = {
   isLive: (d: Doc) => boolean
   select: (id: string) => void
   open: (id: string) => void
+  openAgent?: (id: string) => void
   duplicate: (doc: Doc) => void
   remove: (doc: Doc) => void
   children?: ReactNode
@@ -48,6 +50,7 @@ export function ContentTable({
   isLive,
   select,
   open,
+  openAgent,
   duplicate,
   remove,
   children,
@@ -184,6 +187,9 @@ export function ContentTable({
                         <Ui text={kind === "collection" ? "Entries" : kind === "article" ? "Write" : "Design"}/> <ChevronRight />
                       </button>
                       <ActionMenu label={"Actions for " + title}>
+                        {kind === "widget" && owner && openAgent && (
+                          <button onClick={() => openAgent(x.id)}><Sparkles />Edit with Agent</button>
+                        )}
                         {kind === "collection" ? (
                           <button onClick={() => select(x.id)}>
                             <Database /><Ui text="Collection fields" />

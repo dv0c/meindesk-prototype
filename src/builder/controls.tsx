@@ -46,6 +46,7 @@ import {
   pathOf,
 } from "./model"
 import {ActiveLink,IconPicker,LayerOptions} from "./SiteLayerControls"
+import {allowIndex} from "./siteSeo"
 import {isBox} from "./siteLayers"
 import StylePanel from "./StylePanel"
 import { styleKeys } from "./view"
@@ -575,12 +576,17 @@ export function Settings({
           <summary>Search & social</summary>
           {f("seo", "Page title")}
           {f("description", "Description", undefined, true)}
+          {f("canonical","Canonical page",Object.fromEntries([["","Self (automatic)"],...all.map(x=>pathOf(x,docs)).filter(Boolean).map(path=>[path,path])]))}
+          {f("socialTitle","Share title")}
+          {f("socialDescription","Share description",undefined,true)}
           {f("social", "Share image")}
+          <label className="post-sticky"><input type="checkbox" checked={d.data.nofollow!=="yes"} onChange={e=>set("nofollow",e.target.checked?"":"yes")}/>Follow page links</label>
+          <label className="post-sticky"><input type="checkbox" disabled={!allowIndex(d)||!!d.data.canonical&&d.data.canonical!==pathOf(d,docs)} checked={d.data.sitemap!=="no"&&allowIndex(d)&&(!d.data.canonical||d.data.canonical===pathOf(d,docs))} onChange={e=>set("sitemap",e.target.checked?"":"no")}/>Include in sitemap</label>
           <label className="post-sticky">
             <input
               type="checkbox"
-              checked={d.data.noindex !== "yes"}
-              onChange={(e) => set("noindex", e.target.checked ? "" : "yes")}
+              checked={allowIndex(d)}
+              onChange={(e) => set("noindex", e.target.checked ? "no" : "yes")}
             />
             Allow search indexing
           </label>

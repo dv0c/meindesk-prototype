@@ -1,3 +1,4 @@
+import {appearance} from "./siteSeo"
 import { db } from "@/lib/db"
 
 export async function workspaceAccount(user: {
@@ -7,13 +8,13 @@ export async function workspaceAccount(user: {
 }) {
   const sites = await db.site.findMany({
     where: { OR: [{ userId: user.id }, { members: { some: { id: user.id } } }] },
-    select: { id: true, title: true, userId: true },
+    select: { id: true, title: true, userId: true, settings:true },
     orderBy: { createdAt: "desc" },
   })
   return {
     email: user.email,
     name: user.name || user.email || "Account",
-    sites: sites.map(({ id, title, userId }) => ({ id, title, owner: userId === user.id })),
+    sites: sites.map(({ id, title, userId,settings }) => ({ id, title, favicon:appearance(settings).favicon, owner: userId === user.id })),
   }
 }
 

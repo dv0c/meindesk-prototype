@@ -109,6 +109,8 @@ const setting = z
     description: z.string().max(500).optional(),
     indexable: z.boolean().optional(),
     favicon: z.string().max(2048).optional(),
+    apple: z.string().max(2048).optional(),
+    titleFormat:z.string().trim().max(120).refine(v=>!v||v.includes("{page}")).optional(),
     social: z.string().max(2048).optional(),
   })
   .strict()
@@ -308,6 +310,7 @@ export function plan(before: Library, current: string, actions: z.infer<typeof a
       continue
     }
     if (a.op === "settings") {
+      review = true
       settings = { ...settings, ...a }
       continue
     }
@@ -559,7 +562,7 @@ export function context(
     const d = docs[id]
     if (!d) return []
     const nodes: unknown[] = []
-    const item = { id, title: d.title.slice(0, 100), nodes }
+    const item = { id, kind: d.kind, title: d.title.slice(0, 100), nodes }
     if (!add(details, item)) return []
     return [{ d, nodes, item }]
   })

@@ -299,3 +299,101 @@ test("position locks prevent agent moves and explicit unlocks require review", (
   assert.throws(() => run(lock, {op:"remove", id}), /Unlock/)
   assert.equal(run(lock, {op:"layer",id,p:{locked:""}}).review, true)
 })
+
+test("phone guidance distinguishes dashboard history from the builder canvas", () => {
+  const dashboard = readFileSync("src/app/api/dashboard/agent/route.ts", "utf8")
+  assert.match(dashboard, /fullscreen with a history drawer/)
+  for (const prompt of [builderInstructions, templateInstructions])
+    assert.match(prompt, /Toggle preview opens fullscreen, Chat returns/)
+})
+
+import { canvasDestination } from "../src/builder/canvasLink"
+test("canvas links require Navigate and resolve only safe destinations", () => {
+  assert.match(builderInstructions, /right-click Navigate/)
+  assert.equal(canvasDestination("/?a=1", docs)?.page, "home")
+  assert.equal(canvasDestination("#team", docs)?.hash, "team")
+  assert.equal(canvasDestination("mailto:hello@example.org", docs)?.external, "mailto:hello@example.org")
+  assert.equal(canvasDestination("javascript:alert(1)", docs), undefined)
+  assert.equal(canvasDestination("//example.org", docs), undefined)
+})
+
+import { hasVisualCanvas } from "../src/builder/studios"
+import { widgetUsage } from "../src/builder/widgetUsage"
+import { previewPages } from "../src/builder/agentLayout"
+test("widget documents share the visual canvas and the dashboard keeps its library", () => {
+  const id = "a".repeat(24)
+  assert.equal(dashboardCommand(id,"Open widget editor")?.url, "/prototype/"+id+"/widgets")
+  assert.equal(hasVisualCanvas("widgets",true),false)
+  assert.equal(hasVisualCanvas("widgets",false),true)
+  assert.equal(hasVisualCanvas("builder",false),true)
+  assert.match(builderInstructions,/Widget Editor/)
+})
+test("Agent edits the shared widget in place across nested uses and preserves overrides", () => {
+  const site = starter("Blank","Test")
+  const label = node("Text",{text:"Hello",expose:"Heading"})
+  site.badge = doc("widget","Badge",[label],{},"badge")
+  site.card = doc("widget","Card",[node("Widget",{widget:"badge"})],{},"card")
+  site.home.nodes = [node("Widget",{widget:"card"}), node("Widget",{widget:"badge",[label.id]:"Custom"})]
+  const actions = response.parse({message:"", actions:[{op:"layer",id:label.id,p:{text:"Hello again"},styles:{phone:{fontSize:"16px"}}}]}).actions
+  const result = plan(site,"badge",actions)
+  assert.deepEqual(result.changed,["badge"])
+  assert.equal(result.docs.badge.nodes[0].styles.phone?.fontSize,"16px")
+  assert.equal(result.docs.home.nodes[1].p[label.id],"Custom")
+  assert.deepEqual(widgetUsage(result.docs,"badge").map(d=>d.id).sort(),["card","home"])
+  const pages = previewPages(result.docs,result.changed,"badge")
+  assert.ok(pages.includes("home") && pages.includes("badge"))
+})
+
+test("site SEO is reachable and live branding changes require review", () => {
+  const id = "b".repeat(24)
+  for (const command of ["open SEO", "open favicon", "open sitemap"])
+    assert.equal(dashboardCommand(id,command)?.url, "/dashboard/"+id+"/projects/settings/features")
+  const change = run({op:"settings",titleFormat:"{page} – {site}",apple:"https://cdn.example.org/apple.png"})
+  assert.ok(change.review)
+  assert.equal(change.settings?.titleFormat,"{page} – {site}")
+  assert.throws(()=>run({op:"settings",titleFormat:"constant"}))
+  assert.throws(()=>run({op:"settings",verification:"owner-only"}))
+  const edit = run({op:"edit",doc:"home",data:{noindex:"yes",nofollow:"yes",sitemap:"no"}})
+  assert.equal(edit.docs.home.data.sitemap,"no")
+  assert.match(builderInstructions,/canonical.*noindex.*sitemap/)
+})
+
+test("widget variant edits use distinct roots without replacing the shared design", () => {
+  const site = starter("Blank","Test")
+  const a = node("Text",{text:"One"}), b = node("Text",{text:"Two"})
+  site.badge = doc("widget","Badge",[a,b],{},"badge")
+  const instance = node("Widget",{widget:"badge"})
+  site.home.nodes=[instance]
+  const actions=response.parse({message:"", actions:[
+    {op:"edit",data:{variants:"yes"}},
+    {op:"layer",id:b.id,p:{expose:"Title"}},
+    {op:"layer",doc:"home",id:instance.id,p:{variant:b.id}}
+  ]}).actions
+  const result=plan(site,"badge",actions)
+  assert.equal(result.docs.home.nodes[0].p.variant,b.id)
+  assert.equal(result.docs.badge.nodes[1].p.expose,"Title")
+  assert.equal(result.docs.badge.data.variants,"yes")
+})
+
+test("dashboard agent distinguishes appearance controls from website themes", () => {
+  const prompt = readFileSync("src/app/api/dashboard/agent/route.ts", "utf8").split("`")[1]
+  assert.match(prompt, /public robots\/sitemap/)
+  assert.match(prompt, /Account > Theme: Light\/Dark\/System/)
+  assert.ok(estimate(prompt) + 100 < 4096 - allowance(4096, [], true))
+})
+
+test("account settings routes stay separate from website settings", () => {
+  const account = routes("a".repeat(24))
+  for (const [label, tab] of Object.entries({
+    "Website access": "Access", Security: "Security", Tutorials: "Tutorials", "Developer settings": "Developer",
+  })) assert.equal(account[label], "/dashboard/account?tab=" + tab)
+  assert.notEqual(account["Developer settings"], account["Developer Hub"])
+})
+
+test("website settings and page settings resolve to independent dashboard routes", () => {
+  const id = "b".repeat(24)
+  const base = "/dashboard/" + id
+  assert.equal(routes(id).Connections, base + "/projects/settings/api")
+  assert.equal(dashboardCommand(id,"Open page settings")?.url, base+"?panel=settings")
+  assert.equal(dashboardCommand(id,"Open website settings")?.url, base+"/projects/settings")
+})

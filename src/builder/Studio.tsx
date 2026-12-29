@@ -117,11 +117,13 @@ import { MotionCanvas, MotionPanel } from "./MotionPanel"
 import SitePreview from "./SitePreview"
 import { PublishPanel, StudioDialog, VersionPanel } from "./StudioDialog"
 import { TeamAccess } from "./TeamAccess"
+import { canvasLink, canvasDestination } from "./canvasLink"
 import { CanvasSheet } from "./CanvasSheet"
 import { Sheet, dropZone } from "./view"
 import { request, useWorkspace } from "./useWorkspace"
 import { WriterTools, writingBlock, shortcutKey } from "./WriterTools"
-import { demoDocument, studioPath, studios, type StudioName } from "./studios"
+import { widgetUsage } from "./widgetUsage"
+import { hasVisualCanvas, demoDocument, studioPath, studios, type StudioName } from "./studios"
 import { useStudioNavigation, changeView } from "./navigation"
 import { type WorkspaceAccount } from "./WorkspaceFrame"
 import ProjectStudio from "./ProjectStudio"
@@ -191,10 +193,11 @@ export default function Studio(props: StudioProps) {
   const browsing = useState(false)
   const nav = useStudioNavigation(props.siteId, workspace.beforeLeave)
   const navigation = props.market ? {...nav,returnTo:"/dashboard/marketplace?mine=1",returnLabel:"My templates"} : nav
-  useEffect(()=>{if(navigation.studio!=="builder")follow("")},[navigation.studio])
+  const visual = hasVisualCanvas(navigation.studio, navigation.hub)
+  useEffect(()=>{if(!visual)follow("")},[visual])
   const editor = (
     <>
-      {workspace.w && navigation.studio === "builder" && <StudioEntrance />}
+      {workspace.w && visual && <StudioEntrance />}
       <EditorView
         key={navigation.path}
         {...props}
@@ -206,7 +209,7 @@ export default function Studio(props: StudioProps) {
       />
     </>
   )
-  return navigation.studio === "builder" ? (
+  return visual ? (
     <VisualEditorGate back={navigation.returnTo} onBack={() => navigation.visit(navigation.returnTo)}>
       {editor}
     </VisualEditorGate>
@@ -253,6 +256,7 @@ function EditorView({
   } = workspace
   const { studio, hub, id, visit, followLink, returnTo, returnLabel, query: params } = navigation
   const avatars=useRef<HTMLDivElement>(null)
+  const visual = hasVisualCanvas(studio, hub)
   const write = studio === "articles"
   const [fieldEditor, showFields] = useState(false)
   const pageId =
@@ -268,7 +272,7 @@ function EditorView({
     }
   }, [hub, owner, params, w])
   const [articleTour,replayArticleTour]=useState(0)
-  const tourLanguage=usePreferences().lang
+  const {lang:tourLanguage,dark:workspaceDark}=usePreferences()
   const [renamed,renameProject]=useState<string>()
   const title=renamed||initialTitle
   const [activeB,setActiveB]=useState("")
@@ -276,12 +280,12 @@ function EditorView({
   const [projectPanel,setProjectPanel]=useState("")
   useEffect(()=>{
     function readPanel(){
-      setProjectPanel(studio==="builder" && ["#settings","#analytics"].includes(location.hash)?location.hash.slice(1):"")
+      setProjectPanel(visual && ["#settings","#analytics"].includes(location.hash)?location.hash.slice(1):"")
     }
     readPanel()
     window.addEventListener("hashchange",readPanel)
     return ()=>window.removeEventListener("hashchange",readPanel)
-  },[studio])
+  },[studio,visual])
   function showPanel(name:string,token=""){
     setLayerTest(token)
     window.history.replaceState(window.history.state,"",location.pathname+location.search+(name?"#"+name:""))
@@ -421,11 +425,12 @@ function EditorView({
     paper = useRef<HTMLDivElement>(null),
     clip = useRef<Block[] | null>(null)
   const d = docs[pageId] || docs.home
+  const usages = React.useMemo(() => d?.kind === "widget" ? widgetUsage(docs,d.id) : [], [docs,d])
   const canvasPage = React.useMemo(()=>activeB && d ? {...d,activeB} : d,[d,activeB])
   useEffect(()=>setActiveB(""),[pageId])
   useEffect(() => {
     if (!hub)
-      document.title = [d?.title, write ? "Article Editor" : "Canvas", title, "Prototype"]
+      document.title = [d?.title, write ? "Article Editor" : studio === "widgets" ? "Widget Editor" : "Canvas", title, "Prototype"]
         .filter(Boolean)
         .join(" · ")
   }, [d?.title, hub, studio, title, write])
@@ -742,7 +747,7 @@ function EditorView({
     setTool(next)
   }
   useEffect(()=>setTool(undefined),[pageId,device,preview,modal,motionTab,timeline])
-  const [menu, setMenu] = useState<{ x: number; y: number; layer: boolean; title: string } | null>(
+  const [menu, setMenu] = useState<{ x: number; y: number; layer: boolean; title: string; href?: string } | null>(
     null,
   )
   const [snapping, setSnapping] = useState(true)
@@ -759,14 +764,25 @@ function EditorView({
     }
   }
   const builderActive =
-    design && !hub && !preview && !modal && !timeline && !motionTab && studio === "builder"
+    design && !hub && !preview && !modal && !timeline && !motionTab && visual
   function toggleSnap() {
     setSnapping(!snapping)
     toast(snapping ? "Snapping off" : "Snapping on", { id: "canvas-snap" })
   }
   function commands(): CanvasCommand[] {
     const actions: CanvasCommand[] = []
+    const dest = menu?.href && canvasDestination(menu.href, docs)
+    if (dest) actions.push(["Navigate", "", () => {
+      if (dest.external) {
+        window.open(dest.external, "_blank", "noopener,noreferrer")
+        return
+      }
+      if (dest.page && dest.page !== d.id) open(dest.page)
+      else if (dest.hash) paper.current?.querySelector("#" + CSS.escape(dest.hash))?.scrollIntoView({block:"center"})
+    }])
     if (menu?.layer && n) {
+      if (n.type === "Widget" && docs[n.p.widget]?.kind === "widget")
+        actions.push(["Edit widget", "", () => open(n.p.widget)])
       const current=effective(n,device)
       const group=parent(layers,n.id)
       if(group)actions.push(["Select parent","",()=>{select(group.id);mark([])}])
@@ -1300,7 +1316,7 @@ function EditorView({
   )
   if (!w || !d)
     return (
-      <div className="setup-existing ms-start" data-ready={ready}>
+      <div className="setup-existing ms-start" data-mode={workspaceDark ? "dark" : "light"} data-ready={ready}>
         {owner ? (
           <WebsiteSetup
             close={() => visit(back)}
@@ -1515,7 +1531,7 @@ function EditorView({
       <Plus /> {label}
     </button>
   )
-  const blocks = library(all, d, design, writeTypes)
+  const blocks = library(usages.length ? all.filter(x => x.kind !== "widget" || !usages.includes(x)) : all, d, design, writeTypes)
   const filtered = blocks.filter((b) =>
     (b.group + " " + b.label).toLowerCase().includes(query.trim().toLowerCase()),
   )
@@ -2030,13 +2046,15 @@ function EditorView({
         const target=e.target as HTMLElement
         if(!builderActive||target.closest("input,textarea,[contenteditable=true],dialog"))return
         e.preventDefault()
-        const id=target.closest<HTMLElement>("[data-tree-layer]")?.dataset.treeLayer||
+        const link = canvasLink(target)
+        const id=link?.id || target.closest<HTMLElement>("[data-tree-layer]")?.dataset.treeLayer||
           target.closest<HTMLElement>(".fr-current [data-layer]")?.dataset.layer||
           (target.closest(".ms-right,.ms-resize,.ms-move")?selected:"")
         const layer=id?find(layers,id):undefined
         if(layer){if(layer.id!==selected&&!multi.includes(layer.id)){select(layer.id);mark([])}}
+        else if(link?.id) select(link.id)
         else if(target.closest(".ms-canvas")){select("");mark([])}
-        setMenu({x:e.clientX,y:e.clientY,layer:!!layer,title:layer?.name||(target.closest(".ms-left")?"Sidebar":"Canvas")})
+        setMenu({x:e.clientX,y:e.clientY,href:link?.href,layer:!!layer,title:layer?.name||(target.closest(".ms-left")?"Sidebar":"Canvas")})
       }}
       onClick={followLink}
     >
@@ -2059,6 +2077,7 @@ function EditorView({
           change={change}
           warn={warn}
           open={open}
+          openAgent={owner && !local && studio==="widgets" ? id=>visit(studioPath(siteId,"widgets",id)+"?agent=1") : undefined}
           release={release}
           status={status}
           save={saveDraft}
@@ -2166,7 +2185,7 @@ function EditorView({
               settings={(values, gesture) => change(next => Object.assign(next[scene.id].data,values),scene.id,gesture)}
             />
           )}
-          {studio==="builder" && <BuilderTour step={tourStep} setStep={setTourStep}
+          {visual && <BuilderTour step={tourStep} setStep={setTourStep}
             local={local} owner={owner}
             device={device}
             phone={() => fit(device==="phone" ? "desktop" : "phone")}
@@ -2229,14 +2248,14 @@ function EditorView({
                       ...(n?[["Duplicate",()=>duplicateSelection(),"⌘ D"],["Delete",()=>remove(),"Del"]] as Entry[]:[])],
                     View:[["Fit canvas",()=>fit(),"⇧1"],[solo?"All breakpoints":"Focus mode",()=>{isolate(!solo);fit()},"⇧F"],["Layers",()=>shelf("Layers")],["Pages",()=>shelf("Pages")]],
                     Tool:[["Insert library",()=>dialog("Insert"),"I"],["Select",()=>{setTool(undefined);setPan(false)},"V"],["Hand",()=>{setTool(undefined);setPan(true)},"H"]],
-                    ...(studio==="builder"?{Layout:(["Frame","Stack","Grid","Masonry","Image","Video"] as Tool[]).map((tool,i):Entry=>[tool,()=>chooseTool(tool),["F","S","⇧G","⇧M","⇧I","⇧V"][i]])}:{}),
+                    ...(visual?{Layout:(["Frame","Stack","Grid","Masonry","Image","Video"] as Tool[]).map((tool,i):Entry=>[tool,()=>chooseTool(tool),["F","S","⇧G","⇧M","⇧I","⇧V"][i]])}:{}),
                     Text:[["Add text",()=>insert(makeBlock("Text"),selected,true),"T"],["Add heading",()=>insert(makeBlock("Heading"),selected,true)]],
                     Component:[["Reusable blocks",()=>shelf("Widgets")],...(n?[["Create widget",()=>void widget(n)] as Entry]:[])],
                     Studios:market?[]:local?[["Article Editor","/prototype/try/articles/milos"]]:Object.entries(studios).slice(1).filter(([k])=>owner||k!=="store").map(([k,label]):Entry=>[label,studioPath(siteId,k as StudioName)]),
                     Preferences:[[snapping?"Disable snapping":"Enable snapping",toggleSnap,"⇧S"],...(!local?[["Website settings",back+"/projects/settings"] as Entry]:[])],
-                    Help:[...(studio==="builder"?[[tourLanguage==="el"?"Ξενάγηση":"Website tour",()=>setTourStep(0)] as Entry]:[]),["Canvas shortcuts",()=>setMenu({x:12,y:48,title:"Canvas shortcuts",layer:!!n}),"?"]]
+                    Help:[...(visual?[[tourLanguage==="el"?"Ξενάγηση":"Website tour",()=>setTourStep(0)] as Entry]:[]),["Canvas shortcuts",()=>setMenu({x:12,y:48,title:"Canvas shortcuts",layer:!!n}),"?"]]
                   }}/>
-                  {owner && (!local || market) && studio === "builder" && (
+                  {owner && (!local || market) && visual && (
                     <AgentStudio siteId={siteId} workspace={workspace} current={d.id}
                       selected={selected} release={release} rename={renameProject} />
                   )}
@@ -2491,7 +2510,7 @@ function EditorView({
                 </div>
                 <div className="ms-scroll" data-panel={panel} key={panel}>
                   {panel === "Layers" ? (
-                    <WorkspaceSelect label="Current page" value={d.id} change={open} icon={docIcon}
+                    <WorkspaceSelect label={d.kind==="widget"?"Current widget":"Current page"} value={d.id} change={open} icon={docIcon}
                       options={Object.fromEntries(all.filter(x => x.kind !== "site").map(x => [x.id, x.title]))}
                     />
                   ) : panel !== "Pages" && (
@@ -2504,6 +2523,16 @@ function EditorView({
                   )}
                   {panel === "Layers" ? (
                     <>
+                      {d.kind === "widget" && (
+                        <details className="widget-usage">
+                          <summary>Used in <span>{usages.length}</span></summary>
+                          {!usages.length && <p>Add this widget from Assets → Reusable blocks.</p>}
+                          {usages.map(doc => <div key={doc.id}>
+                            <button onClick={()=>open(doc.id)} title={"Edit " + doc.title}>{docIcon(doc.id)}<span>{doc.title}</span></button>
+                            <button aria-label={"Preview " + doc.title} title="Preview" onClick={()=>previewSite(docs,doc.id)}><Play /></button>
+                          </div>)}
+                        </details>
+                      )}
                       <label className="fr-search">
                         <Search />
                         <input
@@ -2552,11 +2581,11 @@ function EditorView({
                     </>
                   ) : panel === "Pages" ? (
                     <div className="fr-pages">
-                      {(["page", "article", "product", "template"] as const).map(kind => {
+                      {(["page", "widget", "article", "product", "template"] as const).map(kind => {
                         const store = kind === "product"
                         if (store && (!owner || local)) return null
                         const items = all.filter(x => x.kind === kind)
-                        const label = {page:"Pages", article:"Articles", product:"Store", template:"Templates"}[kind]
+                        const label = {page:"Pages", widget:"Widgets", article:"Articles", product:"Store", template:"Templates"}[kind]
                         return (
                           <section key={kind}>
                             <header>
@@ -2864,7 +2893,7 @@ function EditorView({
                         if(!v||!canvas.current)return
                         if(peer.page!==d.id){
                           if(Object.hasOwn(docs,peer.page)&&/^[a-zA-Z0-9_-]+$/.test(peer.page))
-                            visit(studioPath(siteId,"builder",peer.page))
+                            open(peer.page)
                           return
                         }
                         resize(peer.device);setWidths(prev => prev.map((w, i) => devices[i] === peer.device ? v.width : w));isolate(v.solo)
@@ -2942,6 +2971,14 @@ function EditorView({
                             </div>
                             <div
                               ref={active ? paper : undefined}
+                              onClickCapture={e => {
+                                if (!active || !builderActive || (e.target as Element).closest("[contenteditable=true]")) return
+                                const link = canvasLink(e.target as Element)
+                                if (!link) return
+                                e.preventDefault()
+                                e.stopPropagation()
+                                select(link.id)
+                              }}
                               className={"ms-sheet" + (!active ? " fr-secondary" : "")}
                               style={{
                                 width: dims[i],
@@ -3182,7 +3219,7 @@ function EditorView({
                   />
                 ) : n && design ? (
                   <>
-                  {builderActive && <LayerTest page={d} layer={n} update={update}
+                  {builderActive && <LayerTest page={d} widget={docs[n.p.widget]} layer={n} update={update}
                     choose={(id,b)=>{setActiveB(b);select(id);mark([])}}
                     setup={token=>showPanel("analytics",token)} />}
                   {linkedOverlays(layers).get(n.id)?.map(o=><button type="button" className="ms-row" key={o.id} onClick={()=>{select(o.id);revealLayer(o.id);showContent(true);showMotion(false)}}>Edit {o.name} · {overlayEvent(o)}</button>)}
@@ -3272,7 +3309,7 @@ function EditorView({
           name={modal}
           title={title}
           busy={busy}
-          dark={!hub && design}
+          dark={hub ? workspaceDark : design}
           close={() => dialog("")}
         >
           {market && (modal === updateLabel || modal === "Template draft" || modal === "Local draft") ? (

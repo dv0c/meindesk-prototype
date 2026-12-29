@@ -1,4 +1,5 @@
 "use client"
+import { useAgentViewport } from "./useAgentViewport"
 import { useAgentBudget } from "./useAgentBudget"
 import { recent, allowance, estimate } from "../lib/agent-budget"
 import { useAgentConnection } from "./useAgentConnection"
@@ -74,6 +75,7 @@ export function DashboardAgentProvider({ children, accountId }: { children: Reac
   const [draft, setDraft] = useState("")
   const [submit, setSubmit] = useState(false)
   const host = mode === "side" || mode === "wide"
+  const compact = useAgentViewport(panel, host)
   useLayoutEffect(() => {
     page.current = mount
     navigation.current = router
@@ -87,6 +89,11 @@ export function DashboardAgentProvider({ children, accountId }: { children: Reac
     if (!shell || !host || !dock) return
     const main = shell.querySelector(":scope > .ws-main")
     const nav = shell.querySelector(":scope > .ws-nav")
+    const workspace = shell.closest(".ws")
+    const theme = () => { dock.dataset.mode = workspace?.getAttribute("data-mode") || "light" }
+    theme()
+    const themes = new MutationObserver(theme)
+    if (workspace) themes.observe(workspace, { attributes: true, attributeFilter: ["data-mode"] })
     shell.dataset.agentPanel = closing ? "closing" : mode
     function align() {
       if (!shell || !dock) return
@@ -105,6 +112,7 @@ export function DashboardAgentProvider({ children, accountId }: { children: Reac
     if (main) observer.observe(main)
     if (nav) observer.observe(nav, { box: "border-box" })
     return () => {
+      themes.disconnect()
       observer.disconnect()
       delete shell.dataset.agentPanel
     }
@@ -165,14 +173,14 @@ export function DashboardAgentProvider({ children, accountId }: { children: Reac
             e.stopPropagation()
             if (e.key === "Escape" && !e.defaultPrevented) exit()
           }}>
-          <DashboardPilot chats={chats} setChats={setChats} navigate={navigate} run={activeRun} closing={closing} page={page} exit={exit} draft={draft} submit={submit}
+          <DashboardPilot compact={compact} chats={chats} setChats={setChats} navigate={navigate} run={activeRun} closing={closing} page={page} exit={exit} draft={draft} submit={submit}
             name={agentName} wide={mode === "wide"} resize={resize} />
         </div>)}
     </AgentContext.Provider>
   )
 }
 
-const DashboardPilot = memo(function DashboardPilot({ chats, setChats, run, navigate, closing, page, exit, draft, submit, name, wide, resize }: {
+const DashboardPilot = memo(function DashboardPilot({ compact, chats, setChats, run, navigate, closing, page, exit, draft, submit, name, wide, resize }: {
   chats: Conversation[]
   setChats: React.Dispatch<React.SetStateAction<Conversation[]>>
   run: RefObject<AbortController | null>
@@ -183,6 +191,7 @@ const DashboardPilot = memo(function DashboardPilot({ chats, setChats, run, navi
   draft: string
   submit: boolean
   name?: string
+  compact: boolean
   wide: boolean
   resize: () => void
 }) {
@@ -444,7 +453,7 @@ const DashboardPilot = memo(function DashboardPilot({ chats, setChats, run, navi
   }
   return (
     <div className="agent-layout">
-      {wide && (
+      {(wide || compact) && (
         <nav className="dash-chats" aria-label="Chat history" data-open={drawer}>
           <button className="dash-new" disabled={busy} onClick={() => switchChat()}>
             <Plus /> New chat
@@ -490,11 +499,11 @@ const DashboardPilot = memo(function DashboardPilot({ chats, setChats, run, navi
           {entries.length > 0 && (
             <AgentMascot busy={busy} review={!!approval} done={entries.at(-1)?.kind === "assistant"} />
           )}
-          <button title={wide ? "Restore panel" : "Expand panel"} onClick={resize}>
+          {compact ? <button title="Chat history" aria-expanded={drawer} onClick={() => showDrawer(!drawer)}><History /></button> : <button title={wide ? "Restore panel" : "Expand panel"} onClick={resize}>
             {wide ? <Minimize2 /> : <Maximize2 />}
-          </button>
+          </button>}
           {budget.button}
-          {wide ? (
+          {wide && !compact ? (
             <button className="dash-show-history" title="Chat history" aria-expanded={drawer}
               onClick={() => showDrawer(!drawer)}><History /></button>
           ) : (

@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { copy, doc, layout, node } from "../src/builder/model"
 import { layerCatalog } from "../src/builder/trackingCatalog"
 
-for (const type of ["Section", "Button"] as const) {
+for (const type of ["Section", "Button", "Widget"] as const) {
   test(type + " swaps only the selected subtree and preserves tracking", () => {
     const a = node(
       type,

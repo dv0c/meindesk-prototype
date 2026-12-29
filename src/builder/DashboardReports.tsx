@@ -20,7 +20,7 @@ export function DashboardReports({ siteId }: { siteId: string }) {
                 ← Dashboard
               </button>
               <span>Analytics</span>
-              <a href={"/dashboard/" + siteId + "?panel=settings"}>Settings</a>
+              <a href={"/dashboard/" + siteId + "/projects/settings"}>Settings</a>
             </header>
             <ProjectAnalytics siteId={siteId} pages={[]} />
           </div>,

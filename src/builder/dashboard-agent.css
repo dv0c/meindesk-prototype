@@ -502,3 +502,75 @@
 }
 .dash-panel .agent-side > header .agent-meter[aria-expanded=true] { background:#eeeef3; }
 .dash-panel .agent-usage button[aria-pressed=true] span { color:#6244d7; }
+
+/* The dashboard dock lives outside .ws. Its mode follows the active workspace. */
+.dash-panel[data-mode=dark] {
+  --chat-bg: #171719;
+  --chat-raised: #242427;
+  --chat-hover: #313136;
+  --chat-line: #3c3c42;
+  --chat-muted: #b2b2bc;
+  --chat-text: #f5f5f7;
+  background: var(--chat-bg);
+  color: var(--chat-text);
+}
+.dash-panel[data-mode=dark] .agent-side {
+  color-scheme: dark;
+  color: inherit;
+  background: var(--chat-bg);
+}
+.dash-panel[data-mode=dark] :is(.agent-thread,.agent-reply,.agent-reply strong,.agent-compose textarea,.dash-chats input) { color: var(--chat-text); }
+.dash-panel[data-mode=dark] .agent-thread [role=alert] { color: #ff998d; }
+.dash-panel[data-mode=dark] :is(.agent-welcome button,.agent-compose button,.agent-side .agent-step,.dash-notice,.dash-chats-heading,.dash-chat-list p,.dash-chat-list button:last-child) { color: var(--chat-muted); }
+.dash-panel[data-mode=dark] .agent-side > header button { background: transparent; box-shadow: none; }
+.dash-panel[data-mode=dark] :is(.agent-side .agent-msg.user,.agent-compose,.dash-new,.dash-chats label) {
+  background: var(--chat-raised);
+  border-color: var(--chat-line);
+  color: var(--chat-text);
+}
+.dash-panel[data-mode=dark] .agent-compose:focus-within { border-color: #a293ff; }
+.dash-panel[data-mode=dark] .agent-compose textarea { caret-color: #bcb2ff; }
+.dash-panel[data-mode=dark] :is(.agent-side > header button:hover,.agent-meter[aria-expanded=true],.agent-welcome button:hover,.agent-compose button:hover,.dash-new:hover,.dash-chat-list > div:hover,.dash-chat-list > div[data-selected=true]) { background: var(--chat-hover); }
+.dash-panel[data-mode=dark] .agent-compose button[title=Send]:enabled { color: #171719; background: white; }
+.dash-panel[data-mode=dark] .agent-compose button[title=Send]:disabled { color: #909099; background: #37373b; }
+.dash-panel[data-mode=dark] .dash-chats { background: #111113; color: var(--chat-text); color-scheme: dark; }
+.dash-panel[data-mode=dark] .agent-usage {
+  --usage-bg: var(--chat-raised);
+  --usage-track: var(--chat-bg);
+  --usage-active: var(--chat-hover);
+  --usage-muted: var(--chat-muted);
+  --usage-line: var(--chat-line);
+  color: var(--chat-text);
+}
+.dash-panel[data-mode=dark] .agent-usage button[aria-pressed=true] span { color: #bcb2ff; }
+.ws[data-mode=dark] :is(.dash-ask,.dash-options,.dash-nav-agent:hover,.dash-nav-agent[data-active=true]) {
+  background: #242427;
+  border-color: #414147;
+  color: #f5f5f7;
+  color-scheme: dark;
+}
+.ws[data-mode=dark] .dash-ask button { background: transparent; color: inherit; }
+.ws[data-mode=dark] .dash-ask button[type=submit]:enabled { background: white; color: #19191d; }
+.ws[data-mode=dark] .dash-ask button:disabled { background: #39393e; color: #aaaab2; }
+.ws[data-mode=dark] .dash-options svg { color: #bcbcc5; }
+.ws[data-mode=dark] .dash-options [role=option]:is(:hover,[aria-selected=true]),
+.ws[data-mode=dark] .dash-ask button:hover { background: #38383e; }
+.dash-panel[data-compact] .dash-chats {
+  position: absolute;
+  inset: 0;
+  padding: max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));
+  width: 100%;
+  max-width: none;
+  z-index: 12;
+  display: none;
+}
+.dash-panel[data-compact] .dash-chats[data-open=true] { display: flex; }
+.dash-panel[data-compact] .dash-chats-heading button { display: grid; }
+.dash-panel[data-compact] .dash-chats button { min-height: 42px; }
+.dash-panel[data-compact] .dash-notice { margin-bottom: 6px; }
+@media (max-width:720px) {
+  .ws .dash-ask input { font-size:16px; }
+}
+.ws[data-mode=dark] .dash-nav-agent { background: #29292e; border-color: #414147; }
+.ws[data-mode=dark] .ws-nav .dash-nav-agent button { color: #eeeef2; }
+.ws[data-mode=dark] .ws-nav .dash-nav-agent button:last-child:hover { background: #404047; }

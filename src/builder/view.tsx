@@ -913,7 +913,10 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
       decoding:tag==="img" && variants?"async" as const:undefined,
       srcSet:variants && /^([a-z0-9./_-]+ [0-9]+w,?)+$/.test(variants) ? variants : undefined,
       sizes:variants ? sizes : undefined,
-      ref:element, className:[p.classes,code,active?"nav-link-active":"",design && c.selected===id?"md-picked":""].filter(Boolean).join(" "),
+      ref:element, className:[p.classes,code,active?"nav-link-active":"",design && (c.selected===id || c.selected===n.id)?"md-picked":""].filter(Boolean).join(" "),
+      "data-widget-owner":c.preview && docs[stack.at(-1)!]?.kind==="widget" ? stack.at(-1) : undefined,
+      "data-canvas-link":design && href || undefined,
+      "data-canvas-source":design && (locked==="header" || locked==="footer") ? n.id : undefined,
       "data-layer":id, "data-source-layer":c.preview && locked ? n.id : undefined, "data-record":record.id, "data-control":control,
       "data-drawer":p.drawer, "data-overlay":p.overlay, "data-submenu":p.submenu,
       "aria-label":p.label, title:p.tooltip, href:tag==="a"?href:undefined,
@@ -969,7 +972,7 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
           record.kind === "article" && record.nodes.includes(n) ? "md-story-block" : "",
           "md-" + n.type,
           code,
-          design && c.selected === id ? "md-picked" : "",
+          design && (c.selected === id || c.selected === n.id) ? "md-picked" : "",
           changed ? "md-changed" : "",
         ].join(" ")}
         ref={element}
@@ -986,6 +989,9 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
         id={p.anchor || undefined}
         data-record={record.id}
         data-layer={id}
+        data-widget-owner={c.preview && docs[stack.at(-1)!]?.kind==="widget" ? stack.at(-1) : undefined}
+        data-canvas-link={design && href || undefined}
+        data-canvas-source={design && (locked==="header" || locked==="footer") ? n.id : undefined}
         data-source-layer={c.preview && locked ? n.id : undefined}
         onClickCapture={!design&&n.type==="Button"&&p.clickNotice?()=>{const notice=readNotice(p.clickNotice);if(notice)notify(notice)}:undefined}
         data-tracking-id={n.type==="Button" ? p.trackingId || undefined : undefined}

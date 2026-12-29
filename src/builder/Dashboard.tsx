@@ -1,4 +1,5 @@
 "use client"
+import {SiteIcon} from "./SiteIcon"
 import * as Popover from "@radix-ui/react-popover"
 import {Promotions} from "./Promotions"
 import { BuilderTour } from "./BuilderTour"
@@ -44,6 +45,7 @@ import "./dashboard.css"
 import { toast } from "sonner"
 import "./overview.css"
 type Site = {
+  favicon?:string
   id: string
   title: string
   domain: string
@@ -90,7 +92,7 @@ export default function Dashboard({
   const [creating, create] = useState(false)
   const [tour, setTour] = useState<number | null>(null)
   const [replay, restart] = useState(0)
-  const { lang } = usePreferences()
+  const { lang, dark } = usePreferences()
   const guided = tour !== null && tour >= 0 && !active && !list
   function endGuide(skipped: boolean) {
     setTour(-1)
@@ -158,13 +160,13 @@ export default function Dashboard({
               </h1>
               <div className="ov-buttons">
                 <a className="pt-action" href={"/dashboard/"+site.id+"?panel=analytics"}><Activity /><Ui text="Analytics" /></a>
-                <a className="pt-action" href={"/dashboard/"+site.id+"?panel=settings"}><Settings /><Ui text="Settings" /></a>
+                <a className="pt-action" href={"/dashboard/"+site.id+"/projects/settings"}><Settings /><Ui text="Settings" /></a>
               </div>
             </div>
             <section className="pt-card pt-overview">
               <div className="ov-intro">
                 <div className="ov-logo">
-                  <Globe />
+                  <SiteIcon src={site.favicon} size={36}><Globe /></SiteIcon>
                 </div>
                 <div>
                   <h2>{site.title}</h2>
@@ -173,7 +175,7 @@ export default function Dashboard({
                     {usage && " · " + usage.plan + " plan"}
                   </span>
                 </div>
-                <span className="ws-status" data-status={t(site.status)}>
+                <span className="ws-status" data-status={site.status}>
                   {t(site.status)}
                 </span>
                 <div className="ov-buttons">
@@ -183,7 +185,7 @@ export default function Dashboard({
                         <Ellipsis />
                       </Popover.Trigger>
                       <Popover.Portal>
-                        <Popover.Content className="ov-more-menu" sideOffset={6} collisionPadding={10} aria-label={t("More actions")}>
+                        <Popover.Content data-mode={dark ? "dark" : "light"} className="ov-more-menu" sideOffset={6} collisionPadding={10} aria-label={t("More actions")}>
                           {site.status !== "Set up" && (
                             <a href={"/dashboard/" + site.id + "?panel=preview"}><Eye />{t("Preview")}</a>
                           )}
@@ -413,7 +415,7 @@ export default function Dashboard({
                             </span>
                           </div>
                           <span>{t(({article: "Article", page: "Page", collection: "Collection", item: "Entry"})[doc.kind])}</span>
-                          <span className="ws-status" data-status={t(doc.status)}>
+                          <span className="ws-status" data-status={doc.status}>
                             {t(doc.status)}
                           </span>
                           <div className="pt-row-actions">
@@ -483,14 +485,14 @@ export default function Dashboard({
                 <section className="pt-resume">
                   <div>
                     <div className="pt-context">
-                      {resume?.kind === "article" ? <PenLine /> : <PanelsTopLeft />}
+                      <SiteIcon src={site?.favicon}>{resume?.kind === "article" ? <PenLine /> : <PanelsTopLeft />}</SiteIcon>
                       {t(site ? "Continue where you left off" : "Welcome to Prototype")}
                     </div>
                     <h2>{site ? resume?.title || site.title : t("Create your first website")}</h2>
                     {site ? (
                       <p>
                         <span>{resume ? site.title : site.url || site.domain}</span>
-                        <span className="ws-status" data-status={t(site.status)}>
+                        <span className="ws-status" data-status={site.status}>
                           {t(site.status)}
                         </span>
                       </p>
@@ -574,7 +576,7 @@ export default function Dashboard({
                         aria-hidden="true"
                         data-tint={s.id.charCodeAt(s.id.length - 1) % 4}
                       >
-                        {s.title.slice(0, 1).toUpperCase()}
+                        <SiteIcon src={s.favicon} size={24}>{s.title.slice(0, 1).toUpperCase()}</SiteIcon>
                       </span>
                       <div>
                         <strong>{s.title}</strong>
@@ -582,7 +584,7 @@ export default function Dashboard({
                       </div>
                     </div>
                     <span>{t(s.owner ? "Owner" : "Member")}</span>
-                    <span className="ws-status" data-status={t(s.status)}>
+                    <span className="ws-status" data-status={s.status}>
                       {t(s.status)}
                     </span>
                     <div className="pt-row-actions">

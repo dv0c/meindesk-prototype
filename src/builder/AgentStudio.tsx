@@ -7,6 +7,7 @@ import { ReviewSummary } from "./ReviewSummary"
 import { useText } from "./Preferences"
 import { checkPreview } from "./AgentPreviewCheck"
 import { previewPages, repairLayout } from "./agentLayout"
+import { compactAgent, useAgentViewport } from "./useAgentViewport"
 import { useAgentBudget } from "./useAgentBudget"
 import { recent, allowance, estimate } from "../lib/agent-budget"
 import { BuilderSelect } from "./BuilderSelect"
@@ -41,8 +42,7 @@ import { PreviewCart } from "./Shop"
 import { context, editFeedback, editIssue, plan, response, type LiveSettings } from "./agentPlan"
 import { find, type Library } from "./model"
 import { request, type useWorkspace } from "./useWorkspace"
-import { projectDetails } from "./projectDetails"
-import { saveAppearance } from "@/components/Settings/saveAppearance"
+import { persistAppearance } from "@/components/Settings/appearanceSync"
 import "./agent-studio.css"
 
 type Pin = { index: number; page: string; doc: string; layer: string; label: string; width: number }
@@ -80,13 +80,17 @@ function EditorSession({ siteId, workspace, current, selected, release, rename }
   const [embedded, embed] = useState(false)
   useEffect(() => embed(window !== window.top), [])
   const templateMode = siteId.startsWith("market-")
+  const editorName = docs[current]?.kind === "widget" ? "Widget Editor" : "Page Builder"
   const [visible, show] = useState(false)
   useEffect(() => {
-    if (templateMode && new URLSearchParams(location.search).get("agent") === "1") {
+    if ((templateMode || editorName === "Widget Editor") && new URLSearchParams(location.search).get("agent") === "1") {
+      setPreview(!compactAgent())
       show(true)
-      window.history.replaceState(window.history.state, "", location.pathname)
+      const url = new URL(location.href)
+      url.searchParams.delete("agent")
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash)
     }
-  }, [templateMode])
+  }, [templateMode, editorName])
   const ai = useAgentConnection(visible)
   const {
     config,
@@ -111,6 +115,7 @@ function EditorSession({ siteId, workspace, current, selected, release, rename }
   const [target, publish] = useState("")
   const file = useRef<HTMLInputElement>(null)
   const modal = useRef<HTMLDivElement>(null)
+  const compact = useAgentViewport(modal, visible)
   const tail = useRef<HTMLDivElement>(null)
   const controller = useRef<AbortController | null>(null)
   const latest = useRef(docs)
@@ -165,6 +170,7 @@ function EditorSession({ siteId, workspace, current, selected, release, rename }
       width,
     })
     pick(false)
+    if (compact) setPreview(false)
     modal.current?.querySelector<HTMLTextAreaElement>(".agent-compose textarea")?.focus()
   }
   function revisit(p: Pin) {
@@ -187,7 +193,7 @@ function EditorSession({ siteId, workspace, current, selected, release, rename }
     const previous = document.activeElement
     const wasInert = editor?.inert
     if (editor) editor.inert = true
-    modal.current?.querySelector("textarea")?.focus()
+    if (!compactAgent()) modal.current?.querySelector("textarea")?.focus()
     return () => {
       controller.current?.abort()
       if (editor) editor.inert = !!wasInert
@@ -213,13 +219,14 @@ function EditorSession({ siteId, workspace, current, selected, release, rename }
       if (!res.ok) throw Error("Website details could not be saved.")
       if (s.title) rename(s.title)
     }
-    if (s.indexable !== undefined || s.favicon !== undefined || s.social !== undefined) {
-      const old = await projectDetails(siteId)
+    if (s.indexable !== undefined || s.favicon !== undefined || s.apple !== undefined || s.titleFormat !== undefined || s.social !== undefined) {
       if (
-        !(await saveAppearance(siteId, {
-          indexable: s.indexable ?? old.indexable,
-          favicon: s.favicon ?? old.favicon,
-          social: s.social ?? old.social,
+        !(await persistAppearance(siteId, {
+          indexable: s.indexable,
+          favicon: s.favicon,
+          ...(s.apple!==undefined?{apple:s.apple}:{}),
+          ...(s.titleFormat!==undefined?{titleFormat:s.titleFormat}:{}),
+          social: s.social,
         }))
       )
         throw Error("Check your favicon and social image URLs.")
@@ -633,12 +640,12 @@ function EditorSession({ siteId, workspace, current, selected, release, rename }
       <button
         type="button"
         className="agent-launch"
-        aria-label="Page Builder agent"
-        title="Page Builder agent"
+        aria-label={editorName + " agent"}
+        title={editorName + " agent"}
         aria-expanded={visible}
         onClick={() => {
           if (visible) return close()
-          setPreview(true)
+          setPreview(!compactAgent())
           view(proposal?.focus || current)
           show(true)
         }}
@@ -652,12 +659,13 @@ function EditorSession({ siteId, workspace, current, selected, release, rename }
             className="agent-studio agent-dock agent-editor"
             data-preview={preview}
             role="region"
-            aria-label="Page Builder workspace"
+            aria-label={editorName + " workspace"}
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => {
               e.stopPropagation()
               if (e.key !== "Escape" || e.defaultPrevented) return
               if (picking) pick(false)
+              else if (compact && preview) setPreview(false)
               else close()
             }}
           >
@@ -671,7 +679,7 @@ function EditorSession({ siteId, workspace, current, selected, release, rename }
                   {messages.length > 0 && (
                     <AgentMascot busy={!!busy} review={!!proposal} done={!error && !issue} />
                   )}
-                  <strong>{templateMode ? "Template agent" : "Page Builder"}</strong>
+                  <strong>{templateMode ? "Template agent" : editorName}</strong>
                   <button title="Toggle preview" aria-pressed={preview} onClick={() => setPreview(!preview)}>
                     <Monitor />
                   </button>
@@ -956,6 +964,7 @@ function EditorSession({ siteId, workspace, current, selected, release, rename }
               </aside>
               <section className="agent-stage">
                 <header>
+                  {compact && <button title="Back to chat" onClick={()=>{pick(false);setPreview(false)}}><ArrowLeft /> Chat</button>}
                   <BuilderSelect
                     aria-label="Preview document"
                     value={page.id}

@@ -45,7 +45,7 @@ export function inspectLayout(frame: HTMLElement, page: string, device: Device) 
   function report(el: HTMLElement, problem: string) {
     const layer = el.closest<HTMLElement>("[data-layer]")
     const id = layer?.dataset.sourceLayer || layer?.dataset.layer || ""
-    const doc = layer?.closest<HTMLElement>("[data-doc]")?.dataset.doc || page
+    const doc = layer?.dataset.widgetOwner || layer?.closest<HTMLElement>("[data-doc]")?.dataset.doc || page
     if (!issues.some((i) => i.id === id && i.doc === doc && i.problem === problem))
       issues.push({ page, device, doc, id, problem })
   }

@@ -1,3 +1,4 @@
+import { websiteSettings } from "./websiteSettings"
 import { z } from "zod"
 import { cmsCreateLinks, cmsPanels, studios, studioPath, type StudioName } from "./studios"
 
@@ -18,6 +19,9 @@ export function routes(siteId?: string) {
     Websites: "/dashboard?websites=1",
     Marketplace: "/dashboard/marketplace",
     Account: "/dashboard/account",
+    "Website access": "/dashboard/account?tab=Access",
+    Tutorials: "/dashboard/account?tab=Tutorials",
+    "Developer settings": "/dashboard/account?tab=Developer",
     Security: "/dashboard/account?tab=Security",
   }
   if (siteId && /^[a-f0-9]{24}$/i.test(siteId)) {
@@ -25,26 +29,26 @@ export function routes(siteId?: string) {
     Object.assign(map, {
       Overview: base,
       Analytics: base + "?panel=analytics",
-      Settings: base + "/projects/settings",
+      ...Object.fromEntries(websiteSettings(siteId).map(({key,href})=>[key,href])),
     })
     for (const panel of ["Preview", "Publish", "Links", "Settings"])
       map[panel + " panel"] = base + "?panel=" + panel.toLowerCase()
     for (const {label, href} of cmsCreateLinks(siteId)) map[label] = href
     for (const panel of Object.values(cmsPanels))
       map[panel] = studioPath(siteId, "cms") + "?panel=" + panel
-    for (const label of ["Domains", "Team", "Webhooks"])
-      map[label] = map.Settings + "/" + label.toLowerCase()
     for (const key of Object.keys(studios) as StudioName[]) map[studios[key]] = studioPath(siteId, key)
   }
   return map
 }
 const routeAliases: Record<string, string> = {
   "νεα συλλογη": "New collection", "συλλογες": "Collections",
+  "page settings": "Settings panel", "seo & sharing": "SEO", "api connections": "Connections", favicon: "SEO", sitemap: "SEO", robots: "SEO", "search console":"SEO",
   domains: "Domains", analytics: "Analytics", settings: "Settings", team: "Team",
   domain: "Domains", "domain settings": "Domains", "manage domains": "Domains",
   "website settings": "Settings", "team access": "Team", "manage my team": "Team",
   "website analytics": "Analytics", stats: "Analytics", "account settings": "Account",
   "preview links": "Links panel", preview: "Preview panel", "publish panel": "Publish panel",
+  "widget editor": "Widget Studio", widgets: "Widget Studio",
   editor: "Page Builder", "visual editor": "Page Builder", builder: "Page Builder",
   "find a template in marketplace": "Marketplace", "help me manage my team": "Team",
   "ρυθμισεις": "Settings", "ομαδα": "Team", "στατιστικα": "Analytics", "αρχικη": "Home",
@@ -138,12 +142,13 @@ function describe(el: HTMLElement) {
     /cc-|one-time-code/i.test(fingerprint)
   )
     return
-  if (el.matches(":disabled,[aria-disabled=true]")) return
+  if (el.matches(":disabled,[aria-disabled=true],.ac input[readonly]")) return
   const link = el.closest("a")
   if (link && (!localPath(link.href, location.origin) || link.hasAttribute("download"))) return
   const name = clean(label)
   if (!name) return
   const group =
+    el.closest(".ws-theme [role=group],.ac-langs")?.getAttribute("aria-label") ||
     el.closest("tr,li,[role=row],article")?.querySelector("h2,h3,h4,strong,td,[role=heading]")
       ?.textContent || ""
   const options =

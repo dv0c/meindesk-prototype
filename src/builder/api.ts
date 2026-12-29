@@ -1,3 +1,4 @@
+import {allowIndex} from "./siteSeo"
 import { articleHTML } from "@/article-editor/html"
 import { articleStats, articleTags, articleExcerpt, queryArticles } from "./blog"
 import { published, cleanHTML } from "./repository"
@@ -114,7 +115,7 @@ function article(d: Doc, docs: Library, siteId: string) {
     metadata: {
       title: d.data.seo,
       description: d.data.description,
-      noindex: d.data.noindex === "yes",
+      noindex: !allowIndex(d),
       image: d.data.social || d.data.cover,
     },
     createdAt: d.data.date,

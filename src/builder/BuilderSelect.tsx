@@ -29,7 +29,7 @@ export function BuilderSelect({ children, value, onChange, name, "aria-label": l
       onOpenChange={(open) => {
         if (!open) return
         setDialog(trigger.current?.closest("dialog") ?? null)
-        setDark(!!trigger.current?.closest(".fr, .pv, .catalog-bar, .fx-panel, .agent-stage"))
+        setDark(!!trigger.current?.closest(".fr, .pv, .catalog-bar, .fx-panel, .agent-studio, .sd-dark, [data-mode=dark]"))
       }}
     >
       {name && <input type="hidden" name={name} value={value} />}

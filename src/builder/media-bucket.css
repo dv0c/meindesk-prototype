@@ -871,3 +871,35 @@ dialog.mb-replacement {
     flex: 1;
   }
 }
+
+dialog:is(.media-bucket,.mb-replacement)[data-mode=dark],
+.media-bucket[data-mode=dark] :is(.mb-context,.mb-filters) {
+  color-scheme: dark;
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--line);
+}
+.media-bucket[data-mode=dark] :is(.mb-folders,.mb-preview,.mb-body aside img,.mb-body aside input,.mb-body aside textarea,.mb-new input) {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--control-line);
+}
+dialog.media-bucket[data-mode=dark] :is(small,.mb-folders button,.mb-quota,.mb-empty,.mb-upload,.mb-mode button,.mb-context-title,.mb-context kbd,.mb-context svg,.mb-branch .mb-toggle svg),
+dialog.mb-replacement[data-mode=dark] p { color: var(--subtle); }
+dialog.media-bucket[data-mode=dark] button:hover:enabled:not(.mb-primary),
+dialog.media-bucket[data-mode=dark] .mb-tiles[data-list=true] button:hover,
+dialog.media-bucket[data-mode=dark] .mb-context [role=menuitem]:is([data-highlighted],[data-state=open]),
+dialog.mb-replacement[data-mode=dark] button:not(:last-child) { background: var(--raised); color: var(--ink); border-color: var(--control-line); }
+dialog.media-bucket[data-mode=dark] :is(.mb-folders,.mb-mode,.mb-layout nav) button[aria-pressed=true],
+dialog.media-bucket[data-mode=dark] .mb-tiles button[aria-pressed=true] .mb-preview {
+  background: var(--selected);
+  color: var(--ink);
+  outline: 1px solid var(--highlight);
+}
+.media-bucket[data-mode=dark] .mb-folders button[aria-pressed=true] svg { color: var(--highlight); }
+dialog.media-bucket[data-mode=dark] .mb-context [role=separator] { background: var(--line); }
+dialog.media-bucket[data-mode=dark] .mb-drop { background: #17181df5; color: var(--ink); }
+dialog.media-bucket[data-mode=dark] .mb-folders button[data-drop=true] { background:#553321; color:#ffcbab; }
+dialog.media-bucket[data-mode=dark] :is(.mb-delete,.mb-danger,[role=alert]),
+dialog.mb-replacement[data-mode=dark] p[role=alert] { color: var(--danger); }
+dialog.media-bucket[data-mode=dark] .mb-context .mb-danger[data-highlighted] { background:#49232c; color:var(--danger); }

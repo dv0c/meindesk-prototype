@@ -1102,3 +1102,60 @@
     from { transform: translateX(100%); }
   }
 }
+
+/* CMS, forms, store and developer tools share the dashboard palette. */
+.ms .ps .ws[data-mode=dark] :is(.ps-main,.ps-details) :is(input,textarea,select):not(.md-site *,[type=checkbox],[type=radio],[type=color],[type=range]) {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--control-line);
+}
+.ms .ps .ws[data-mode=dark] :is(.ps-main,.ps-details) :is(input,select,textarea):focus:not(.md-site *) {
+  outline-color: var(--highlight);
+  border-color: var(--highlight);
+}
+.ms .ws[data-mode=dark] :is(.ps-main,.ps-details,.ps-empty,.ps-pagination,.ps-collection,.ps-table,.ps-form-intro,.ps-store-pending,.ps-dev,.ps-merchant > details,.ps-table thead tr,.ps-table tr > :nth-child(2)) {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+.ms .ws[data-mode=dark] .ps-table :is(td,th) { border-color: var(--line); }
+.ms .ws[data-mode=dark] .ps-table thead th,
+.ms .ws[data-mode=dark] .ps-table tbody .ps-stock-row > td,
+.ms .ws[data-mode=dark] .ps-tabs small { background: var(--paper); color: var(--subtle); }
+.ms .ws[data-mode=dark] .ps-table tbody tr:is(:hover,:focus-within) > :is(td,th) {
+  background: var(--raised);
+  color: var(--ink);
+}
+.ms .ws[data-mode=dark] .ps-table tbody tr:is(.selected,[aria-selected=true]) > :is(td,th),
+.ms .ws[data-mode=dark] .ps-tabs [aria-current] small { background: var(--selected); color: var(--ink); }
+.ms .ws[data-mode=dark] .ps-tabs button[aria-current]:not(.md-site *) {
+  border-bottom-color: var(--highlight);
+  color: var(--ink);
+}
+.ms .ws[data-mode=dark] .ps-tabs button:not(.md-site *):is(:hover,:focus-visible),
+.ms .ws[data-mode=dark] .ps-main :is(.ps-pagination,.ps-sales,.ps-stock,.ps-merchant section,.ps-form-intro) button:hover:not(.md-site *,:disabled,.ms-blue) {
+  background: var(--raised);
+  color: var(--ink);
+}
+.ms .ws[data-mode=dark] .ps-main :is(.ps-pagination,.ps-sales,.ps-stock,.ps-merchant section) button:not(.md-site *,.ms-blue),
+.ms .ws[data-mode=dark] .ps-main .ps-form-intro button > svg {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.ms .ws[data-mode=dark] .ps-form-intro button b,
+.ms .ws[data-mode=dark] .ps-table tbody th small { color: var(--subtle); }
+.ms .ws[data-mode=dark] .forms-panel .forms-row[data-active=true] { background: var(--selected); border-color: var(--highlight); }
+.ms .ps .sd.sd-dark .sd-top i { background:#373051; color:#bcb1ff; border-color:#605688; }
+.ms .ps .sd.sd-dark .ps-create :is(label,.ms-field > span,footer span,.ps-permalink small) { color: var(--sd-subtle); }
+.ms .ps .sd.sd-dark form.ps-create :is(input,select):not([type=checkbox]),
+.ms .ps .sd.sd-dark .ps-permalink > div,
+.ms .ps .sd.sd-dark .ps-permalink > div span,
+.ms .ps .sd.sd-dark .ps-create footer button:not(.ms-blue) {
+  background: var(--sd-fill);
+  border-color: var(--sd-line);
+  color: var(--sd-text);
+}
+.ms .ps .sd.sd-dark .ps-create footer { background: var(--sd-bg); border-color: var(--sd-line); }
+.ms .ps .sd.sd-dark .ps-create footer button:not(.ms-blue):hover { background: #383943; }
+.ms .ps .sd.sd-dark .ps-permalink button { color: #bcb1ff; }

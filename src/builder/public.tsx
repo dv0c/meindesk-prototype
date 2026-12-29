@@ -2,7 +2,8 @@ import { AnalyticsTracker } from "@/components/AnalyticsTracker"
 import { createAnalyticsIngestToken } from "@/lib/security/analytics-ingest-token"
 import { cookies } from "next/headers"
 import { arm, servingTests, studies } from "@/lib/analytics/experiments"
-import { articleExcerpt } from "./blog"
+import { pageSeo, structuredData } from "./siteSeo"
+import { siteOrigin } from "./tenantSeo"
 import { cache } from "react"
 import { notFound, redirect } from "next/navigation"
 import { published } from "./repository"
@@ -18,11 +19,21 @@ type Route = {
     itemSlug?: string
   }>
 }
+const originFor = cache(siteOrigin)
 const resolve = cache(async (siteId: string, path: string) => {
   if (!/^[a-f0-9]{24}$/i.test(siteId)) notFound()
   const site = await db.site.findUnique({
     where: { id: siteId },
-    select: { title: true, status: true, url: true, settings: true, description: true },
+    select: {
+      id: true,
+      userId: true,
+      subdomain: true,
+      title: true,
+      status: true,
+      url: true,
+      settings: true,
+      description: true,
+    },
   })
   if (!site || site.status !== "active") notFound()
   const docs = await published(siteId)
@@ -62,44 +73,9 @@ async function read({ params }: Route) {
   }
 }
 export async function generateMetadata(route: Route) {
-  const { page, site } = await read(route)
-  if (!page) return { title: site.title, robots: "noindex" }
-  const appearance = (
-    site.settings as {
-      appearance?: { indexable?: boolean; favicon?: string; social?: string }
-    } | null
-  )?.appearance
-  const title = page.data.seo || page.title + " · " + site.title,
-    description =
-      page.data.description ||
-      (page.kind === "article" ? articleExcerpt(page) : page.data.excerpt) ||
-      site.description ||
-      "",
-    image = safeURL(page.data.social || page.data.cover || appearance?.social)
-  return {
-    title,
-    description,
-    ...(safeURL(site.url)?.startsWith("http") && URL.canParse(site.url)
-      ? { metadataBase: new URL(site.url) }
-      : {}),
-    ...(safeURL(appearance?.favicon) ? { icons: { icon: appearance?.favicon } } : {}),
-    ...(appearance?.indexable === false || page.data.noindex === "yes"
-      ? { robots: "noindex" }
-      : {}),
-    openGraph: {
-      title,
-      description,
-      images: image ? [image] : [],
-      ...(page.kind === "article"
-        ? {
-            type: "article" as const,
-            section: page.data.category,
-            authors: page.data.author ? [page.data.author] : [],
-          }
-        : {}),
-    },
-    twitter: { title, description, images: image ? [image] : [] },
-  }
+  const { page, site, docs } = await read(route)
+  if (!page || !docs) return { title: site.title, robots: "noindex", icons: { icon: "/favicon.ico" } }
+  return pageSeo(site, page, docs, await originFor(site))
 }
 export default async function PublicPage(route: Route) {
   const { siteId, page, docs, site } = await read(route)
@@ -111,6 +87,8 @@ export default async function PublicPage(route: Route) {
       </main>
     )
   const path = pathOf(page, docs)
+  const seo = pageSeo(site, page, docs, await originFor(site))
+  const schema = structuredData(page, docs, seo)
   const tests = servingTests(studies(site.settings), path)
   let displayed: typeof page & { activeB?: string[] } = page
   let exposure
@@ -146,6 +124,10 @@ export default async function PublicPage(route: Route) {
   }
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replaceAll("<", "\\u003c") }}
+      />
       <Sheet siteId={siteId} docs={docs} page={displayed} />
       <AnalyticsTracker
         siteId={siteId}

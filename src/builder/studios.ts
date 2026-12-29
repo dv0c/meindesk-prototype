@@ -10,6 +10,9 @@ export const studios = {
   developers: "Developer Hub",
 }
 export type StudioName = keyof typeof studios
+export function hasVisualCanvas(studio: StudioName, hub: boolean) {
+  return !hub && (studio === "builder" || studio === "widgets")
+}
 export const studioPath = (site: string, studio: StudioName, id = "") =>
   "/prototype/" + site + "/" + studio + (id ? "/" + id : "")
 

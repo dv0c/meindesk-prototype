@@ -1,4 +1,5 @@
 import { receivedInvitations } from "@/lib/actions/team-actions"
+import { appearance } from "./siteSeo"
 import { publishedSiteUrl } from "@/builder/workspaceAccount"
 import { getAuthSession } from "@/lib/auth"
 import { db } from "@/lib/db"
@@ -35,7 +36,7 @@ export default async function DashboardServer({
   const userId = session.user.id
   const sites = await db.site.findMany({
     where: { OR: [{ userId }, { members: { some: { id: userId } } }] },
-    select: { id: true, title: true, subdomain: true, url: true, userId: true },
+    select: { id: true, title: true, subdomain: true, url: true, userId: true, settings:true },
     orderBy: { createdAt: "desc" },
   })
   if (id && !sites.some((s) => s.id === id)) notFound()
@@ -108,6 +109,7 @@ export default async function DashboardServer({
     return {
       id: s.id,
       title: s.title,
+      favicon: appearance(s.settings).favicon,
       domain: s.subdomain || s.title,
       url: publishedSiteUrl(s),
       owner: s.userId === userId,

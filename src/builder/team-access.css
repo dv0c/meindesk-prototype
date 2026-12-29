@@ -23,7 +23,8 @@
 .team-inbox h2 {
   margin-bottom: 10px;
 }
-.sd-dark .team-access {
+.sd-dark .team-access,
+.ws[data-mode="dark"] .team-access {
   --ta-fg: #f3f3f4;
   --ta-muted: #a3a3ae;
   --ta-line: #333336;

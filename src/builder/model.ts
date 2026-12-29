@@ -156,11 +156,12 @@ export function mergeNodes(nodes: Block[], changes: Record<string, Patch> = {}):
   })
 }
 // Variant roots stay in the document for native editing, validation and undo.
+export const testableLayers: Type[] = ["Section", "Button", "Widget"]
 export function layerPairs(d: Doc) {
   if (d.kind !== "page") return []
   const originals = walk(d.nodes.filter((n) => !n.p.abOriginal))
   return d.nodes.flatMap((b) => {
-    if (!b.p.abOriginal || !["Section", "Button"].includes(b.type)) return []
+    if (!b.p.abOriginal || !testableLayers.includes(b.type)) return []
     const a = originals.find((n) => n.id === b.p.abOriginal && n.type === b.type)
     return a ? [{ a, b }] : []
   })

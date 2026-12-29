@@ -1157,8 +1157,8 @@
     align-content: start;
     padding: 17px 9px;
     width: 64px;
-    border-right: 1px solid #dcdce1;
-    background: #e8e8ec;
+    border-right: 1px solid var(--rail-line, #dcdce1);
+    background: var(--rail-bg, #e8e8ec);
   }
   .ws:not(.ws-global)[data-compact="false"] .ws-body .ws-rail span:not(.md-bot) {
     display: none;
@@ -1217,4 +1217,40 @@
  .ws .ws-dialog-nav .ws-context {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
  .ws .ws-dialog-nav .ws-context :is(b,.ws-rule) {display:none}
  .ws .ws-dialog-nav .ws-context :is(a,.ws-site){min-height:26px;padding:2px;font-size:12px;gap:4px}
+}
+
+/* Global navigation in the mobile drawer */
+.ws .ws-mobile-workspace {
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  flex:1;
+  gap:clamp(7px,1.4dvh,16px);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.ws .ws-mobile-workspace > div {display:grid;gap:2px;min-width:0}
+.ws .ws-mobile-workspace :is(a,button) {
+  min-height:clamp(36px,5.2dvh,48px);
+  color:var(--ink);
+  text-decoration:none;
+  padding:6px 12px;
+}
+.ws .ws-mobile-workspace :is(span,a) {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.ws .ws-mobile-workspace :is(.wm-links,.wm-sites,.wm-person) {border-top:1px solid var(--line);padding-top:8px}
+.ws .ws-mobile-workspace .wm-person {margin-top:auto;min-width:0;width:100%;text-align:left}
+.ws .ws-mobile-workspace i {display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:#ffe5cf;color:#8f3500;font-style:normal}
+.ws .ws-mobile-workspace button:not(.wm-search) svg {margin-left:auto}
+.ws .ws-mobile-workspace .wm-sites button {font-size:12px;color:var(--subtle);min-height:30px}
+.ws .ws-mobile-workspace .wm-search {background:var(--paper);color:var(--subtle);border:1px solid var(--line)}
+.ws .ws-mobile-workspace a[aria-current] {background:var(--raised,white);box-shadow:0 2px 6px #0001}
+.ws .ws-mobile-workspace a[aria-current] svg {color:var(--highlight,#c44e00)}
+@media(max-height:740px){
+  .ws .wm-sites a:nth-of-type(n+2) {display:none}
+}
+@media(max-height:630px){
+  .ws .wm-sites a,.ws .ws-mobile-workspace .wm-links {display:none}
+}
+@media(max-height:440px){
+  .ws .ws-mobile-workspace .wm-sites,.ws .ws-mobile-workspace .wm-person {display:none}
+  .ws .ws-mobile-workspace {overflow:auto}
 }

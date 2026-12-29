@@ -150,8 +150,15 @@
       box-shadow 0.16s;
   }
 }
-.ws[data-mode="dark"],
-.ws-options[data-mode="dark"] {
+.ms .ps:has(.ws[data-mode=dark]) > dialog.act-confirm,
+:is(.ws, .setup-existing, .ws-options, .ov-more-menu, .media-bucket, .mb-replacement)[data-mode="dark"] {
+  --rail-line: #393a44;
+  --rail-bg: #1d1e25;
+  --highlight: #bcb1ff;
+  --selected: #373051;
+  --pressed: #414250;
+  --danger: #ff9a9f;
+  --control-line: #50515f;
   color-scheme: dark;
   --paper: #17181d;
   --ink: #f2f2f7;
@@ -202,7 +209,7 @@
     .setup-header,
     .setup-fields,
     .ws-settings-card,
-    [data-slot="card"],
+    [data-slot="card"]:not(.md-site *),
     .ov-links > a,
     .ws-options,
     .ps-table tr,
@@ -373,4 +380,227 @@
 }
 .ms .ws[data-mode="dark"] .ps-merchant .ps-sales b {
   color: var(--ink);
+}
+
+/* Workspace chrome only. Embedded websites keep their own palette. */
+.ws[data-mode="dark"] {
+  --destructive: #e55763;
+  --accent-foreground: var(--ink);
+  --ring: var(--highlight);
+  scrollbar-color: var(--control-line) transparent;
+}
+.ws[data-mode="dark"] .ws-body > .ws-nav .ws-rail {
+  background: var(--rail-bg);
+  border-color: var(--rail-line);
+}
+.ws[data-mode="dark"] .ws-head .ws-avatar,
+.ws[data-mode="dark"] :is(.ws-person > span, .ws-nav a i, .pt-line .pt-monogram) {
+  color: #ffbf97;
+  background: #482e24;
+}
+.ws[data-mode="dark"] :is(.ws-nav a:nth-of-type(even) i,.pt-line .pt-monogram[data-tint="1"]) {
+  background: #293a55;
+  color: #bad6ff;
+}
+.ws[data-mode="dark"] .pt-line .pt-monogram[data-tint="2"] {
+  background: #253f38;
+  color: #95e9cc;
+}
+.ws[data-mode="dark"] .pt-line .pt-monogram[data-tint="3"] {
+  background: var(--selected);
+  color: #dbd3ff;
+}
+.ws[data-mode="dark"] .ws-head .ws-avatar:hover:not(:disabled),
+.ws[data-mode="dark"] .ws-head .ws-avatar[aria-expanded=true] {
+  background: #674333;
+  color: #ffdfc8;
+}
+.ws[data-mode="dark"] .ws-body .ws-nav a[aria-current],
+.ws[data-mode="dark"] .ws-settings > nav :is(a,button):is([aria-current=page],[aria-pressed=true]),
+.ws[data-mode="dark"] .ws-layout-choice button[aria-pressed=true],
+.ws-options[data-mode="dark"] .ws-option[data-state=checked] {
+  background: var(--selected);
+  color: var(--ink);
+  box-shadow: none;
+  border-color: var(--highlight);
+}
+.ws[data-mode=dark] .ws-nav a[aria-current] svg,
+.ws[data-mode=dark] .ws-settings > nav :is([aria-current],[aria-pressed=true]) svg,
+.ws-options[data-mode=dark] .ws-option svg,
+.ws[data-mode=dark] .pt :is(.ov-grid span,.ov-links > a) svg:first-child { color: var(--highlight); }
+.ws[data-mode=dark] :is(.ws-pop,.ws-dropdown,.ws-profile section,.team-inbox,.pt-sk-banner,.pt-sk-table,.pt-sk-stats > div),
+.ws[data-mode=dark] .ws-pop.ws-dialog-nav[open],
+.ws[data-mode=dark] .pt .ov-summary summary,
+.ws[data-mode=dark] .pt .ov-buttons button.ov-more,
+.ws[data-mode=dark] .pt .ov-reco > div:first-child button,
+.ws[data-mode=dark] .pt .pt-doc-settings,
+.ws[data-mode=dark] .ws-settings :is(.bg-white,[data-variant=outline]),
+.ov-more-menu[data-mode=dark] {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.ws[data-mode=dark] .ws-main .ws-settings > nav { background: transparent; border-color: var(--line); }
+.ws[data-mode=dark] .ws-main :is(.ws-settings-card,.ws-profile section,.ws-settings [data-slot=card]) {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+.ws[data-mode=dark] .ws-main :is(.ws-profile dt,.ws-person small,.pt-list h2 small,.pt-line:nth-child(2),.pt-none,.ov-counts) {
+  color: var(--subtle);
+}
+.ws[data-mode=dark] .ws-main .pt-content .ov-counts b { color: var(--ink); }
+.ws[data-mode=dark] .ov-counts [data-state=Published]::before { background: #50d7aa; }
+.ws[data-mode=dark] .ov-counts [data-state=Changes]::before { background: #fbb562; }
+.ws[data-mode=dark] .ov-chart i[data-empty=true],
+.ws[data-mode=dark] .ov-grid progress { background: var(--control-line); }
+.ws[data-mode=dark] .ov-grid progress::-webkit-progress-bar { background: var(--control-line); }
+.ws[data-mode=dark] .ov-grid progress::-webkit-progress-value { background: var(--purple); }
+.ws[data-mode=dark] .ov-grid progress::-moz-progress-bar { background: var(--purple); }
+.ws[data-mode=dark] .pt .ov-summary[open] summary { border-color: var(--control-line); }
+.ws[data-mode=dark] .ws-main :is(.ov-cms-create a,.ws-choice,.pt-action,.pt-doc-settings,.act-trigger,.ps-search):not(.md-site *),
+.ws[data-mode=dark] .ws-pop input,
+.ws[data-mode=dark] .ws-main select:not(.md-site *) {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--control-line);
+}
+.ws[data-mode=dark] :is(.act-menu,dialog.act-confirm) { color-scheme: dark; }
+.ws[data-mode=dark] dialog.act-confirm :is(h2,button:not(.act-danger)),
+.ms .ps:has(.ws[data-mode=dark]) > dialog.act-confirm :is(h2,button:not(.act-danger)) {
+  color: var(--ink);
+  border-color: var(--control-line);
+}
+.ws[data-mode=dark] dialog.act-confirm p { color: var(--subtle); }
+.ws[data-mode=dark] :is(.pt,.ps-main,.ps-details) .act-menu hr { border-color: var(--line); }
+.ws[data-mode=dark] .ws-main .pt-content .pt-card > div:is(:hover,:focus-within),
+.ws[data-mode=dark] .ws-main .pt-list .pt-line:not(:nth-child(2)):focus-within,
+.ws[data-mode=dark] .ws-main .pt :is(.ov-buttons .ov-more,.ov-summary summary,.pt-doc-settings,.ov-cms-create a,.pt-action,.ov-reco button):is(:hover,:focus-visible,[data-state=open]):not(:disabled),
+.ws[data-mode=dark] .ws-main :is(.act-trigger,button.ws-choice):is(:hover,:focus-visible,[data-state=open],:has(+ .act-menu:popover-open)),
+.ws[data-mode=dark] .ws-main .act-menu :is(button,a):is(:hover,:focus-visible),
+.ws[data-mode=dark] dialog.act-confirm button:hover:not(.act-danger),
+.ws[data-mode=dark] .ws-pop :is(button,a):hover:not(:disabled),
+.ws[data-mode=dark] .ws-dropdown.ws-account :is(button,a):hover:not(:disabled),
+.ws[data-mode=dark] .ws-main .ws-settings :is(.bucket-launch,button[data-variant=outline],.ws-id button):hover:not(:disabled),
+.ws-options[data-mode=dark] .ws-option[data-highlighted],
+.ov-more-menu[data-mode=dark] a:is(:hover,:focus-visible) {
+  background: var(--raised);
+  color: var(--ink);
+  border-color: var(--control-line);
+}
+.ws[data-mode=dark] .ws-main .pt-content .pt-doc:hover { background: transparent; }
+.ws[data-mode=dark] .ws-main :is(.pt-primary,.ws-save,.ms-blue):is(:hover,:focus-visible):not(:disabled) {
+  background: #7661e2;
+  color: white;
+}
+.ws[data-mode=dark] .ws-main :is(.pt-primary,.ws-save,.ms-blue):active:not(:disabled) { background: #5842be; }
+.ws[data-mode=dark] :is(.ws-nav,.ws-pop,.pt,.ws-settings,.market,.ps-main,.ps-details) :is(button,a,summary):active:not(:disabled,.md-site *,.pt-primary,.ws-save,.ms-blue,[data-offer],.act-danger) {
+  background-color: var(--pressed);
+}
+.ws[data-mode=dark] :is(button,a,input,select,textarea,summary,[tabindex]):focus-visible:not(.md-site *,.setup-page *),
+.ov-more-menu[data-mode=dark] a:focus-visible,
+dialog.media-bucket[data-mode=dark] :focus-visible {
+  outline: 2px solid var(--highlight);
+  outline-offset: -2px;
+}
+.ws[data-mode=dark] :is(.ws-main,.ws-pop) :is(button,input,textarea,select):disabled:not(.md-site *) {
+  opacity: .58;
+  cursor: not-allowed;
+}
+.ws[data-mode=dark] :is(input,textarea):not(.md-site *)::placeholder { color: #9799aa; opacity: 1; }
+.ws[data-mode=dark] .ws-main :is(input,textarea,select):focus:not(.md-site *) { border-color: var(--highlight); }
+.ws[data-mode=dark] .ws-main :is(input,textarea,select)[aria-invalid=true]:not(.md-site *) { border-color: var(--danger); }
+.ws[data-mode=dark] .ws-main :is(.ws-settings,.pt,.ps-main,.ps-details) :is(.destructive,.text-red-700,[role=alert]):not(.md-site *),
+.ws[data-mode=dark] .ws-main .act-menu .destructive:is(:hover,:focus-visible) { color: var(--danger); }
+.ws[data-mode=dark] .ws-settings .text-emerald-800 { color: #85e6bd; }
+.ws[data-mode=dark] .ws-settings .text-amber-800 { color: #ffd08b; }
+.ws[data-mode=dark] .ws-settings .bg-emerald-50,
+.ws[data-mode=dark] .market-grid button[data-added=true] { background: #193e35; color: #85e6bd; }
+.ws[data-mode=dark] .ws-settings .bg-zinc-100 { background: var(--raised); }
+.ws[data-mode=dark] .ws-main .ws-settings .bg-red-50,
+.ws[data-mode=dark] .ws-main .act-menu .destructive:hover { background: #49232c; border-color: #884350; }
+.ws[data-mode=dark] .market button[aria-pressed=true]:not(.setup *),
+.ws[data-mode=dark] .market button.market-install[data-added=false] {
+  color: white;
+  background: #6955d7;
+  border-color: #8374db;
+}
+.ws[data-mode=dark] .market :is(button,a):hover:not(:disabled,.setup *,.md-site *) { border-color: var(--highlight); }
+.ws[data-mode=dark] .ws-status[data-status=Changes] { background: #48351c; color: #ffd18c; }
+.ws[data-mode=dark] .ws-main .pt :is(.ov-info,.pt-strip) :is(a,button):hover { color: #e2dcff; }
+.ws[data-mode=dark] .ws-main .pt .ov-grid > a:hover,
+.ws[data-mode=dark] .ws-main .pt .ov-links > a:hover { border-color: #67647c; }
+.ws[data-mode=dark] .ws-main .pt .pt-doc-settings:hover svg,
+.ws[data-mode=dark] .ws-main .pt .ov-summary .pt-doc a:hover { color: var(--highlight); }
+.ws[data-mode=dark] .ws-main :is(.ws-settings,.ws-profile) {
+  --secondary: var(--raised);
+  --secondary-foreground: var(--ink);
+  --accent: var(--raised);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+}
+.ws[data-mode=dark] .ws-settings .ws-settings-card :is(.ws-save,[data-slot=button][data-variant=default]):not(:disabled),
+.ws[data-mode=dark] .ws-main .team-access .ta-primary { color: white; background: #6955d7; }
+.ws[data-mode=dark] .ws-settings .ws-settings-card .ws-save:not(:disabled):hover { background: #7661e2; }
+.ws[data-mode=dark] .ws-settings .ws-settings-card [role=switch][aria-checked=true] { background: #6955d7; }
+.ws[data-mode=dark] .ws-settings [role=switch] [data-slot=switch-thumb] { background: white; }
+.ws[data-mode=dark] .ws-main .ws-settings :is(.text-red-700,.text-destructive) { color: var(--danger); }
+.ws[data-mode=dark] .ws-main .ws-settings .bg-red-50:hover { background: #602532; }
+.ws[data-mode=dark] .team-access [role=status] { color: #9de8d1; background: #203b35; }
+.ws[data-mode=dark] .ws-account .ws-theme button[aria-pressed=true] svg { color: var(--highlight); }
+.ws[data-mode=dark] .ws-account .ws-layout-choice button[aria-pressed=true] { box-shadow: inset 0 0 0 1px #766bbb; }
+.ws[data-mode=dark] .ws-pop .ws-nav { background: var(--surface); }
+.ws[data-mode=dark] .ws-main .ws-settings > nav :is(a,button):hover { background: var(--raised); }
+.ws[data-mode=dark] .market-grid article { background: var(--surface); }
+.ws[data-mode=dark] .market button:not(.setup *,.md-site *):hover:enabled { box-shadow: inset 0 0 0 1px var(--highlight); }
+
+.ms .ps:has(.ws[data-mode=dark]) > dialog.act-confirm {
+  background: var(--surface);
+  border-color: var(--line);
+}
+.ms .ps:has(.ws[data-mode=dark]) > dialog.act-confirm p:not([role=alert]),
+.ws[data-mode=dark] .ws-settings :is(.text-zinc-500,.text-zinc-600) { color: var(--subtle); }
+.ms .ps:has(.ws[data-mode=dark]) > dialog.act-confirm button:hover:not(.act-danger) { background: var(--raised); }
+.ms .ps .ws[data-mode=dark] :is(.forms-stage header,.forms-panel nav) button[aria-pressed=true] {
+  background: var(--selected);
+  color: var(--highlight);
+  box-shadow: inset 0 0 0 1px var(--purple);
+}
+
+/* Creation wizard and template controls surround an independently themed preview. */
+:is(.ws,.setup-existing)[data-mode=dark] .setup {
+  --setup-line: var(--line);
+  --setup-muted: var(--subtle);
+  --setup-action: #6552ce;
+  color: var(--ink);
+  background: var(--surface);
+}
+:is(.ws,.setup-existing)[data-mode=dark] .setup :is(
+  .setup-header,.setup-fields,.setup-address,.setup-accent > span,.setup-url span,
+  .setup-stage header button,.setup-stage header select,.catalog-title label,
+  .catalog-grid article,.catalog-filters button,.catalog-info .catalog-pick,
+  .catalog-live,.catalog-bar,.catalog-bar select,.catalog-devices
+) {
+  background: var(--surface);
+  border-color: var(--control-line);
+  color: var(--ink);
+}
+:is(.ws,.setup-existing)[data-mode=dark] .setup :is(.setup-stage,.catalog-results,.setup-hint) {
+  background: var(--paper);
+  color: var(--subtle);
+}
+:is(.ws,.setup-existing)[data-mode=dark] .setup :is(
+  .setup-header [aria-current],.catalog-title input,.catalog-info small,.catalog footer .catalog-current,.setup-address input
+) { color: var(--ink); }
+:is(.ws,.setup-existing)[data-mode=dark] .setup :is(
+  .setup-header,.setup-fields,.setup-stage header,.catalog-filters,.catalog-info,.catalog-bar,.pt-create footer
+) button:hover:enabled:not(.md-site *,.setup-page *) {
+  background: var(--raised);
+  color: var(--ink);
+  border-color: var(--highlight);
+}
+:is(.ws,.setup-existing)[data-mode=dark] .setup :is(.setup-fields,.setup-stage header,.catalog-filters,.catalog-info,.catalog-bar) button[aria-pressed=true] {
+  background: var(--selected);
+  color: var(--highlight);
+  border-color: var(--purple);
 }

@@ -1046,3 +1046,57 @@ button.agent-launch:focus-visible {
   outline: 2px solid #ffb47c;
   outline-offset: 2px;
 }
+
+/* The chat and the canvas each get the full usable viewport on phones. */
+html:has(.agent-dock[data-compact]), body:has(.agent-dock[data-compact]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.agent-studio.agent-dock[data-compact] {
+  position: fixed;
+  inset: var(--agent-top, 0px) 0 auto !important;
+  width: 100% !important;
+  max-width: none;
+  height: var(--agent-height, 100dvh) !important;
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  border-radius: 0;
+  z-index: 240;
+  transition: none;
+}
+.agent-dock[data-compact].agent-editor .agent-layout { display: flex; flex-direction: column; }
+.agent-dock[data-compact].agent-editor[data-preview=true] .agent-side { display: none; }
+.agent-dock[data-compact].agent-editor .agent-stage { flex: 1; }
+.agent-dock[data-compact] .agent-side { border: none; margin: 0; width: 100%; }
+.agent-dock[data-compact] .agent-side > header { height: 52px; padding: 0 8px; gap: 2px; }
+.agent-dock[data-compact] .agent-side > header strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.agent-dock[data-compact] .agent-side > header button { flex: none; width: 40px; height: 40px; }
+.agent-dock[data-compact] .agent-side :is(input,textarea,select),
+.agent-dock[data-compact] .dash-chats input { font-size: 16px; }
+.agent-dock[data-compact] .agent-thread { overscroll-behavior: contain; min-height: 0; overflow-y: auto; }
+.agent-dock[data-compact] .agent-compose {
+  box-sizing: border-box;
+  flex: none;
+  width: calc(100% - 20px);
+  margin: 6px auto 10px;
+  padding: 9px;
+}
+.agent-dock[data-compact] .agent-compose > div:last-child { gap: 2px; }
+.agent-dock[data-compact] .agent-compose button { padding-inline: 5px; min-height: 36px; }
+.agent-dock[data-compact] .agent-compose textarea { max-height: min(120px, calc(var(--agent-height) * .22)); }
+.agent-dock[data-compact] .agent-config { overflow-y: auto; max-height: calc(100% - 28px); }
+.agent-dock[data-compact] .agent-stage > header {
+  display: flex;
+  flex-wrap: wrap;
+  height: auto;
+  padding: 6px;
+  gap: 3px;
+}
+.agent-dock[data-compact] .agent-stage > header button { min-height: 36px; padding-inline: 7px; }
+.agent-dock[data-compact] .agent-stage > header button.bd-choice { flex: 1 1 calc(100% - 90px); max-width: none; }
+.agent-dock[data-compact] .agent-stage .agent-surface { padding: 0; }
+.agent-dock[data-compact] .agent-page { border-radius: 0; }
+@container (max-width: 355px) {
+  .agent-side > header .md-bot { display: none; }
+  .agent-compose button.agent-model { flex: 1; overflow: hidden; }
+}

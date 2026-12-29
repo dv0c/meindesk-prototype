@@ -1,4 +1,6 @@
 "use client"
+import "./preferences.css"
+import {usePreferences} from "./Preferences"
 import { MediaContextMenu, MediaLibraryArea } from "./MediaContextMenu"
 import { replacementFor } from "./replaceImage"
 import { ImageStudioButton } from "@/article-editor/ImageStudioButton"
@@ -94,6 +96,7 @@ export function MediaBucket({
   onGallery,
   close,
 }: Props & { close: () => void }) {
+  const {dark}=usePreferences()
   const ref = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const [library, set] = useState<MediaLibrary>()
@@ -537,6 +540,7 @@ export function MediaBucket({
   }
   return (
     <dialog
+      data-mode={dark?"dark":"light"}
       className="media-bucket"
       aria-label="Media Bucket"
       ref={ref}
@@ -1308,6 +1312,7 @@ function ReplaceFromComputer({
   replace: (file: File, version: string) => Promise<void>
   disabled: boolean
 }) {
+  const {dark}=usePreferences()
   const input = useRef<HTMLInputElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const [file, choose] = useState<File>()
@@ -1386,6 +1391,7 @@ function ReplaceFromComputer({
       {file &&
         createPortal(
           <dialog
+            data-mode={dark?"dark":"light"}
             className="mb-replacement"
             aria-label="Replace image"
             ref={dialog}

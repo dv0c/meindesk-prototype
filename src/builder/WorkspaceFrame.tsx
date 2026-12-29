@@ -1,4 +1,6 @@
 "use client"
+import {websiteSettings} from "./websiteSettings"
+import {SiteIcon} from "./SiteIcon"
 import { DashboardAgent } from "./DashboardAgent"
 import { WorkspaceSearch } from "./WorkspaceSearch"
 import {Promotions} from "./Promotions"
@@ -18,6 +20,7 @@ import {
   Database,
   FileInput,
   Globe,
+  GraduationCap,
   Home,
   LayoutDashboard,
   LayoutTemplate,
@@ -52,7 +55,7 @@ export const tools = {
   store: Store,
   developers: Code2,
 }
-export type SiteOption = { id: string; title: string; owner: boolean }
+export type SiteOption = { favicon?:string; id: string; title: string; owner: boolean }
 export type WorkspaceAccount = { name: string; email?: string | null; sites: SiteOption[] }
 type DocLink = { id: string; kind: string; title: string }
 type Section = StudioName | "marketplace" | "home" | "websites" | "profile" | "overview" | "settings"
@@ -146,7 +149,14 @@ export function WorkspaceFrame({
   useEffect(() => {
     document.title = [t(label), !global && site?.title, "Prototype"].filter(Boolean).join(" · ")
   }, [label, site?.title, global, t])
+  const accountLinks = [
+    {label:"Security", href:"/dashboard/account?tab=Security", icon:ShieldCheck, category:"Settings"},
+    {label:"Developer settings", href:"/dashboard/account?tab=Developer", icon:Code2, category:"Settings"},
+    {label:"Tutorials", href:"/dashboard/account?tab=Tutorials", icon:GraduationCap, category:"Settings"},
+    {label:"Website access", href:"/dashboard/account?tab=Access", icon:Users, category:"Settings"},
+  ]
   const choices = [
+    ...accountLinks,
     {label:"Marketplace",href:"/dashboard/marketplace",icon:Store,kind:"Navigation"},
     { label: "Home", href: "/dashboard", icon: Home,kind:"Navigation" },
     { label: "Account settings", href: "/dashboard/account", icon: UserRound, category:"Settings" },
@@ -163,12 +173,9 @@ export function WorkspaceFrame({
               icon: tools[k],
             })),
           { label: "Analytics", href: base+"?panel=analytics", icon: ChartNoAxesColumn },
-          { label: "Settings", href: base+"?panel=settings", icon: Settings },
-          { label: "Website settings", href: base + "/projects/settings", icon: Settings },
-          ...["Domains", "Team", "Webhooks"].map((label) => ({
-            label,
-            href: base + "/projects/settings/" + label.toLowerCase(),
-            icon: Settings,
+          {label:"Page settings",href:base+"?panel=settings",icon:PanelsTopLeft},
+          ...websiteSettings(site.id).map(({title,key,href})=>({
+            label:key==="Settings"?"Website settings":title,href,icon:Settings,category:"Settings",
           })),
           {
             label: "Pages",
@@ -274,6 +281,12 @@ export function WorkspaceFrame({
     fit()
     return ()=>{observer.disconnect();changes.disconnect()}
   },[compact,section,dialog])
+  const workspaceLinks = <>
+        {link("home", "/dashboard", "Home", Home)}
+        {link("websites", "/dashboard?websites=1", "Websites", Globe)}
+        {link("marketplace","/dashboard/marketplace","Marketplace",Store)}
+        {link("profile", "/dashboard/account", "Account settings", UserRound)}
+  </>
   const nav = (mobile=false) => (
     <nav ref={mobile?undefined:sidebar} className="ws-nav" aria-label="Workspace">
       <button
@@ -290,10 +303,7 @@ export function WorkspaceFrame({
       </button>
       <div className="ws-rail">
         {!mobile && <div className="dash-agent-slot" data-agent-ignore />}
-        {link("home", "/dashboard", "Home", Home)}
-        {link("websites", "/dashboard?websites=1", "Websites", Globe)}
-        {link("marketplace","/dashboard/marketplace","Marketplace",Store)}
-        {link("profile", "/dashboard/account", "Account settings", UserRound)}
+        {workspaceLinks}
       </div>
       <div className="ws-context">
         {global && current !== "profile" && account.sites.length > 0 && (
@@ -306,7 +316,7 @@ export function WorkspaceFrame({
                 aria-label={s.title}
                 title={compact ? s.title : undefined}
               >
-                <i aria-hidden>{s.title.slice(0, 1).toUpperCase()}</i>
+                <i aria-hidden><SiteIcon src={s.favicon} size={16}>{s.title.slice(0, 1).toUpperCase()}</SiteIcon></i>
                 <span>{s.title}</span>
               </a>
             ))}
@@ -322,13 +332,13 @@ export function WorkspaceFrame({
                 onClick={() => open("switch")}
                 aria-label={"Switch website, " + site.title}
               >
-                <Globe />
+                <SiteIcon src={site.favicon}><Globe /></SiteIcon>
                 <strong>{site.title}</strong>
                 <ChevronDown />
               </button>
             ) : (
               <div className="ws-site">
-                <Globe />
+                <SiteIcon src={site.favicon}><Globe /></SiteIcon>
                 <strong>{site.title}</strong>
               </div>
             )}
@@ -485,6 +495,26 @@ export function WorkspaceFrame({
       </button>
     </div>
   )
+  const mobileWorkspace = (
+    <nav className="ws-mobile-workspace" aria-label={t("Navigation")}>
+      <button className="wm-search" onClick={()=>open("search")}><Search/>{t("Quick search")}</button>
+      <div>{workspaceLinks}</div>
+      {account.sites.length > 0 && <div className="wm-sites">
+        <button onClick={()=>open("switch")}>{t("Your websites")} · {account.sites.length}<ChevronRight/></button>
+        {account.sites.slice(0,3).map(s=>
+          <a key={s.id} href={"/dashboard/"+s.id}>
+            <SiteIcon src={s.favicon} size={18}><Globe/></SiteIcon><span>{s.title}</span>
+          </a>
+        )}
+      </div>}
+      <div className="wm-links">
+        {accountLinks.map(({href,icon:Icon,label})=><a key={href} href={href}><Icon/>{t(label)}</a>)}
+      </div>
+      <button className="wm-person" onClick={()=>open("account")} aria-label={t("Account")}>
+        <i>{initial}</i><span>{account.name}</span><ChevronRight/>
+      </button>
+    </nav>
+  )
   const results = [
     ...(dialog === "search" ? choices.map((item:{label:string;href:string;icon:typeof Globe;category?:string;kind?:string})=>({...item,alias:item.label,category:item.category || (item.icon===Settings?"Settings":"Tools"),label:item.category==="Content"?item.label:t(item.label)})) : []),
     ...account.sites.map((s) => ({ label: s.title, href: "/dashboard/" + s.id, icon: Globe,category:"Websites" })),
@@ -582,7 +612,7 @@ export function WorkspaceFrame({
               <strong>{t(dialog==="nav"?"Navigation":"Account")}</strong>
               <button aria-label="Close" onClick={()=>open(null)}><X/></button>
             </div>
-            {dialog==="nav"?nav(true):dialog==="account"?accountPanel:null}
+            {dialog==="nav" ? (global ? mobileWorkspace : nav(true)) : dialog==="account" ? accountPanel : null}
           </div>
         )}
       </dialog>

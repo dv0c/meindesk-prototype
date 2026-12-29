@@ -1,3 +1,4 @@
+import { SettingsIntro } from "@/components/Settings/SettingsSidebar"
 import { openDocumentation } from "@/app/prototype/docs/create"
 import { docsPage } from "@/builder/docsTemplate"
 import { workspace } from "@/builder/repository"
@@ -18,14 +19,11 @@ export default async function ApiSettingsPage({ params }: { params: Promise<{ si
   const page = current && docsPage(current.docs)
   return (
     <div className="space-y-6">
-      <div>
-        <h3 className="text-lg font-medium">
-          <Ui text="API Connections" />
-        </h3>
-        <p className="text-sm text-muted-foreground">
-          <Ui text="Inspect published content and test endpoints for this project." />
-        </p>
-      </div>
+      <SettingsIntro
+        area="Connections"
+        title="API Connections"
+        hint="Inspect published content and test endpoints for this project."
+      />
 
       <form
         action={openDocumentation.bind(null, team.id)}

@@ -27,7 +27,7 @@ function subscribe(fn: () => void) {
     window.removeEventListener(key, fn)
   }
 }
-function save(lang: string, theme: string) {
+export function savePreferences(lang: string, theme: string) {
   cached = lang + ":" + theme
   try {
     localStorage.setItem(key, cached)
@@ -80,7 +80,7 @@ export function PreferenceControls() {
               lang={code}
               aria-pressed={lang === code}
               onClick={() => {
-                save(code, theme)
+                savePreferences(code, theme)
                 setOpen(false)
               }}
             >
@@ -106,7 +106,7 @@ export function PreferenceControls() {
               title={t(label)}
               aria-label={t(label)}
               aria-pressed={theme === id}
-              onClick={() => save(lang, id)}
+              onClick={() => savePreferences(lang, id)}
             >
               <Icon />
             </button>

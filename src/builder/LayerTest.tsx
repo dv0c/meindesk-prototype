@@ -1,13 +1,15 @@
-import { copy, find, layerPairs, uid, type Doc, type Block } from "./model"
+import { testableLayers, copy, find, layerPairs, uid, type Doc, type Block } from "./model"
 
 export function LayerTest({
   page,
+  widget,
   layer,
   update,
   choose,
   setup,
 }: {
   page: Doc
+  widget?: Doc
   layer: Block
   update: (fn: (page: Doc) => void) => void
   choose: (id: string, active: string) => void
@@ -19,12 +21,17 @@ export function LayerTest({
   const editingB = pair && !!find([pair.b], layer.id)
   if (
     !pair &&
-    (!["Button", "Section"].includes(layer.type) || pairs.some(({ a }) => find([layer], a.id)))
+    (!testableLayers.includes(layer.type) || pairs.some(({ a }) => find([layer], a.id)))
   )
     return null
   function create() {
     const b = copy([layer])[0]
     b.p.abOriginal = layer.id
+    if (layer.type === "Widget" && widget?.data.variants === "yes") {
+      const current = layer.p.variant || widget.nodes[0]?.id
+      const next = widget.nodes.find(n => n.id !== current)
+      if (next) b.p.variant = next.id
+    }
     update((d) => {
       const a = find(d.nodes, layer.id)!
       if (a.type === "Button") {

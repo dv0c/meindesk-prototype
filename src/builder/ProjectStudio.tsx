@@ -1,6 +1,6 @@
 import {FormDesigner,FormStage} from "./FormDesigner"
 
-import {Ui,useText} from "@/builder/Preferences"
+import {Ui,useText,usePreferences} from "@/builder/Preferences"
 import { StudioNotice } from "./StudioNotice"
 import { toast } from "sonner"
 import { WorkspaceSelect } from "@/builder/WorkspaceSelect"
@@ -110,6 +110,7 @@ type Props = {
   change: (fn: (docs: Library) => void) => void
   warn: (s: string) => void
   open: (id: string, created?: Doc) => void
+  openAgent?: (id: string) => void
   release: (id: string) => void
   status: string
   owner: boolean
@@ -129,6 +130,7 @@ export default function ProjectStudio({
   change,
   warn,
   open,
+  openAgent,
   release,
   status,
   owner,
@@ -136,6 +138,7 @@ export default function ProjectStudio({
 }: Props) {
   const { confirmation, deleteDocument } = useDocumentActions(docs, w, change)
   const t=useText()
+  const {dark}=usePreferences()
   const rows = Object.values(docs)
   const collections = rows.filter((x) => x.kind === "collection")
   const query = useSearchParams()
@@ -648,6 +651,7 @@ export default function ProjectStudio({
                       isLive,
                       select,
                       open: collectionIndex ? tab : open,
+                      openAgent,
                       duplicate,
                       remove,
                     }}
@@ -744,7 +748,7 @@ export default function ProjectStudio({
               : "Save to " + docs.site.title + "."
           }
           icon={icons[entity!] ?? FileText}
-          dark={false}
+          dark={dark}
           busy={false}
           close={() => add(undefined)}
         >

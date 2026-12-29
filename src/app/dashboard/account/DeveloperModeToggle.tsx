@@ -1,6 +1,5 @@
 "use client"
-import {Ui} from "@/builder/Preferences"
-
+import { Ui, useText } from "@/builder/Preferences"
 
 import { useSession } from "next-auth/react"
 import { Switch } from "@/components/ui/switch"
@@ -11,6 +10,7 @@ import { toggleDeveloperMode } from "@/lib/actions/user-actions"
 import { Loader2 } from "lucide-react"
 
 export function DeveloperModeToggle({ initialValue }: { initialValue: boolean }) {
+  const t = useText()
   const { update } = useSession()
   const [enabled, setEnabled] = useState(initialValue)
   const [loading, setLoading] = useState(false)
@@ -21,10 +21,10 @@ export function DeveloperModeToggle({ initialValue }: { initialValue: boolean })
     try {
       await toggleDeveloperMode(checked)
       await update({})
-      toast.success(checked ? "Developer mode enabled" : "Developer mode disabled")
+      toast.success(t(checked ? "Developer mode enabled" : "Developer mode disabled"))
     } catch (error) {
       setEnabled(!checked) // Revert
-      toast.error("Failed to update setting")
+      toast.error(t("Failed to update setting"))
     } finally {
       setLoading(false)
     }
@@ -41,12 +41,7 @@ export function DeveloperModeToggle({ initialValue }: { initialValue: boolean })
           {loading && <Loader2 className="inline ml-2 h-3 w-3 animate-spin" />}
         </div>
       </div>
-      <Switch
-        id="developer-mode"
-        checked={enabled}
-        onCheckedChange={handleToggle}
-        disabled={loading}
-      />
+      <Switch id="developer-mode" checked={enabled} onCheckedChange={handleToggle} disabled={loading} />
     </div>
   )
 }

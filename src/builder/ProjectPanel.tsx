@@ -27,7 +27,7 @@ import {
   BookOpen,
 } from "lucide-react"
 import { projectDetails } from "./projectDetails"
-import { saveAppearance } from "@/components/Settings/saveAppearance"
+import { appearanceChanges, persistAppearance, useAppearanceSync } from "@/components/Settings/appearanceSync"
 import { BucketButton } from "./MediaBucket"
 import { PrototypeLogo } from "./PrototypeLogo"
 import { fileSize } from "./media"
@@ -136,6 +136,7 @@ export function ProjectPanel({
   const demo = siteId === "try",
     analytics = panel === "analytics",
     base = back + "/projects/settings"
+  const [pageFilter, filterPages] = useState("")
   const [sections, toggleSections] = useState(false)
   const [tab, go] = useState("General"),
     [menu, expand] = useState(false),
@@ -144,6 +145,7 @@ export function ProjectPanel({
   const [saved, remember] = useState<Details>(),
     [draft, set] = useState<Details>()
   const pages = Object.values(docs).filter((d) => d.kind === "page")
+  const matchingPages = pages.filter(p => (p.title+" "+pathOf(p,docs)).toLowerCase().includes(pageFilter.trim().toLowerCase()))
   const page = pages.find((d) => "page:" + d.id === tab)
   const doc = page || docs.site
   const data = doc.data
@@ -151,6 +153,12 @@ export function ProjectPanel({
     change((next) => {
       next[doc.id].data[key] = value
     }, doc.id)
+  useAppearanceSync(analytics ? "" : siteId, ({ indexable, favicon, social }) => {
+    if (!saved) return
+    const fresh = { indexable, favicon, social }
+    set(current => current && ({ ...current, ...fresh, ...appearanceChanges(saved, current) }))
+    remember({ ...saved, ...fresh })
+  })
   const editable = demo || draft?.owner
   const dirty = JSON.stringify(saved) !== JSON.stringify(draft)
   useEffect(() => {
@@ -202,9 +210,9 @@ export function ProjectPanel({
         remember(next)
       }
       if (indexable !== saved.indexable || favicon !== saved.favicon || social !== saved.social) {
-        const result = await saveAppearance(siteId, { indexable, favicon, social })
+        const result = await persistAppearance(siteId, appearanceChanges(saved, draft))
         if (!result) throw Error()
-        next = { ...next, ...result }
+        next = { ...next, indexable: result.indexable, favicon: result.favicon, social: result.social }
       }
       remember(next)
       set(next)
@@ -222,7 +230,7 @@ export function ProjectPanel({
     }
   }
   function nav(name: string, Icon: typeof Home, label = name, tag = "") {
-    if (name === "Versions" && !historyDialog) return null
+    if ((name === "Versions" && !historyDialog) || (dashboard && unsupported[name])) return null
     return (
       <button
         key={name}
@@ -334,12 +342,15 @@ export function ProjectPanel({
       ) : (
         <>
           <aside>
+            {dashboard && <a className="pp-back-settings" href={base}>← Website settings</a>}
             <h4>Site</h4>
             {Object.entries(site).map(([name, icon]) => nav(name, icon))}
             <h4>Hosting</h4>
             {Object.entries(hosting).map(([name, icon]) => nav(name, icon))}
-            <h4>Page</h4>
-            {pages.map((p) =>
+            <h4>Pages · {matchingPages.length}</h4>
+            <input className="pp-page-filter" type="search" aria-label="Filter pages" placeholder="Filter pages" value={pageFilter} onChange={e=>filterPages(e.target.value)}/>
+            {!matchingPages.length && <p role="status">No pages found</p>}
+            {matchingPages.map((p) =>
               nav(
                 "page:" + p.id,
                 p.id === "home" ? Home : File,
@@ -441,6 +452,7 @@ export function ProjectPanel({
                   <p>
                     Language, layout and motion changes are saved as drafts. Publish to apply them.
                   </p>
+                  {!demo && <section>{tools("SEO & sharing","Title format, Google verification, robots.txt and sitemap.", "/dashboard/"+siteId+"/projects/settings/features")}</section>}
                   <h3>Images</h3>
                   <section>
                     {(["favicon", "social"] as const).map((key) => (

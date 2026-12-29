@@ -2,7 +2,7 @@
 import { requireAuth, requireSiteAccess } from "@/lib/security/route-auth"
 import { db } from "@/lib/db"
 import { mediaLibrary } from "./mediaStore"
-import type { Appearance } from "@/components/Settings/FeaturesSettings"
+import { appearance } from "./siteSeo"
 
 export async function projectDetails(siteId: string) {
   const { user } = await requireAuth()
@@ -21,7 +21,7 @@ export async function projectDetails(siteId: string) {
     }),
     mediaLibrary(siteId, user.id),
   ])
-  const a = (site.settings as { appearance?: Appearance } | null)?.appearance
+  const a = appearance(site.settings)
   return {
     analyticsConnected:
       (site.settings as { analyticsConnected?: boolean } | null)?.analyticsConnected !== false,
@@ -30,9 +30,9 @@ export async function projectDetails(siteId: string) {
     configured: !!process.env.TENANT_ROUTING_SECRET,
     description: site.description || "",
     owner: user.id === site.userId,
-    indexable: a?.indexable !== false,
-    favicon: a?.favicon || "",
-    social: a?.social || "",
+    indexable: a.indexable,
+    favicon: a.favicon,
+    social: a.social,
     plan: media.plan,
     used: media.used,
     limit: media.limit,
