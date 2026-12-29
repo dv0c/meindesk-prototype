@@ -1,0 +1,61 @@
+{
+  "$schema": "https://schema.railpack.com",
+  "steps": {
+    "install": {
+      "inputs": [
+        {
+          "step": "packages:mise"
+        },
+        {
+          "local": true,
+          "include": [
+            "package.json",
+            "package-lock.json",
+            "scripts/check-build-space.mjs"
+          ]
+        }
+      ],
+      "secrets": [],
+      "commands": [
+        "node scripts/check-build-space.mjs && PUPPETEER_SKIP_DOWNLOAD=true npm ci --include=dev --prefer-offline --no-audit --no-fund"
+      ]
+    },
+    "build": {
+      "variables": {
+        "MEINDESK_STANDALONE": "1"
+      }
+    },
+    "runtime": {
+      "inputs": [
+        {
+          "step": "build"
+        }
+      ],
+      "commands": [
+        "node scripts/prepare-runtime.mjs",
+        "npm pkg set \"scripts.start=HOSTNAME=0.0.0.0 node .next/standalone/server.js\""
+      ]
+    }
+  },
+  "deploy": {
+    "inputs": [
+      {
+        "step": "packages:mise",
+        "include": [
+          "/mise/shims",
+          "/mise/installs",
+          "/usr/local/bin/mise",
+          "/etc/mise/config.toml",
+          "/root/.local/state/mise"
+        ]
+      },
+      {
+        "step": "runtime",
+        "include": [
+          "package.json",
+          ".next/standalone"
+        ]
+      }
+    ]
+  }
+}

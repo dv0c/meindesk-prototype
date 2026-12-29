@@ -10,6 +10,7 @@ const frameAncestors =
   "'self' https://efindly.gr https://*.efindly.gr";
 
 const nextConfig: NextConfig = {
+  ...(process.env.MEINDESK_STANDALONE === "1" ? { output: "standalone" as const } : {}),
   env: {
     NEXT_PUBLIC_APP_VERSION:
       process.env.NEXT_PUBLIC_APP_VERSION || process.env.SOURCE_COMMIT || "1.0.0",
