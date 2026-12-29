@@ -42,6 +42,13 @@ test("dashboard autocomplete only suggests available routes", () => {
 test("overview preview routes and dashboard prompt fit the smallest context", () => {
   const id = "a".repeat(24)
   const map = routes(id)
+  assert.equal(dashboardCommand(id, "open site health")?.url, map.Overview)
+  assert.equal(dashboardCommand(id, "open website dashboard")?.url, map.Overview)
+  assert.equal(dashboardCommand(id, "open document saves")?.url, map.Overview)
+  for (const [command, panel] of [["hosting plan","hosting"],["website security","security"],["page speed","performance"]]) {
+    assert.equal(dashboardCommand(id,"open "+command)?.url,map.Overview+"?panel="+panel)
+  }
+  assert.equal(dashboardCommand(id,"open security")?.url,"/dashboard/account?tab=Security")
   assert.equal(map["Preview panel"], map.Overview + "?panel=preview")
   assert.equal(map["Links panel"], map.Overview + "?panel=links")
   const prompt = readFileSync("src/app/api/dashboard/agent/route.ts", "utf8").split("`")[1]

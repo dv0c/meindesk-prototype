@@ -1,5 +1,9 @@
+import { ready } from "@/lib/site-domains"
+import { sitePanelKeys } from "./sitePanels"
+import { SiteServices } from "./SiteServices"
+import { WorkspaceFrame } from "./WorkspaceFrame"
 import { receivedInvitations } from "@/lib/actions/team-actions"
-import { appearance } from "./siteSeo"
+import { appearance, imageUrl } from "./siteSeo"
 import { publishedSiteUrl } from "@/builder/workspaceAccount"
 import { getAuthSession } from "@/lib/auth"
 import { db } from "@/lib/db"
@@ -36,14 +40,14 @@ export default async function DashboardServer({
   const userId = session.user.id
   const sites = await db.site.findMany({
     where: { OR: [{ userId }, { members: { some: { id: userId } } }] },
-    select: { id: true, title: true, subdomain: true, url: true, userId: true, settings:true },
+    select: { id: true, title: true, subdomain: true, url: true, userId: true, settings: true },
     orderBy: { createdAt: "desc" },
   })
   if (id && !sites.some((s) => s.id === id)) notFound()
   if (id && panel === "links") {
-    const site=sites.find(s=>s.id===id && s.userId===userId)
-    if(!site) notFound()
-    return <PreviewLinks key={id} siteId={id} title={site.title}/>
+    const site = sites.find((s) => s.id === id && s.userId === userId)
+    if (!site) notFound()
+    return <PreviewLinks key={id} siteId={id} title={site.title} />
   }
   if (id && panel === "preview") {
     const initial = await workspace(id)
@@ -85,10 +89,7 @@ export default async function DashboardServer({
     const initial = await workspace(id)
     if (!initial?.docs.site)
       redirect(
-        "/dashboard/" +
-          id +
-          "/projects/" +
-          (panel === "settings" ? "settings" : "website/analytics"),
+        "/dashboard/" + id + "/projects/" + (panel === "settings" ? "settings" : "website/analytics"),
       )
     return (
       <DashboardPanel
@@ -116,6 +117,58 @@ export default async function DashboardServer({
       status: state?.release ? "Published" : state ? "Draft" : "Set up",
     }
   })
+  const selected = projects.find((project) => project.id === id)
+  const section = sitePanelKeys.find((key) => key === panel)
+  if (selected && section) {
+    const ownerId = sites.find((site) => site.id === selected.id)!.userId
+    const where = ownerId ? { siteId: selected.id, ownerId } : null
+    const [usage, bindings, events, members] = await Promise.all([
+      section === "hosting" ? mediaUsage(selected.id) : undefined,
+      section === "security" && where ? db.domainBinding.findMany({ where, orderBy: { host: "asc" } }) : [],
+      section === "security" && selected.owner && where
+        ? db.domainEvent.findMany({
+            where,
+            orderBy: { at: "desc" },
+            take: 12,
+            select: { host: true, message: true, at: true },
+          })
+        : [],
+      section === "security" && selected.owner
+        ? db.site.findUnique({
+            where: { id: selected.id },
+            select: { _count: { select: { members: true } } },
+          })
+        : null,
+    ])
+    return (
+      <WorkspaceFrame
+        section={section}
+        site={selected}
+        account={{
+          name: session.user.name || session.user.email || "Account",
+          email: session.user.email,
+          sites: projects,
+        }}
+      >
+        <SiteServices
+          key={selected.id + section}
+          section={section}
+          site={selected}
+          usage={usage}
+          members={members?._count.members}
+          domains={bindings.map((row) => ({
+            host: row.host,
+            active: ready(row),
+            dns: row.address,
+            verified: row.txt,
+            expires: row.certificateEnd?.toISOString(),
+            checked: row.checkedAt?.toISOString(),
+          }))}
+          events={events.map((row) => ({ ...row, at: row.at.toISOString() }))}
+        />
+      </WorkspaceFrame>
+    )
+  }
   const recent = await db.studioVersion.findFirst({
     where: {
       siteId: { in: id ? [id] : projects.map((p) => p.id) },
@@ -126,7 +179,8 @@ export default async function DashboardServer({
     select: { id: true, siteId: true, snapshot: true },
   })
   const today = Math.floor(Date.now() / 86400000)
-  const [w, usage, activity] = id
+  const owner = sites.find((site) => site.id === id)?.userId
+  const [w, usage, activity, domains] = id
     ? await Promise.all([
         workspace(id),
         mediaUsage(id),
@@ -138,8 +192,9 @@ export default async function DashboardServer({
           },
           select: { createdAt: true },
         }),
+        owner ? db.domainBinding.findMany({ where: { siteId: id, ownerId: owner } }) : [],
       ])
-    : ([null, undefined, []] as const)
+    : ([null, undefined, [], []] as const)
   const days = Array<number>(7).fill(0)
   for (const entry of activity) {
     const index = Math.floor(entry.createdAt.getTime() / 86400000) - today + 6
@@ -156,17 +211,23 @@ export default async function DashboardServer({
     count("product"),
   ]
   const last = recent?.snapshot as unknown as { id: string; kind: Kind; title: string } | undefined
-  const map = states.find((s) => s.siteId === recent?.siteId)?.draft as
-    Record<string, string> | undefined
+  const map = states.find((s) => s.siteId === recent?.siteId)?.draft as Record<string, string> | undefined
   const page = last && map?.[last.id] === recent?.id ? last : undefined
   return (
     <Dashboard
+      key={id}
+      domains={{ total: domains.length, active: domains.filter(ready).length }}
       invitations={id ? [] : await receivedInvitations()}
       developer={!!session.user.developerMode}
       email={session.user.email}
       name={session.user.name || session.user.email || "Account"}
       sites={projects}
       active={id}
+      cover={
+        imageUrl(w?.docs.home?.data.social) ||
+        imageUrl(w?.docs.home?.data.cover) ||
+        appearance(sites.find((site) => site.id === id)?.settings).social
+      }
       stats={stats}
       usage={usage}
       days={days}

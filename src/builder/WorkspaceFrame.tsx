@@ -1,4 +1,5 @@
 "use client"
+import { sitePanels, sitePanelKeys, sitePanelPath, type SitePanel } from "./sitePanels"
 import {websiteSettings} from "./websiteSettings"
 import {SiteIcon} from "./SiteIcon"
 import { DashboardAgent } from "./DashboardAgent"
@@ -35,7 +36,7 @@ import {
   PanelLeftOpen,
   PenLine,
   Search,
-  ChartNoAxesColumn,
+  ChartNoAxesColumn, Server, Gauge,
   Settings,
   Store,
   X,
@@ -58,7 +59,8 @@ export const tools = {
 export type SiteOption = { favicon?:string; id: string; title: string; owner: boolean }
 export type WorkspaceAccount = { name: string; email?: string | null; sites: SiteOption[] }
 type DocLink = { id: string; kind: string; title: string }
-type Section = StudioName | "marketplace" | "home" | "websites" | "profile" | "overview" | "settings"
+const panelIcons = { hosting: Server, performance: Gauge, security: ShieldCheck }
+type Section = SitePanel | StudioName | "marketplace" | "home" | "websites" | "profile" | "overview" | "settings"
 const groups: { label: string; items: StudioName[] }[] = [
   { label: "Website", items: ["builder", "cms", "widgets", "theme", "design"] },
   { label: "Manage", items: ["forms", "store", "developers"] },
@@ -145,7 +147,7 @@ export function WorkspaceFrame({
             ? "Overview"
             : current === "settings"
               ? "Website settings"
-              : studios[current]
+              : ({...studios, ...sitePanels})[current]
   useEffect(() => {
     document.title = [t(label), !global && site?.title, "Prototype"].filter(Boolean).join(" · ")
   }, [label, site?.title, global, t])
@@ -172,6 +174,7 @@ export function WorkspaceFrame({
               href: studioPath(site.id, k),
               icon: tools[k],
             })),
+          ...sitePanelKeys.map(key => ({label:sitePanels[key], href:sitePanelPath(site.id,key), icon:panelIcons[key]})),
           { label: "Analytics", href: base+"?panel=analytics", icon: ChartNoAxesColumn },
           {label:"Page settings",href:base+"?panel=settings",icon:PanelsTopLeft},
           ...websiteSettings(site.id).map(({title,key,href})=>({
@@ -265,7 +268,7 @@ export function WorkspaceFrame({
   const sidebar = useRef<HTMLElement>(null)
   React.useLayoutEffect(() => {
     const node=sidebar.current
-    if(!node) return
+    if(!node || !global) return
     const fit=()=>{
       if(!node.clientHeight) return
       node.removeAttribute("data-fit")
@@ -280,7 +283,7 @@ export function WorkspaceFrame({
     changes.observe(node,{childList:true,subtree:true,characterData:true})
     fit()
     return ()=>{observer.disconnect();changes.disconnect()}
-  },[compact,section,dialog])
+  },[compact,section,dialog,global])
   const workspaceLinks = <>
         {link("home", "/dashboard", "Home", Home)}
         {link("websites", "/dashboard?websites=1", "Websites", Globe)}
@@ -288,7 +291,7 @@ export function WorkspaceFrame({
         {link("profile", "/dashboard/account", "Account settings", UserRound)}
   </>
   const nav = (mobile=false) => (
-    <nav ref={mobile?undefined:sidebar} className="ws-nav" aria-label="Workspace">
+    <nav ref={mobile?undefined:sidebar} className="ws-nav" data-site-nav={!global || undefined} aria-label="Workspace">
       <button
         className="ws-minimize"
         onClick={toggleNav}
@@ -343,6 +346,18 @@ export function WorkspaceFrame({
               </div>
             )}
             {link("overview", base, "Overview", LayoutDashboard)}
+            {sitePanelKeys.map(key => link(key, sitePanelPath(site.id,key), sitePanels[key], panelIcons[key]))}
+            {link("analytics", base + "?panel=analytics", "Analytics", ChartNoAxesColumn)}
+            <div className="ws-rule" />
+            {groups.map((g) => (
+              <React.Fragment key={t(g.label)}>
+                <b>{t(g.label)}</b>
+                {g.items
+                  .filter((k) => k !== "store" || site.owner)
+                  .map((k) => link(k, studioPath(site.id, k), studios[k], tools[k]))}
+              </React.Fragment>
+            ))}
+            {link("settings", base + "/projects/settings", "Website settings", Settings)}
             {shortcuts.length > 0 && (
               <div className="ws-shortcuts">
                 <b>
@@ -380,16 +395,6 @@ export function WorkspaceFrame({
                 })}
               </div>
             )}
-            {groups.map((g) => (
-              <React.Fragment key={t(g.label)}>
-                <b>{t(g.label)}</b>
-                {g.items
-                  .filter((k) => k !== "store" || site.owner)
-                  .map((k) => link(k, studioPath(site.id, k), studios[k], tools[k]))}
-              </React.Fragment>
-            ))}
-            {link("analytics", base + "?panel=analytics", "Analytics", ChartNoAxesColumn)}
-            {link("settings", base + "/projects/settings", "Website settings", Settings)}
           </>
         )}
       </div>

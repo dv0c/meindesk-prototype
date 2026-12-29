@@ -1,3 +1,4 @@
+import { sitePanels, sitePanelKeys, sitePanelPath } from "./sitePanels"
 import { websiteSettings } from "./websiteSettings"
 import { z } from "zod"
 import { cmsCreateLinks, cmsPanels, studios, studioPath, type StudioName } from "./studios"
@@ -28,6 +29,7 @@ export function routes(siteId?: string) {
     const base = "/dashboard/" + siteId
     Object.assign(map, {
       Overview: base,
+      ...Object.fromEntries(sitePanelKeys.map(key => [sitePanels[key], sitePanelPath(siteId,key)])),
       Analytics: base + "?panel=analytics",
       ...Object.fromEntries(websiteSettings(siteId).map(({key,href})=>[key,href])),
     })
@@ -43,6 +45,9 @@ export function routes(siteId?: string) {
 const routeAliases: Record<string, string> = {
   "νεα συλλογη": "New collection", "συλλογες": "Collections",
   "page settings": "Settings panel", "seo & sharing": "SEO", "api connections": "Connections", favicon: "SEO", sitemap: "SEO", robots: "SEO", "search console":"SEO",
+  performance: "Page speed", pagespeed: "Page speed", ssl: "Website security", "site security": "Website security", "plan details": "Hosting plan",
+  "site health": "Overview", "υγεια ιστοτοπου": "Overview",
+  "website dashboard": "Overview", "site overview": "Overview", "document saves": "Overview",
   domains: "Domains", analytics: "Analytics", settings: "Settings", team: "Team",
   domain: "Domains", "domain settings": "Domains", "manage domains": "Domains",
   "website settings": "Settings", "team access": "Team", "manage my team": "Team",
