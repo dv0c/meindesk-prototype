@@ -33,7 +33,7 @@
       ],
       "commands": [
         "node scripts/prepare-runtime.mjs",
-        "npm pkg set \"scripts.start=HOSTNAME=0.0.0.0 node .next/standalone/server.js\""
+        "npm pkg set \"scripts.start=node .next/standalone/serve-production.mjs\""
       ]
     }
   },
