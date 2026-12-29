@@ -157,16 +157,16 @@ export function Navigation({ en, path, signedIn }: { en: boolean; path: string; 
       <Link className={s.extra} href={url("pricing")}>
         {en ? "Pricing" : "Τιμές"}
       </Link>
-      {!signedIn && (
-        <Link className={s.extra + " ml-auto"} href="/login">
-          {en ? "Log in" : "Σύνδεση"}
-        </Link>
-      )}
-      <Link className={s.sales + (signedIn ? " ml-auto" : "")} href={home + "#contact"}>
+      <Link className={s.sales + " ml-auto"} href={home + "#contact"}>
         {en ? "Contact sales" : "Επικοινωνία"}
       </Link>
-      <Link className={s.primary} href={signedIn ? "/dashboard" : "/signup"}>
-        {signedIn ? "Dashboard" : en ? "Start for free" : "Ξεκινήστε δωρεάν"}
+      {!signedIn && (
+        <Link className={s.extra} href="/signup">
+          {en ? "Sign up" : "Εγγραφή"}
+        </Link>
+      )}
+      <Link className={s.primary} href={signedIn ? "/dashboard" : "/login"} prefetch={false}>
+        {signedIn ? en ? "Dashboard" : "Τα έργα μου" : en ? "Sign in" : "Είσοδος"}
       </Link>
       <button
         className={s.mobile}
@@ -193,6 +193,7 @@ export function Navigation({ en, path, signedIn }: { en: boolean; path: string; 
             {signedIn ? "Dashboard" : en ? "Log in" : "Σύνδεση"}
           </Link>
           {!signedIn && <Link href="/signup">{en ? "Sign up" : "Εγγραφή"}</Link>}
+          <Link href={home + "#contact"}>{en ? "Contact sales" : "Επικοινωνία"}</Link>
           {Object.entries(sections).map(([id, name]) => (
             <Link key={id} href={sectionUrl(id, en)}>
               {name}

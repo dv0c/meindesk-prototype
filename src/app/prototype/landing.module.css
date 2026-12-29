@@ -845,11 +845,17 @@
   }
 }
 @media (max-width: 1190px) {
-  .sales {
-    margin-left: auto;
+  .nav .sales {
+    display: none;
   }
   .nav .primary {
-    display: none;
+    display: inline-flex;
+    margin-left: auto;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    white-space: nowrap;
+    padding: 10px 14px;
   }
   .inquiry > div {
     grid-template-columns: 55% 40%;
@@ -1527,4 +1533,22 @@
 }
 .ask > button[aria-expanded="true"] svg {
   rotate: 90deg;
+}
+
+.hero .actions .primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+@media (max-width: 600px) {
+  .hero .actions {
+    flex-direction: column;
+  }
+  .hero .actions a {
+    width: min(100%, 340px);
+  }
+  .nav .logo > span {
+    font-size: clamp(18px, 5.6vw, 28px) !important;
+  }
 }

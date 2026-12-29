@@ -6,13 +6,16 @@ import Image from "next/image"
 import Link from "next/link"
 import { ArrowUpRight, Layers, Newspaper, Palette } from "lucide-react"
 
-import { MarketingHeader, MarketingFooter } from "./Marketing"
+import { getAuthSession } from "@/lib/auth"
+import { Navigation } from "./Navigation"
+import { MarketingFooter } from "./Marketing"
 
 type Props = { searchParams: Promise<{ lang?: string }> }
 
 export const generateMetadata = metadataFor("/prototype")
 export default async function Prototype({ searchParams }: Props) {
   const en = (await searchParams).lang === "en"
+  const signedIn = Boolean((await getAuthSession())?.user?.id)
   const features = [
     {
       icon: Layers,
@@ -47,11 +50,13 @@ export default async function Prototype({ searchParams }: Props) {
   ]
   return (
     <main lang={en ? "en" : "el"} className={styles.page}>
-      <Link className={styles.notice} href="/prototype/try/builder" prefetch={false}>
-        {en ? "Explore the visual builder without an account" : "Δοκιμάστε τον visual builder χωρίς εγγραφή"}{" "}
-        <ArrowUpRight size={14} />
-      </Link>
-      <MarketingHeader en={en} />
+      {!signedIn && (
+        <Link className={styles.notice} href="/signup" prefetch={false}>
+          {en ? "New to Prototype? Create an account" : "Πρώτη φορά στο Prototype; Δημιουργήστε λογαριασμό"}
+          <ArrowUpRight size={14} aria-hidden="true" />
+        </Link>
+      )}
+      <Navigation en={en} signedIn={signedIn} path="/prototype" />
       <section className={styles.hero}>
         <h1>{en ? "Build your next website" : "Φτιάξτε το επόμενο site σας"}</h1>
         <p>
@@ -60,10 +65,15 @@ export default async function Prototype({ searchParams }: Props) {
             : "Σχεδιάστε σελίδες, γράψτε άρθρα και δημοσιεύστε το site σας με την ομάδα σας μέσα από το Prototype."}
         </p>
         <div className={styles.actions}>
-          <Link className={styles.primary} href="/prototype/try/builder" prefetch={false}>
-            {en ? "Try Prototype" : "Δοκιμή τώρα"}
+          <Link className={styles.primary} href={signedIn ? "/dashboard" : "/login"} prefetch={false}>
+            {signedIn
+              ? en ? "Open my dashboard" : "Τα έργα μου"
+              : en ? "Sign in to Prototype" : "Είσοδος στην πλατφόρμα"}
+            <ArrowUpRight size={18} aria-hidden="true" />
           </Link>
-          <Link href="#contact">{en ? "Talk to sales" : "Μιλήστε μαζί μας"}</Link>
+          <Link href="/prototype/try/builder" prefetch={false}>
+            {en ? "Try the demo" : "Δοκιμή χωρίς εγγραφή"}
+          </Link>
         </div>
       </section>
       <Showcase
