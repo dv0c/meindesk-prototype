@@ -1,7 +1,6 @@
 import { publishAssets } from "./release-assets.mjs"
-import { seed } from "./seed-release.mjs"
 import { spawn } from "node:child_process"
-import { rmSync, writeFileSync } from "node:fs"
+import { accessSync, rmSync, writeFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 
 // Railpack runs this as PID 1. Next must keep serving while Docker marks
@@ -9,8 +8,8 @@ import { fileURLToPath } from "node:url"
 const marker = "/tmp/meindesk-draining"
 rmSync(marker, { force: true })
 const store = "/var/lib/meindesk-assets"
+accessSync(store) // A missing deployment volume must not quietly create a per-container cache.
 const source = fileURLToPath(new URL("./.next/static/", import.meta.url))
-await seed(source, store)
 await publishAssets(source, store)
 const server = spawn(process.execPath, [fileURLToPath(new URL("./server.js", import.meta.url))], {
   env: { ...process.env, MEINDESK_ASSET_STORE: store, HOSTNAME: "0.0.0.0" },

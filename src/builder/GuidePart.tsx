@@ -1,6 +1,17 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
-import { Search, ArrowRight } from "lucide-react"
+import { guidePreset } from "./guidePresets"
+import {
+  Search,
+  ArrowRight,
+  BookOpen,
+  ChevronDown,
+  FileText,
+  CornerDownLeft,
+  Terminal,
+  X,
+  Clock3,
+} from "lucide-react"
 import {
   CommandDialog,
   CommandInput,
@@ -30,28 +41,57 @@ export function GuidePart({
   const [active, mark] = useState("")
   const search = p.component === "GuideSearch"
   const navigation = p.component === "GuideNavigation"
+  const preset = guidePreset(p.component, p.guidePreset)
+  const [query, filter] = useState("")
+  const [facet, show] = useState("All")
+  const [recent, remember] = useState<string[]>([])
+  const [closed, fold] = useState<string[]>([])
+  const rich = preset === "Explorer" || preset === "Spotlight"
+  let group = ""
   const links = walk(page.nodes)
     .filter((n) => n.type === "Section" && n.p.anchor)
-    .map((n) => ({
-      anchor: n.p.anchor,
-      title: n.children.find((c) => c.type === "Heading")?.p.text || n.name,
-      method: n.p.docMethod,
-      group: n.p.docGroup,
-      keywords: search
-        ? walk([n])
-            .flatMap((b) => [
-              b.name,
-              b.p.text,
-              b.p.code,
-              b.p.code2,
-              b.p.code3,
-              b.p.label,
-              b.p.label2,
-              b.p.label3,
-            ])
-            .filter(Boolean)
-        : [],
-    }))
+    .map((n, i) => {
+      const section =
+        n.p.docGroup ||
+        (!i
+          ? p.label
+          : n.p.anchor === "ref-site"
+            ? p.reference
+            : n.p.anchor === "errors"
+              ? p.resources
+              : "")
+      if (section) group = section
+      return {
+        section,
+        anchor: n.p.anchor,
+        title: n.children.find((c) => c.type === "Heading")?.p.text || n.name,
+        method: n.p.docMethod,
+        group,
+        description: n.children
+          .find((c) => c.type === "Text" && !c.p.text?.startsWith("**GET**"))
+          ?.p.text?.replaceAll("**", ""),
+        keywords: search
+          ? walk([n])
+              .flatMap((b) => [
+                b.name,
+                b.p.text,
+                b.p.code,
+                b.p.code2,
+                b.p.code3,
+                b.p.label,
+                b.p.label2,
+                b.p.label3,
+              ])
+              .filter(Boolean)
+          : [],
+      }
+    })
+  useEffect(() => {
+    if (!open) {
+      filter("")
+      show("All")
+    }
+  }, [open])
   useEffect(() => {
     if (editing || !search) return
     const key = (e: KeyboardEvent) => {
@@ -69,7 +109,7 @@ export function GuidePart({
     return () => window.removeEventListener("keydown", key)
   }, [editing, search])
   useEffect(() => {
-    if (editing || !navigation) return
+    if (editing || (!navigation && p.component !== "GuideContents")) return
     const root = ref.current?.closest(".md-site")
     if (!root) return
     const sections = Array.from(root.querySelectorAll(".md-Section[id]"))
@@ -80,12 +120,15 @@ export function GuidePart({
     track()
     document.addEventListener("scroll", track, true)
     return () => document.removeEventListener("scroll", track, true)
-  }, [editing, navigation, page])
+  }, [editing, navigation, page, p.component])
   useEffect(() => {
     if (!active) return
     const link = ref.current?.querySelector("a[aria-current]")
     const box = ref.current?.parentElement
     if (!box || !link) return
+    const nav = link.closest("nav")
+    if (nav && nav.scrollWidth > nav.clientWidth)
+      nav.scrollLeft += link.getBoundingClientRect().left - nav.getBoundingClientRect().left - 12
     const a = link.getBoundingClientRect(),
       b = box.getBoundingClientRect()
     if (a.top < b.top || a.bottom > b.bottom) box.scrollTop += a.top - b.top - box.clientHeight / 2
@@ -96,14 +139,35 @@ export function GuidePart({
     if (!preview) location.hash = id
     target.scrollIntoView({ block: "start" })
   }
+  const facets = ["All", ...new Set(links.map((l) => l.method || "Guides"))]
+  const terms = query.toLowerCase().trim().split(/\s+/)
+  const results = links.filter((l) => {
+    if (rich && facet !== "All" && (l.method || "Guides") !== facet) return false
+    if (terms.length === 1) return true
+    const text = [l.title, l.anchor, l.method || "Guides", ...l.keywords].join(" ").toLowerCase()
+    return terms.every((t) => text.includes(t))
+  })
+  if (!query && rich) results.sort((a, b) => recent.indexOf(b.anchor) - recent.indexOf(a.anchor))
+  function highlight(text: string) {
+    const value = query.trim()
+    const pos = text.toLowerCase().indexOf(value.toLowerCase())
+    if (!value || pos < 0) return text
+    return (
+      <>
+        {text.slice(0, pos)}
+        <mark>{text.slice(pos, pos + value.length)}</mark>
+        {text.slice(pos + value.length)}
+      </>
+    )
+  }
   const body = () => {
     if (search)
       return (
         <>
           <button className="guide-search" type="button" aria-label={p.label} onClick={() => toggle(true)}>
-            <Search size={16} />
+            {preset === "Terminal" ? <Terminal size={16} /> : <Search size={16} />}
             <span>{p.label}</span>
-            <kbd>⌘ K</kbd>
+            {p.shortcut !== "Hide" && <kbd>⌘ K</kbd>}
           </button>
           {!editing && (
             <CommandDialog
@@ -111,26 +175,82 @@ export function GuidePart({
               onOpenChange={toggle}
               title={p.label}
               description={p.placeholder}
+              className={"guide-dialog guide-" + preset}
               showCloseButton={false}
             >
-              <CommandInput placeholder={p.placeholder} />
+              <CommandInput value={query} onValueChange={filter} placeholder={p.placeholder} />
+              <button
+                type="button"
+                aria-label="Close search"
+                className="guide-close"
+                onClick={() => toggle(false)}
+              >
+                <X size={16} />
+              </button>
+              {rich && (
+                <div className="guide-facets">
+                  {facets.map((f) => (
+                    <button
+                      key={f}
+                      type="button"
+                      aria-pressed={f === facet}
+                      onClick={(e) => {
+                        show(f)
+                        e.currentTarget
+                          .closest("[cmdk-root]")
+                          ?.querySelector<HTMLInputElement>("input")
+                          ?.focus()
+                      }}
+                    >
+                      {f}
+                    </button>
+                  ))}
+                </div>
+              )}
               <CommandList>
-                <CommandEmpty>No matching sections</CommandEmpty>
-                {links.map((l) => (
+                <CommandEmpty>{p.emptyLabel || "No matching sections"}</CommandEmpty>
+                {results.map((l) => (
                   <CommandItem
                     key={l.anchor}
                     value={l.title + " " + l.anchor}
-                    keywords={l.keywords}
+                    keywords={[...l.keywords, l.method || "Guides"]}
                     onSelect={() => {
+                      remember((ids) => [...ids.filter((id) => id !== l.anchor), l.anchor].slice(-4))
                       toggle(false)
                       requestAnimationFrame(() => jump(l.anchor))
                     }}
                   >
-                    {l.method} {l.title}
+                    {rich && (
+                      <span className="guide-result-icon">
+                        {!query && recent.includes(l.anchor) ? (
+                          <Clock3 />
+                        ) : l.method ? (
+                          <FileText />
+                        ) : (
+                          <BookOpen />
+                        )}
+                      </span>
+                    )}
+                    <span className="guide-match">
+                      <b>
+                        {l.method && <em data-method={l.method}>{l.method}</em>}
+                        {highlight(l.title)}
+                      </b>
+                      {rich && p.excerpts !== "Hide" && l.description && (
+                        <small>{highlight(l.description)}</small>
+                      )}
+                    </span>
                     <ArrowRight className="ml-auto" />
                   </CommandItem>
                 ))}
               </CommandList>
+              <div className="guide-keys">
+                <span>↑ ↓ Navigate</span>
+                <span>
+                  <CornerDownLeft size={12} /> Open
+                </span>
+                <span>Esc Close</span>
+              </div>
             </CommandDialog>
           )}
         </>
@@ -153,21 +273,29 @@ export function GuidePart({
     return (
       <nav aria-label={p.label}>
         {(navigation ? links : links.slice(0, Math.max(1, Number(p.limit) || links.length))).map((l, i) => {
-          const group = navigation
-            ? l.group ||
-              (!i
-                ? p.label
-                : l.anchor === "ref-site"
-                  ? p.reference
-                  : l.anchor === "errors"
-                    ? p.resources
-                    : "")
-            : !i
-              ? p.label
-              : ""
+          const group = navigation ? l.section : !i ? p.label : ""
+          const accordion = navigation && preset === "Accordion"
+          const collapsed = accordion && closed.includes(l.group)
           return (
-            <div key={l.anchor}>
-              {group && <strong>{group}</strong>}
+            <div key={l.anchor} data-folded={collapsed || undefined}>
+              {group &&
+                (accordion ? (
+                  <button
+                    className="guide-fold"
+                    type="button"
+                    aria-expanded={!collapsed}
+                    onClick={() =>
+                      fold((prev) =>
+                        prev.includes(group) ? prev.filter((g) => g !== group) : [...prev, group],
+                      )
+                    }
+                  >
+                    {group}
+                    <ChevronDown size={14} />
+                  </button>
+                ) : (
+                  <strong>{group}</strong>
+                ))}
               <a
                 href={"#" + l.anchor}
                 aria-current={active === l.anchor ? "location" : undefined}
@@ -176,7 +304,11 @@ export function GuidePart({
                   jump(l.anchor)
                 }}
               >
-                {navigation && l.method && <em data-method={l.method}>{l.method}</em>}
+                {preset === "Numbered" && <small>{String(i + 1).padStart(2, "0")}</small>}
+                {preset === "Cards" && !l.method && <BookOpen size={13} />}
+                {navigation && p.badges !== "Hide" && l.method && (
+                  <em data-method={l.method}>{l.method}</em>
+                )}
                 {l.title}
               </a>
             </div>
@@ -186,7 +318,14 @@ export function GuidePart({
     )
   }
   return (
-    <div className="native-part" ref={ref} inert={editing} data-part={p.component}>
+    <div
+      className="native-part"
+      ref={ref}
+      inert={editing}
+      data-part={p.component}
+      data-preset={preset}
+      data-density={p.density}
+    >
       {body()}
     </div>
   )

@@ -10,7 +10,7 @@ Source map for future edits. Paths below are relative to `src/builder`. Values d
 | Project tools | DashboardPanel, ProjectPanel, ProjectAnalytics, ProjectStudio | project-panel.css, analytics-controls.css, project-studio.css |
 | Website settings | components/Settings/SettingsLayout, SettingsSidebar, builder/websiteSettings.ts and ProjectPanel for page settings | components/Settings/website-settings.css, project-panel.css |
 | Account and marketplace | app/dashboard/account and marketplace routes under src, WorkspaceFrame, AccountSettings, Marketplace | account/account.css, account/tutorials.css, preferences.css, marketplace.css |
-| Documentation editor and write access | Studio Layers, guideBlocks, guideLayout, nativeGuide, GuidePart, CanvasSheet, controls, app/prototype/docs/Reader, components/Settings/WriteKeys, siteKeys, contentWrite | native-guide.css, app/prototype/docs/guide.css |
+| Documentation editor and write access | Studio Layers, guideBlocks, guideLayout, nativeGuide, guidePresets, GuidePart, CanvasSheet, controls, app/prototype/docs/Reader, components/Settings/WriteKeys, siteKeys, contentWrite | native-guide.css, app/prototype/docs/guide.css |
 | Sites API and published documentation | ProjectStudio, components/Settings/ApiPlayground, components/Settings/playgroundRequest, writeGuide, siteApiGuide, app/prototype/docs/Reader, contentV2, contentGateway | app/prototype/docs/guide.css |
 | Publish review and draft revert | DashboardPublish, DraftReview, draftDiff, draftCredits, repository | dashboard-publish.css |
 | Dashboard preview and shared links | DashboardPreview, SharePreview, PreviewLinks | preview-ui.css |

@@ -121,3 +121,369 @@
     display: none;
   }
 }
+
+/* Documentation navigation templates */
+.native-part .guide-fold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 8px 10px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.native-part .guide-fold[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+.native-part[data-preset="Compact"] nav a {
+  font-size: 0.92em;
+  padding: 4px 8px;
+  line-height: 1.35;
+}
+.native-part[data-preset="Midnight"] {
+  border-radius: 16px;
+  background: #171824;
+  padding: 10px;
+  color: #c4c6de;
+}
+.native-part[data-preset="Midnight"] nav strong {
+  color: #fafaff;
+}
+.native-part[data-preset="Midnight"] nav a:is(:hover, [aria-current]) {
+  background: #393558;
+  color: #fff;
+}
+.native-part[data-preset="Midnight"] nav em {
+  color: #8ce4cb;
+}
+.native-part[data-preset="Cards"] nav a {
+  border: 1px solid #e6e5ed;
+  background: #fafafd;
+  margin-bottom: 6px;
+  box-shadow: 0 2px 3px #241b4f06;
+  padding: 10px;
+}
+.native-part[data-preset="Cards"] nav a:is(:hover, [aria-current]) {
+  background: #f1eeff;
+  border-color: #b9affc;
+}
+.native-part nav a svg {
+  display: inline;
+  margin-right: 8px;
+  vertical-align: -2px;
+}
+.native-part nav a small {
+  margin-right: 10px;
+  font:
+    11px ui-monospace,
+    monospace;
+  opacity: 0.72;
+}
+.native-part[data-preset="Minimal"] nav a {
+  padding: 4px 10px;
+  background: none;
+}
+.native-part[data-preset="Minimal"] nav a[aria-current] {
+  font-weight: 650;
+}
+@container site (width >= 810px) {
+  .native-part[data-preset="Accordion"] nav [data-folded] a {
+    display: none;
+  }
+  .native-part:is([data-preset="Tree"], [data-preset="Timeline"]) nav a {
+    border-left: 1px solid #dedde9;
+    border-radius: 0;
+    margin-left: 10px;
+    padding-left: 17px;
+    position: relative;
+  }
+  .native-part[data-preset="Tree"] nav a:before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 10px;
+    border-top: 1px solid #dedde9;
+  }
+  .native-part[data-preset="Timeline"] nav a:before {
+    content: "";
+    position: absolute;
+    left: -4px;
+    top: 14px;
+    width: 7px;
+    height: 7px;
+    background: #cccbd6;
+    border-radius: 50%;
+  }
+  .native-part[data-preset="Timeline"] nav a[aria-current]:before {
+    background: #6245df;
+    box-shadow: 0 0 0 3px #eeeaff;
+  }
+}
+@container site (width < 810px) {
+  .native-part[data-part="GuideNavigation"] nav .guide-fold {
+    display: none;
+  }
+}
+.native-part[data-preset="Terminal"] .guide-search {
+  font-family: ui-monospace, monospace;
+}
+.native-part[data-preset="Spotlight"] .guide-search {
+  color: #6742ca;
+}
+.native-part[data-preset="Explorer"] .guide-search kbd {
+  background: white;
+  border: 1px solid #e1e1ea;
+  border-radius: 5px;
+  padding: 1px 5px;
+}
+.guide-dialog {
+  width: min(94vw, 640px);
+  max-width: 94vw;
+  border-radius: 18px;
+  box-shadow: 0 28px 100px #100c3140;
+}
+.guide-dialog [cmdk-root] {
+  --tone: #6046d8;
+  --wash: #efedff;
+  --edge: #e7e6f0;
+  --faint: #737486;
+  --base: #fff;
+  --fg: #20202c;
+  color: var(--fg);
+  background: var(--base);
+  position: relative;
+  max-height: 86dvh;
+}
+.guide-dialog.guide-Terminal [cmdk-root] {
+  --base: #121723;
+  --wash: #193331;
+  --tone: #74e9c2;
+  --edge: #2b3846;
+  --fg: #edfff8;
+  --faint: #a5b6be;
+  font-family: ui-monospace, monospace;
+}
+.guide-dialog.guide-Spotlight [cmdk-root] {
+  --base: #232134;
+  --wash: #423959;
+  --tone: #d8bcff;
+  --edge: #443f59;
+  --fg: #fff;
+  --faint: #b5afcf;
+}
+.guide-dialog.guide-Command {
+  width: min(94vw, 510px);
+  border-radius: 10px;
+}
+.guide-dialog [data-slot="command-input-wrapper"] {
+  min-height: 56px;
+  padding: 0 48px 0 20px;
+  gap: 12px;
+  border-color: var(--edge);
+}
+.guide-dialog input[cmdk-input] {
+  font-size: 16px;
+  color: inherit;
+}
+.guide-dialog input[cmdk-input]::placeholder {
+  color: var(--faint);
+}
+.guide-dialog .guide-close {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  padding: 5px;
+  color: var(--faint);
+  cursor: pointer;
+}
+.guide-facets,
+.guide-keys {
+  display: flex;
+  gap: 6px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+.guide-facets button {
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.guide-facets button[aria-pressed="true"] {
+  background: var(--wash);
+  color: var(--tone);
+  border-color: var(--tone);
+}
+.guide-dialog [cmdk-list] {
+  max-height: min(50dvh, 410px);
+  padding: 6px 10px;
+  overscroll-behavior: contain;
+}
+.guide-dialog [cmdk-item] {
+  gap: 12px;
+  cursor: pointer;
+  border-radius: 11px;
+  color: inherit;
+}
+.guide-dialog [cmdk-item][data-selected="true"] {
+  color: var(--tone);
+  background: var(--wash);
+}
+.guide-match {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+.guide-match b,
+.guide-match small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.guide-match b {
+  font-weight: 600;
+}
+.guide-match small,
+.guide-keys {
+  font-size: 12px;
+  color: var(--faint);
+}
+.guide-match em {
+  font:
+    700 10px ui-monospace,
+    monospace;
+  color: var(--tone);
+  margin-right: 8px;
+}
+.guide-match mark {
+  background: #fce68b;
+  color: #413612;
+  border-radius: 2px;
+}
+.guide-result-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--edge);
+  color: var(--tone);
+  border-radius: 9px;
+  background: var(--base);
+}
+.guide-keys {
+  border-top: 1px solid var(--edge);
+  gap: 16px;
+  justify-content: flex-end;
+  font-size: 11px;
+}
+.guide-keys span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ms .guide-presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  min-width: 0;
+  margin: 6px 0 12px;
+  border: 0;
+  padding: 0;
+}
+.ms .guide-presets legend {
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.ms.fr .guide-presets button[data-preview] {
+  display: grid;
+  text-align: left;
+  justify-content: stretch;
+  gap: 5px;
+  border: 1px solid #ffffff20;
+  background: #ffffff06;
+  padding: 7px;
+  font-size: 11px;
+}
+.ms.fr .guide-presets button[aria-pressed="true"] {
+  border-color: #329dfd;
+  background: #269dff18;
+}
+.guide-presets button span {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  background: #edecf4;
+  border-radius: 5px;
+  padding: 6px 9px;
+  height: 42px;
+}
+.guide-presets i {
+  display: block;
+  height: 4px;
+  width: 70%;
+  border-radius: 3px;
+  background: #bbbaca;
+}
+.guide-presets i:nth-child(2) {
+  width: 90%;
+  background: #8063df;
+}
+.guide-presets i:last-child {
+  width: 55%;
+}
+.guide-presets :is([data-preview="Tree"], [data-preview="Accordion"]) i:nth-child(n + 2) {
+  margin-left: 10%;
+}
+.guide-presets :is([data-preview="Terminal"], [data-preview="Midnight"], [data-preview="Spotlight"]) span {
+  background: #302c41;
+}
+.guide-presets [data-preview="Terminal"] i {
+  background: #69ceab;
+}
+.guide-presets :is([data-preview="Tree"], [data-preview="Timeline"], [data-preview="Numbered"]) i:before {
+  display: block;
+  content: "";
+  width: 4px;
+  height: 4px;
+  background: #8a72df;
+  border-radius: 50%;
+  transform: translateX(-6px);
+}
+.guide-presets [data-preview="Compact"] span {
+  gap: 2px;
+}
+.guide-presets [data-preview="Cards"] i {
+  height: 8px;
+  width: 100%;
+}
+.guide-presets [data-search] i:first-child {
+  height: 9px;
+  border: 1px solid #a48dfb;
+  background: transparent;
+  width: 100%;
+}
+.native-part[data-part][data-density="Tight"] nav a {
+  padding-block: 3px;
+}
+.native-part[data-part][data-density="Airy"] nav a {
+  padding-block: 12px;
+}
+.guide-dialog [cmdk-item] svg {
+  color: inherit;
+}
+.guide-dialog [cmdk-item][aria-selected="true"] {
+  background-color: var(--wash);
+  color: var(--tone);
+}
+.guide-dialog [cmdk-empty] {
+  padding: 30px 12px;
+  color: var(--faint);
+}

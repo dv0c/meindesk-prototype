@@ -1,3 +1,4 @@
+import {guidePreset,presetsFor} from "./guidePresets"
 import {parts} from "./nativeGuide"
 import {cardGroups,hasPanels,panelKind} from "./panelLayers"
 import {OverlayInspector} from "./OverlayInspector"
@@ -925,9 +926,20 @@ export function Inspector({
           </>
         })() : Object.hasOwn(parts,p.component) ? (
           <>
+            {!!presetsFor(p.component).length && <fieldset className="guide-presets">
+              <legend>Template</legend>
+              {presetsFor(p.component).map(name=><button type="button" key={name}
+                data-preview={name} data-search={p.component==="GuideSearch"||undefined}
+                aria-pressed={guidePreset(p.component,p.guidePreset)===name}
+                onClick={()=>patch({p:{guidePreset:name}})}>
+                <span aria-hidden="true"><i/><i/><i/></span>{name}
+              </button>)}
+            </fieldset>}
             {prop("label","Label")}
+            {p.component==="GuideSearch" && <>{prop("emptyLabel","No results")}{prop("excerpts","Descriptions",["Show","Hide"])}{prop("shortcut","Shortcut",["Show","Hide"])}</>}
             {p.component==="GuideSearch" && prop("placeholder","Search prompt")}
-            {p.component==="GuideNavigation" && <>{prop("reference","API group")}{prop("resources","Resources group")}</>}
+            {p.component==="GuideNavigation" && <>{prop("badges","HTTP badges",["Show","Hide"])}{prop("reference","API group")}{prop("resources","Resources group")}</>}
+            {["GuideContents","GuideNavigation"].includes(p.component) && prop("density","Spacing",["Default","Tight","Airy"])}
             {p.component==="GuideContents" && prop("limit","Section limit")}
             {p.component==="GuidePlayground" && <>{prop("versionApi","Default API",["v1","v2"])}<small>Read-only requests in preview and on the published site.</small></>}
           </>
