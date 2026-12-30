@@ -20,6 +20,7 @@ function Card({
   lead?: boolean
   cover?: string
 }) {
+  const Title = lead ? "h2" : "h3"
   return (
     <Link className={compact ? c.compact : c.card} href={storyUrl(item.slug, en)}>
       <figure>
@@ -29,14 +30,13 @@ function Card({
           priority={lead}
           fill
           sizes="(max-width:760px) 90vw, 35vw"
-          unoptimized
         />
       </figure>
       <div>
         <small>
           {item.topic} · {formats[item.format][en ? 0 : 1]}
         </small>
-        <h3>{item[en ? "en" : "el"][0]}</h3>
+        <Title>{item[en ? "en" : "el"][0]}</Title>
       </div>
     </Link>
   )

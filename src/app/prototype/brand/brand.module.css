@@ -148,7 +148,6 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .brand header,
   .brand details[open] p {
     animation: lift 0.55s both;
   }

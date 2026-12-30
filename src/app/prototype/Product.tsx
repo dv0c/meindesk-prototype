@@ -142,26 +142,30 @@ export function Product({ entry, en }: { entry: Entry; en: boolean }) {
             >
               <Image
                 priority
+                fetchPriority="high"
+                quality={65}
                 src={visual.src}
-                width={1440}
-                height={900}
+                width={visual.width}
+                height={visual.height}
                 alt={entry[en ? 2 : 3]}
-                sizes="(max-width:800px) 90vw, 72vw"
+                sizes={visual.portrait ? "min(74vw, 33svh)" : visual.screen ? "74vw" : "(min-width:1600px) 1440px, 90vw"}
               />
               {solution && !visual.screen && (
-                <Image src={topicVisual(featured[0][0]).src} width={720} height={450} alt="" />
+                <Image src={topicVisual(featured[0][0]).src} width={720} height={450} sizes="22vw" alt="" />
               )}
             </Link>
           )}
           {!solution && (
             <section className={s.teasers}>
-              {featured.map((f) => (
+              {featured.map((f, index) => (
                 <Link key={f[0]} href={"#" + f[0]} data-screen={topicVisual(f[0]).screen}>
                   <Image
+                    priority={slug === "design" && index === 0}
+                    quality={65}
                     src={topicVisual(f[0]).src}
                     width={720}
                     height={450}
-                    sizes="(max-width:800px) 80vw, 30vw"
+                    sizes="(max-width: 486px) 78vw, (max-width: 850px) 380px, 30vw"
                     alt=""
                   />
                   <b>{f[en ? 4 : 5]}</b>

@@ -73,9 +73,23 @@ export default async function Sites(props: Props) {
                 {en ? "Discuss a project" : "Συζητήστε ένα έργο"} →
               </Link>
             </div>
-            <a className={s.screen} href={selected.imageFull}>
-              <Image unoptimized src={selected.imageFull} alt={selected.name} width={1440} height={900} />
-            </a>
+            <details className={s.screen}>
+              <summary>
+                <span>{en ? "Full page preview" : "Προεπισκόπηση ολόκληρης σελίδας"}</span>
+                <Image
+                  src={selected.image}
+                  alt={selected.name}
+                  width={1440}
+                  height={900}
+                  sizes="(max-width: 760px) 86vw, 70vw"
+                  priority
+                  quality={65}
+                />
+              </summary>
+              <a href={selected.imageFull}>
+                <Image unoptimized src={selected.imageFull} alt={selected.name} width={1440} height={900} />
+              </a>
+            </details>
             <h2>{en ? "More from the studio" : "Περισσότερα έργα"}</h2>
           </>
         ) : (
@@ -92,10 +106,13 @@ export default async function Sites(props: Props) {
           </div>
         )}
         <section>
-          {more.map((item) => (
+          {!selected && <h2 className="sr-only">{en ? "Projects" : "Έργα"}</h2>}
+          {more.map((item, index) => (
             <Link key={item.id} prefetch={false} href={sectionUrl("showcase-sites/" + item.id, en)}>
               <figure>
                 <Image
+                  quality={65}
+                  priority={!selected && index === 0}
                   src={item.image}
                   alt={item.name}
                   width={960}

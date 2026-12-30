@@ -36,7 +36,7 @@ export function BuilderSelect({ children, value, onChange, name, "aria-label": l
       <Menu.Trigger
         ref={trigger}
         className="bd-choice"
-        aria-label={label}
+        aria-label={label + " · " + (current?.text || "Select…")}
         disabled={!options.length}
       >
         <span>{current?.text || "Select…"}</span>
@@ -50,7 +50,7 @@ export function BuilderSelect({ children, value, onChange, name, "aria-label": l
           sideOffset={5}
           collisionPadding={8}
           onKeyDown={(e) => e.stopPropagation()}
-          aria-label={label}
+          aria-label={label + " · " + (current?.text || "Select…")}
         >
           <Menu.RadioGroup
             value={current?.key}

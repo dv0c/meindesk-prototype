@@ -55,7 +55,7 @@ export default async function Brand({ searchParams }: Props) {
           </div>
         </header>
         <figure>
-          <Image priority src="/studio/photos/office-0.webp" alt="" width={1440} height={900} />
+          <Image priority quality={65} sizes="(max-width: 1600px) 90vw, 1440px" src="/studio/photos/office-0.webp" alt="" width={1440} height={900} />
         </figure>
         <nav>
           {steps.map((step) => (

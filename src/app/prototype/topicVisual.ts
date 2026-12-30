@@ -54,9 +54,24 @@ const photos: Partial<Record<Topic, string>> = {
   partners: "office-5",
   referrals: "editorial-8",
 }
+// Reserve the right space before each non-16:10 screenshot is decoded.
+const screenSizes: Record<string, [number, number]> = {
+  "photos/assistant": [560, 1229],
+  "photos/marketplace": [1320, 840],
+  "photos/forms": [1280, 840],
+  "photos/media": [1360, 900],
+  "photos/analytics": [2100, 1313],
+  "photos/api": [1320, 840],
+  "photos/start": [1320, 840],
+  "photos/store": [2100, 1313],
+}
+
 export function topicVisual(slug: Topic) {
   const screen = screens[slug]
+  const [width, height] = (screen && screenSizes[screen]) || [1440, 900]
   return {
+    width,
+    height,
     src: "/studio/" + (screen ?? "photos/" + photos[slug]) + ".webp",
     screen: Boolean(screen),
     portrait: screen === "photos/assistant",

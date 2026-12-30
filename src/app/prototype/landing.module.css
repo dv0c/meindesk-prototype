@@ -306,11 +306,11 @@
 @keyframes lift {
   from {
     transform: rotateX(18deg) scale(0.8);
-    opacity: 0.5;
+    opacity: 0.85;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .hero > * {
+  .hero > :not(h1) {
     animation: appear 0.7s both;
   }
   .hero p {

@@ -70,7 +70,9 @@
   line-height: 1.15;
   margin-bottom: 26px;
 }
-.wrap h3 {
+.wrap h3,
+.wrap .card h2 {
+  margin-bottom: 0;
   font-size: clamp(19px, 1.65vw, 28px);
   line-height: 1.14;
   letter-spacing: -0.04em;
@@ -255,6 +257,10 @@
   line-height: 1.68;
   margin: 24px 0;
 }
+.article > a:first-of-type {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .article img {
   width: 100%;
   aspect-ratio: 16/9;
@@ -263,8 +269,7 @@
 }
 @keyframes rise {
   from {
-    opacity: 0;
-    transform: translateY(25px);
+    transform: translateY(14px);
   }
 }
 @media (prefers-reduced-motion: no-preference) {

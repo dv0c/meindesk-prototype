@@ -152,7 +152,7 @@ dialog.canvas-actions {
   gap: 7px;
 }
 .ms.fr .ms-left .ms-scroll[data-panel="Layers"] .ms-row.active {
-  background: #009aff;
+  background: #096bc2;
   color: white;
 }
 .ms.fr .ms-left .ms-scroll[data-panel="Layers"] .ws-choice {

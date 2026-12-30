@@ -42,7 +42,7 @@ export default async function Solutions({ searchParams }: { searchParams: Promis
             </a>
           ))}
         </div>
-        {groups.map(([name, el, items, picture]) => (
+        {groups.map(([name, el, items, picture], index) => (
           <article className={s.panel} key={name} id={name}>
             <div>
               <h2>{en ? name : el}</h2>
@@ -56,7 +56,7 @@ export default async function Solutions({ searchParams }: { searchParams: Promis
               ))}
             </div>
             <Link className={s.preview} href={topicUrl(items[0], en)}>
-              <Image src={"/studio/" + picture} width={1200} height={750} alt={en ? name : el} />
+              <Image priority={index === 0} quality={65} sizes="(max-width: 800px) 90vw, 48vw" src={"/studio/" + picture} width={1200} height={750} alt={en ? name : el} />
             </Link>
           </article>
         ))}

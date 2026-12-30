@@ -30,7 +30,7 @@ export function InspectorSize({
         Size
         <Menu.Root modal={false}>
           <Menu.Trigger
-            aria-label="Size constraints"
+            aria-label="Limits: size constraints"
             title="Size constraints"
             disabled={!remaining.length}
             onClick={(e) => e.preventDefault()}

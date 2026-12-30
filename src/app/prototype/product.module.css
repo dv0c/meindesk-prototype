@@ -350,8 +350,8 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .hero > div {
-    animation: open 0.6s both;
+  .hero > div > a {
+    animation: open 0.35s both;
   }
   @supports (animation-timeline: view()) {
     .stage img:first-child,

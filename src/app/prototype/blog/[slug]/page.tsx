@@ -53,7 +53,7 @@ export default async function Article(props: ArticleProps) {
         <Link href={"/prototype/blog" + (en ? "?lang=en" : "")}>← Blog</Link> / {entry.topic}
         <h1>{copy[0]}</h1>
         <p>{copy[1]}</p>
-        <Image src={"/studio/" + entry.image} width={640} height={640} unoptimized alt="" />
+        <Image src={"/studio/" + entry.image} width={960} height={540} priority quality={65} sizes="(max-width: 960px) 90vw, 840px" alt="" />
         <p>{copy[2]}</p>
         <p>{copy[3]}</p>
         <h2>{en ? "Try it" : "Στην πράξη"}</h2>

@@ -75,6 +75,32 @@
   background: radial-gradient(at 15% 50%, #ff6900, #23100b);
   border-radius: 8px;
 }
+.screen summary {
+  cursor: pointer;
+  list-style: none;
+}
+.screen summary::-webkit-details-marker {
+  display: none;
+}
+.screen summary span {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  background: #171315;
+  color: #fff;
+  border-radius: 6px;
+}
+.screen summary span::after {
+  content: "+";
+}
+.screen[open] summary span::after {
+  content: "−";
+}
+.screen[open] summary img {
+  display: none;
+}
 .screen img {
   width: 100%;
   height: auto;

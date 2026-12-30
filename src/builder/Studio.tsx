@@ -1,11 +1,11 @@
 "use client"
+import dynamic from "next/dynamic"
 import {cardSection,enablePanels,hasPanels,newPanel,panelKind} from "./panelLayers"
 import { VisualEditorGate } from "./VisualEditorGate"
 import {uid as canvasTabId} from "./model"
 import {CanvasViewport, useCanvasCamera} from "./useCanvasCamera"
 import {LayerTest} from "./LayerTest"
 import {LiveCanvas} from "./LiveCanvas"
-import {ProjectPanel} from "./ProjectPanel"
 import {CanvasNavigation,type Entry} from "./CanvasNavigation"
 import {LayoutTool,Rotation,layoutKey,drawLayout,type Tool} from "./LayoutTool"
 import {CanvasSelection,LayerHandles,marquee,targets} from "./CanvasSelection"
@@ -19,12 +19,10 @@ import { toast } from "sonner"
 import { BuilderSelect } from "./BuilderSelect"
 import { matchingLayers, selectionRoots, removeLayers, duplicateLayers } from "./layerSelection"
 import { place, pointerPlacement, trackInsertion, treePlacement } from "./trackInsertion"
-import { AgentStudio } from "./AgentStudio"
 import { SiteMedia } from "./SiteMedia"
 import { AssetShelf } from "./AssetShelf"
 import {connectOverlay,overlayEvent,linkedOverlays,editingOverlay} from "./overlayLinks"
 import {noticeTarget} from "./notificationTarget"
-import { InsertLibrary } from "./InsertLibrary"
 import { library } from "./BlockLibrary"
 import { WorkspaceSelect } from "./WorkspaceSelect"
 import { useEditDialog } from "./EditDialog"
@@ -112,9 +110,6 @@ import {
   Minus,
   ZoomIn,
 } from "lucide-react"
-import AnimationStudio from "./AnimationStudio"
-import { MotionCanvas, MotionPanel } from "./MotionPanel"
-import SitePreview from "./SitePreview"
 import { PublishPanel, StudioDialog, VersionPanel } from "./StudioDialog"
 import { TeamAccess } from "./TeamAccess"
 import { canvasLink, canvasDestination } from "./canvasLink"
@@ -128,7 +123,6 @@ import { widgetUsage } from "./widgetUsage"
 import { hasVisualCanvas, demoDocument, studioPath, studios, type StudioName } from "./studios"
 import { useStudioNavigation, changeView } from "./navigation"
 import { type WorkspaceAccount } from "./WorkspaceFrame"
-import ProjectStudio from "./ProjectStudio"
 import { ArticleBlocks } from "./ArticleBlocks"
 import { ArticlePanel } from "./ArticlePanel"
 import { initialSelection } from "./showcase"
@@ -151,6 +145,16 @@ import "./studio-motion.css"
 import "./studio-dialog.css"
 import "./visual-inspector.css"
 import "./writer-sidebar.css"
+
+// Keep optional workspaces and dialogs out of the initial canvas bundle.
+const ProjectStudio = dynamic(() => import("./ProjectStudio"))
+const SitePreview = dynamic(() => import("./SitePreview"))
+const ProjectPanel = dynamic(() => import("./ProjectPanel").then((m) => m.ProjectPanel))
+const AgentStudio = dynamic(() => import("./AgentStudio").then((m) => m.AgentStudio))
+const AnimationStudio = dynamic(() => import("./AnimationStudio"))
+const InsertLibrary = dynamic(() => import("./InsertLibrary").then((m) => m.InsertLibrary))
+const MotionCanvas = dynamic(() => import("./MotionPanel").then((m) => m.MotionCanvas))
+const MotionPanel = dynamic(() => import("./MotionPanel").then((m) => m.MotionPanel))
 
 export function download(name: string, data: string) {
   const a = document.createElement("a")

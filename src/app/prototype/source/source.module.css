@@ -32,7 +32,6 @@
 .hero {
   padding: 76px var(--edge) 60px;
   text-align: center;
-  animation: enter 0.8s both;
 }
 .hero strong {
   font-weight: 550;
@@ -512,7 +511,7 @@
 }
 @keyframes reveal {
   from {
-    opacity: 0.2;
+    opacity: 0.85;
     transform: translateY(50px) scale(0.96);
   }
 }

@@ -65,13 +65,13 @@
   outline-offset: 2px;
 }
 .bt-card footer button:last-child {
-  background: #1688e5;
+  background: #096bc2;
   color: white;
   margin-left: auto;
   padding: 7px 13px;
 }
 .bt-card footer button:last-child:hover {
-  background: #147bd0;
+  background: #075aa4;
 }
 .bt-progress {
   height: 3px;

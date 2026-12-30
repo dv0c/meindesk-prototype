@@ -298,6 +298,7 @@ export function Pricing({ en }: Props) {
             {en ? "Monthly" : "Μήνας"} <i /> {en ? "12 months" : "12 μήνες"}
           </button>
         </div>
+        <h2 className="sr-only">{en ? "Compare plans" : "Σύγκριση πακέτων"}</h2>
         <div className={s.titles}>
           <div>
             <h3>{en ? "Site plans" : "Πακέτα για site"}</h3>
