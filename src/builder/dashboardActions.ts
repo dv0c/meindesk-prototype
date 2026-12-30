@@ -21,6 +21,7 @@ export function routes(siteId?: string) {
     Marketplace: "/dashboard/marketplace",
     Account: "/dashboard/account",
     "Website access": "/dashboard/account?tab=Access",
+    "API docs": "/prototype/docs",
     Tutorials: "/dashboard/account?tab=Tutorials",
     "Developer settings": "/dashboard/account?tab=Developer",
     Security: "/dashboard/account?tab=Security",
@@ -44,7 +45,7 @@ export function routes(siteId?: string) {
 }
 const routeAliases: Record<string, string> = {
   "νεα συλλογη": "New collection", "συλλογες": "Collections",
-  "page settings": "Settings panel", "seo & sharing": "SEO", "api connections": "Connections", favicon: "SEO", sitemap: "SEO", robots: "SEO", "search console":"SEO",
+  "page settings": "Settings panel", "seo & sharing": "SEO", "api console": "Connections", "sites api": "Connections", "api connections": "Connections", favicon: "SEO", sitemap: "SEO", robots: "SEO", "search console":"SEO",
   performance: "Page speed", pagespeed: "Page speed", ssl: "Website security", "site security": "Website security", "plan details": "Hosting plan",
   "site health": "Overview", "υγεια ιστοτοπου": "Overview",
   "website dashboard": "Overview", "site overview": "Overview", "document saves": "Overview",

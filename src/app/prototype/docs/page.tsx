@@ -1,14 +1,23 @@
 import { db } from "@/lib/db"
 import { published } from "@/builder/repository"
 import { docsPage } from "@/builder/docsTemplate"
-import { notFound, redirect } from "next/navigation"
+import { notFound } from "next/navigation"
 import Reader from "./Reader"
 
-export const metadata = { title: "Content API documentation" }
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ site?: string }> }) {
+  if ((await searchParams).site)
+    return { title: "Content API documentation", robots: { index: false, follow: false } }
+  return {
+    title: "Meindesk Sites API documentation",
+    description: "Explore published content endpoints, API examples and the interactive REST console.",
+    robots: { index: true, follow: true },
+    alternates: { canonical: "https://meindesk.gr/prototype/docs" },
+  }
+}
 export default async function Docs({ searchParams }: { searchParams: Promise<{ site?: string }> }) {
   const { site } = await searchParams
-  const id = site ?? process.env.PROTOTYPE_DOCS_SITE_ID
-  if (!id) redirect("/dashboard")
+  const id = site ?? process.env.PROTOTYPE_DOCS_SITE_ID ?? "6b34b902bca1f494f3327b01"
+
   if (typeof id !== "string" || !/^[a-f0-9]{24}$/i.test(id)) notFound()
   const active = await db.site.findFirst({ where: { id, status: "active" }, select: { id: true } })
   if (!active) notFound()
@@ -19,8 +28,7 @@ export default async function Docs({ searchParams }: { searchParams: Promise<{ s
       <main className="mx-auto max-w-xl px-6 py-24">
         <h1 className="text-2xl font-semibold">Documentation is not published yet</h1>
         <p className="my-4">
-          Create or edit your documentation in Studio, then publish the page to make it available
-          here.
+          Create or edit your documentation in Studio, then publish the page to make it available here.
         </p>
         <a className="underline" href={"/dashboard/" + id + "/projects/settings/api"}>
           Open API settings

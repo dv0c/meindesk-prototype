@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { test } from "node:test"
+import { after, test } from "node:test"
 import { prismaClient as db } from "../src/lib/prisma-client"
 import { makePreview, listPreviews, recordPreviewOpen, removePreview } from "../src/builder/sharedPreview"
 import { change, workspace, published, history } from "../src/builder/repository"
@@ -21,9 +21,7 @@ import { nanoid } from "nanoid"
 import type { Library } from "../src/builder/model"
 
 test("private drafts, atomic releases, conflict detection, tenant isolation and stock", async () => {
-  if (
-    !/^mongodb:\/\/(127\.0\.0\.1|localhost):\d+\/meincheck\?/.test(process.env.DATABASE_URL || "")
-  )
+  if (!/^mongodb:\/\/(127\.0\.0\.1|localhost):\d+\/meincheck\?/.test(process.env.DATABASE_URL || ""))
     throw Error("Use a disposable local meincheck replica set")
   const id = nanoid(8).toLowerCase()
   const create = async (s: string) => {
@@ -74,16 +72,10 @@ test("private drafts, atomic releases, conflict detection, tenant isolation and 
       /does not match/,
     )
     await assert.rejects(
-      uploadMedia(
-        siteId,
-        new File([new Uint8Array(4_000_001)], "large.png", { type: "image/png" }),
-      ),
+      uploadMedia(siteId, new File([new Uint8Array(4_000_001)], "large.png", { type: "image/png" })),
       /4 MB/,
     )
-    const [image, duplicate] = await Promise.all([
-      uploadMedia(siteId, file),
-      uploadMedia(siteId, file),
-    ])
+    const [image, duplicate] = await Promise.all([uploadMedia(siteId, file), uploadMedia(siteId, file)])
     await db.studioAsset.create({
       data: { name: "private", mime: "image/webp", data: bytes, private: true, siteId },
     })
@@ -95,9 +87,7 @@ test("private drafts, atomic releases, conflict detection, tenant isolation and 
     assert.doesNotThrow(() => checkMediaLimit("Free", library.limit - 1, 1))
     assert.throws(() => checkMediaLimit("Free", library.limit - 1, 2), /full/)
     assert.equal((await mediaLibrary(b.site.id, b.user.id)).used, 0)
-    await assert.rejects(
-      updateMedia(b.site.id, { id: image.id, name: "wrong site", alt: "", caption: "" }),
-    )
+    await assert.rejects(updateMedia(b.site.id, { id: image.id, name: "wrong site", alt: "", caption: "" }))
     await createMediaFolder(siteId, "Coast")
     await assert.rejects(createMediaFolder(siteId, "coast"))
     const ids = [image.id, duplicate.id]
@@ -121,9 +111,7 @@ test("private drafts, atomic releases, conflict detection, tenant isolation and 
     assert.equal(treeCopy.root, "Coast copy")
     const copied = await mediaLibrary(siteId, a.user.id)
     assert.equal(copied.used, library.used * 2)
-    assert.ok(
-      copied.items.some((i) => i.folder === "Coast copy/North/Harbour" && i.src !== image.src),
-    )
+    assert.ok(copied.items.some((i) => i.folder === "Coast copy/North/Harbour" && i.src !== image.src))
     assert.ok(copied.items.some((i) => i.folder === "Coast copy" && i.src !== duplicate.src))
     await deleteMedia(siteId, treeCopy.ids)
     const moveFolder = (source: string, parent: string | null) =>
@@ -133,8 +121,7 @@ test("private drafts, atomic releases, conflict detection, tenant isolation and 
     await moveFolder("Coast", "Archive")
     await editMediaFolder(siteId, { op: "mediaFolderRename", source: "Archive/Coast", name: "Sea" })
     await createMediaFolder(siteId, "North", "Archive")
-    const deleteFolder = (source: string) =>
-      editMediaFolder(siteId, { op: "mediaFolderDelete", source })
+    const deleteFolder = (source: string) => editMediaFolder(siteId, { op: "mediaFolderDelete", source })
     await assert.rejects(deleteFolder("Archive/Sea"), /already exists/)
     await deleteFolder("Archive/North")
     await deleteFolder("Archive/Sea")
@@ -184,10 +171,7 @@ test("private drafts, atomic releases, conflict detection, tenant isolation and 
       deleted: [],
       generation: 1,
     })
-    await assert.rejects(
-      run({ op: "save", generation: 1, changes: [], deleted: [] }),
-      /Another editor/,
-    )
+    await assert.rejects(run({ op: "save", generation: 1, changes: [], deleted: [] }), /Another editor/)
     assert.equal((await published(siteId))![article.id].title, a.site.title)
     await run({ op: "publish", ids: [article.id], generation: 2 })
     assert.equal((await published(siteId))!.about.title, "About")
@@ -198,9 +182,7 @@ test("private drafts, atomic releases, conflict detection, tenant isolation and 
     await run({ op: "rollback", generation: 4, version: original })
     assert.equal((await published(siteId))![article.id].title, a.site.title)
     assert.equal((await workspace(siteId))!.docs.about.title, "Private edit")
-    await assert.rejects(
-      run({ op: "restore", generation: 5, version: (await history(b.site.id))[0].id }),
-    )
+    await assert.rejects(run({ op: "restore", generation: 5, version: (await history(b.site.id))[0].id }))
     await assert.rejects(
       run({ op: "save", generation: 5, deleted: ["articleTemplate"], changes: [] }),
       /required part/,
@@ -217,10 +199,7 @@ test("private drafts, atomic releases, conflict detection, tenant isolation and 
     const input = { cart, buyer, price: priceKey(quote(docs, cart, "GR")) }
     await db.studioStock.create({ data: { siteId, sku: "book:Standard", available: 1 } })
     await assert.rejects(reserve(siteId, docs, { ...input, price: "wrong" }))
-    const results = await Promise.allSettled([
-      reserve(siteId, docs, input),
-      reserve(siteId, docs, input),
-    ])
+    const results = await Promise.allSettled([reserve(siteId, docs, input), reserve(siteId, docs, input)])
     assert.equal(results.filter((r) => r.status === "fulfilled").length, 1)
     const order = await db.studioOrder.findFirstOrThrow({ where: { siteId } })
     await db.studioOrder.update({ where: { id: order.id }, data: { expires: new Date(0) } })
@@ -259,7 +238,6 @@ test("private drafts, atomic releases, conflict detection, tenant isolation and 
       await db.site.delete({ where: { id: site.id } })
       await db.user.delete({ where: { id: user.id } })
     }
-    await db.$disconnect()
   }
 })
 
@@ -270,7 +248,9 @@ test("draft revert preserves unrelated edits and live content and rejects stale 
     throw Error("Use a disposable local meincheck replica set")
   const name = "revert" + nanoid(8).toLowerCase()
   const user = await db.user.create({ data: { email: name + "@example.invalid", name } })
-  const site = await db.site.create({ data: { title: name, url: "http://" + name + ".localhost", subdomain: name, userId: user.id } })
+  const site = await db.site.create({
+    data: { title: name, url: "http://" + name + ".localhost", subdomain: name, userId: user.id },
+  })
   const siteId = site.id
   const run = (input: unknown) => change(siteId, user.id, input)
   try {
@@ -281,7 +261,10 @@ test("draft revert preserves unrelated edits and live content and rejects stale 
     const edited = { ...home, title: "Test draft", data: { ...home.data, extra: "retain" } }
     await run({ op: "save", generation: 1, changes: [edited], deleted: [] })
     const credits = await draftCredits(siteId, "home", 2)
-    assert.deepEqual(credits.map(c => c?.name), [name, name])
+    assert.deepEqual(
+      credits.map((c) => c?.name),
+      [name, name],
+    )
     const revert = { op: "revertDraft", generation: 2, id: "home", path: ["title"] }
     await run(revert)
     await assert.rejects(run(revert))
@@ -297,6 +280,68 @@ test("draft revert preserves unrelated edits and live content and rejects stale 
     await db.studioVersion.deleteMany({ where: { siteId } })
     await db.site.delete({ where: { id: siteId } })
     await db.user.delete({ where: { id: user.id } })
-    await db.$disconnect()
   }
+})
+
+import { serve, charge } from "../src/builder/contentGateway"
+import { quota } from "../src/builder/contentV2"
+import { guideHome } from "../src/builder/siteApiGuide"
+
+test("Sites API isolates drafts, revalidates releases and shares a resettable quota", async () => {
+  if (!/^mongodb:\/\/(127\.0\.0\.1|localhost):\d+\/meincheck\?/.test(process.env.DATABASE_URL || ""))
+    throw Error("Use a disposable local meincheck replica set")
+  const name = "api" + nanoid(8).toLowerCase()
+  const user = await db.user.create({ data: { email: name + "@example.invalid", name } })
+  const site = await db.site.create({
+    data: { title: name, url: "http://" + name + ".localhost", subdomain: name, userId: user.id },
+  })
+  const siteId = site.id
+  const run = (input: unknown) => change(siteId, user.id, input)
+  const get = (path: string, headers?: Record<string, string>) =>
+    serve(new Request("http://localhost/" + path, { headers }), siteId, path.split("?")[0].split("/"))
+  try {
+    await run({ op: "start", starter: "Blank" })
+    assert.equal((await get("site")).status, 404)
+    const w = (await workspace(siteId))!
+    await run({ op: "publish", generation: 0, ids: Object.keys(w.docs) })
+    const first = await get("pages")
+    assert.equal(first.status, 200)
+    assert.equal(first.headers.get("x-cache"), "MISS")
+    const tag = first.headers.get("etag")!
+    assert.equal((await get("pages", { "if-none-match": tag })).status, 304)
+    await run({ op: "save", generation: 1, changes: [guideHome()], deleted: [] })
+    assert.equal((await get("pages", { "if-none-match": tag })).status, 304)
+    await run({ op: "publish", generation: 2, ids: ["home"] })
+    const changed = await get("pages", { "if-none-match": tag })
+    assert.equal(changed.status, 200)
+    assert.equal(
+      (await changed.json()).data.find((d: { id: string }) => d.id === "home").title,
+      "Sites API",
+    )
+    assert.equal((await get("pages/home")).headers.get("x-cache"), "HIT")
+    assert.equal((await get("pages?limit=101")).status, 400)
+    assert.equal((await get("search?q=sites")).status, 200)
+    assert.equal((await get("pages?limit=5&limit=1")).status, 400)
+    assert.equal((await get("pages", { authorization: "Bearer sample" })).status, 400)
+    assert.equal((await get("openapi.json")).status, 200)
+    const now = Date.now()
+    await db.$runCommandRaw({
+      update: "SiteApiWindow",
+      updates: [{ q: { _id: siteId }, u: { $set: { count: quota, window: Math.floor(now / 60000) } } }],
+    })
+    const limited = await get("site")
+    assert.equal(limited.status, 429)
+    assert.ok(Number(limited.headers.get("Retry-After")) > 0)
+    const batch = await Promise.all(Array.from({ length: 6 }, () => charge(siteId, now + 60000)))
+    assert.deepEqual(batch.map((b) => b.count).sort(), [1, 2, 3, 4, 5, 6])
+  } finally {
+    await db.$runCommandRaw({ delete: "SiteApiWindow", deletes: [{ q: { _id: siteId }, limit: 1 }] })
+    await db.studioWorkspace.deleteMany({ where: { siteId } })
+    await db.studioVersion.deleteMany({ where: { siteId } })
+    await db.site.delete({ where: { id: siteId } })
+    await db.user.delete({ where: { id: user.id } })
+  }
+})
+after(async () => {
+  await db.$disconnect()
 })

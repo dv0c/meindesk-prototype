@@ -502,6 +502,10 @@ export default function ProjectStudio({
               )
             ) : studio === "developers" ? (
               <div className="ps-dev">
+                <h2>Sites API v2</h2>
+                <pre>{"/api/v2/" + siteId + "/site"}</pre>
+                <a href="/prototype/docs" target="_blank" rel="noopener noreferrer">API docs ↗</a>
+                <a href={"/api/v2/"+siteId+"/openapi.json"} download="meindesk.json">OpenAPI 3.1 ↓</a>
                 <h2><Ui text="Next.js integration" /></h2>
                 <p><Ui text="Project ID" /></p>
                 <pre>{siteId}</pre>

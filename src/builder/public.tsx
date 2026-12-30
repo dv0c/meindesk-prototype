@@ -1,3 +1,4 @@
+import Reader from "@/app/prototype/docs/Reader"
 import { AnalyticsTracker } from "@/components/AnalyticsTracker"
 import { createAnalyticsIngestToken } from "@/lib/security/analytics-ingest-token"
 import { cookies } from "next/headers"
@@ -128,7 +129,7 @@ export default async function PublicPage(route: Route) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replaceAll("<", "\\u003c") }}
       />
-      <Sheet siteId={siteId} docs={docs} page={displayed} />
+      {displayed.data.sitesGuide==="v2"?<Reader id={siteId} docs={docs} pageId={displayed.id}/>:<Sheet siteId={siteId} docs={docs} page={displayed} />}
       <AnalyticsTracker
         siteId={siteId}
         pagePath={path}

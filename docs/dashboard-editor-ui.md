@@ -10,6 +10,7 @@ Source map for future edits. Paths below are relative to `src/builder`. Values d
 | Project tools | DashboardPanel, ProjectPanel, ProjectAnalytics, ProjectStudio | project-panel.css, analytics-controls.css, project-studio.css |
 | Website settings | components/Settings/SettingsLayout, SettingsSidebar, builder/websiteSettings.ts and ProjectPanel for page settings | components/Settings/website-settings.css, project-panel.css |
 | Account and marketplace | app/dashboard/account and marketplace routes under src, WorkspaceFrame, AccountSettings, Marketplace | account/account.css, account/tutorials.css, preferences.css, marketplace.css |
+| Sites API and published documentation | ProjectStudio, components/Settings/ApiPlayground, siteApiGuide, app/prototype/docs/Reader, contentV2, contentGateway | app/prototype/docs/guide.css |
 | Publish review and draft revert | DashboardPublish, DraftReview, draftDiff, draftCredits, repository | dashboard-publish.css |
 | Dashboard preview and shared links | DashboardPreview, SharePreview, PreviewLinks | preview-ui.css |
 | /prototype/[siteId]/[studio]/… | studios.ts defines names and studioPath, Studio.tsx selects the shell, useWorkspace and useDocumentActions manage data and actions | studio.css, studio-next.css, studio-motion.css, studio-dialog.css, writer-sidebar.css |

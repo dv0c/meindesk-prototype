@@ -7,17 +7,22 @@ import { cn } from "@/lib/utils"
 import { BookOpen, Braces, Copy, Loader2, Play, Terminal } from "lucide-react"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
-import { endpoints, hints } from "./contentApi"
+import { v2Endpoints } from "@/builder/contentV2"
+import { endpoints as legacy, hints } from "./contentApi"
 
 export function ApiPlayground({
   siteId,
   className,
   hideHeader = false,
+  preferV2 = false,
 }: {
   siteId: string
   className?: string
   hideHeader?: boolean
+  preferV2?: boolean
 }) {
+  const [v2, version] = useState(preferV2)
+  const endpoints = v2 ? v2Endpoints : legacy
   const [origin, setOrigin] = useState("")
   useEffect(() => setOrigin(window.location.origin), [])
   const [index, select] = useState("0")
@@ -40,15 +45,13 @@ export function ApiPlayground({
   for (const key of fields) if (values[key]?.trim()) search.set(key, values[key].trim())
   const url =
     origin +
-    "/api/v1/" +
+    (v2 ? "/api/v2/" : "/api/v1/") +
     siteId +
     "/" +
-    path.replace(
-      /:(\w+)/g,
-      (match, key) => encodeURIComponent(values[key]?.trim() || "") || match,
-    ) +
+    path.replace(/:(\w+)/g, (match, key) => encodeURIComponent(values[key]?.trim() || "") || match) +
     (search.size ? "?" + search : "")
   const invalid =
+    (v2 && path === "search" && !values.q?.trim()) ||
     params.some((k) => !values[k]?.trim() || /^\.{1,2}$/.test(values[k].trim())) ||
     fields.some((k) => k.startsWith("rel") && !values[k]?.trim())
   const code =
@@ -108,10 +111,7 @@ export function ApiPlayground({
   return (
     <section
       data-slot="card"
-      className={cn(
-        "min-w-0 overflow-hidden rounded-xl border bg-card text-card-foreground",
-        className,
-      )}
+      className={cn("min-w-0 overflow-hidden rounded-xl border bg-card text-card-foreground", className)}
     >
       <header className="flex items-center justify-between gap-2 border-b px-5 py-4">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
@@ -120,7 +120,7 @@ export function ApiPlayground({
         </h3>
         <a
           className="flex items-center gap-2 text-xs font-medium hover:underline"
-          href={"/prototype/docs?site=" + siteId}
+          href={v2 ? "https://meindesk.gr/prototype/docs" : "/prototype/docs?site=" + siteId}
         >
           <BookOpen size={15} />
           API docs
@@ -134,6 +134,18 @@ export function ApiPlayground({
         }}
       >
         <div className="flex flex-wrap items-center gap-3">
+          <WorkspaceSelect
+            label="API version"
+            value={v2 ? "v2" : "v1"}
+            options={{ v1: "v1", v2: "v2" }}
+            disabled={loading}
+            change={(v) => {
+              version(v === "v2")
+              select("0")
+              set({})
+              show(null)
+            }}
+          />
           <WorkspaceSelect
             label="Endpoint"
             value={index}
@@ -163,13 +175,15 @@ export function ApiPlayground({
             {[...params, ...fields].map((k) => (
               <label key={k} className="grid gap-1 text-xs">
                 {k}
-                {params.includes(k) || k.startsWith("rel") ? " *" : ""}
+                {params.includes(k) || k.startsWith("rel") || (v2 && path === "search" && k === "q")
+                  ? " *"
+                  : ""}
                 <Input
                   disabled={loading}
                   placeholder={hints[k] || "ID or slug"}
                   type={["limit", "page"].includes(k) ? "number" : "text"}
                   min={1}
-                  max={k === "limit" ? 500 : undefined}
+                  max={k === "limit" ? (v2 ? 100 : 500) : undefined}
                   value={values[k] || ""}
                   onChange={(e) => {
                     set({ ...values, [k]: e.target.value })

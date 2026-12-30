@@ -177,3 +177,194 @@
   width: 15px;
   height: 15px;
 }
+.api-guide > header > div,
+.api-guide .guide-body {
+  max-width: 1390px;
+}
+.api-guide > header b {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.api-guide > header b svg {
+  background: #24232c;
+  color: white;
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  border-radius: 9px;
+}
+.api-guide .guide-search {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: #f6f6f9;
+  border: 1px solid #e6e5ec;
+  border-radius: 11px;
+  color: #686774;
+  font-size: 13px;
+  padding: 7px 10px;
+  margin-left: auto;
+  cursor: pointer;
+}
+.guide-search kbd {
+  font: 12px system-ui;
+  border: 1px solid #dedde4;
+  border-radius: 5px;
+  background: white;
+  padding: 1px 5px;
+  margin-left: 70px;
+}
+.api-guide .guide-search:hover {
+  border-color: #9584ec;
+}
+.guide-body nav strong,
+.guide-body aside b {
+  display: block;
+  color: #22232b;
+  font-size: 13px;
+  padding: 7px 12px;
+}
+.guide-body nav > div > div:not(:first-child) strong {
+  margin-top: 20px;
+}
+.guide-body nav a {
+  font-size: 13px;
+  padding: 7px 12px;
+  border-radius: 9px;
+}
+.guide-body nav a[aria-current] {
+  background: #f0edff;
+  color: #5940c7;
+}
+.guide-body em {
+  font: 700 10px monospace;
+  color: #047858;
+  margin-right: 8px;
+}
+.guide-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #706e80;
+  margin-top: 38px;
+}
+.guide-top b {
+  color: #6041cc;
+}
+.api-guide .md-Section {
+  padding: 32px 0;
+  gap: 16px;
+}
+.api-guide .md-doc-code {
+  border: 1px solid #343443;
+  background: #171720;
+  color: #ecebf8;
+  border-radius: 15px;
+  overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
+  margin: 4px 0;
+}
+.api-guide .md-doc-code figcaption {
+  padding: 12px 18px;
+  font: 500 12px system-ui;
+  color: #d4d1e6;
+  background: #23232e;
+  justify-content: space-between;
+}
+.api-guide .md-doc-code pre {
+  overflow: auto;
+  padding: 18px;
+  font:
+    13px/1.8 ui-monospace,
+    monospace;
+  white-space: pre;
+  margin: 0;
+  color: #e3ddff;
+}
+.guide-body aside {
+  display: none;
+}
+@media (min-width: 1180px) {
+  .api-guide .guide-body {
+    grid-template-columns: 215px minmax(0, 1fr) 195px;
+    gap: clamp(35px, 5vw, 85px);
+  }
+  .guide-body aside {
+    display: grid;
+    align-self: start;
+    position: sticky;
+    top: 102px;
+    gap: 14px;
+    font-size: 13px;
+    color: #5c5a6c;
+  }
+  .guide-body aside a {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .guide-body aside a:hover {
+    color: #6243cf;
+  }
+  .guide-body aside b {
+    padding: 0;
+  }
+  .guide-body aside code {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 760px) {
+  .api-guide .guide-search span,
+  .guide-search kbd,
+  .guide-body nav strong,
+  .api-guide > header > div > span {
+    display: none;
+  }
+  .api-guide .guide-search {
+    margin-left: auto;
+  }
+  .api-guide > header a {
+    margin-left: 8px;
+  }
+  .api-guide .guide-body nav {
+    top: 64px;
+    max-width: 100%;
+  }
+  .api-guide .md-Section,
+  #try-api {
+    scroll-margin-top: 135px;
+  }
+  .guide-top {
+    margin-top: 22px;
+  }
+}
+.api-guide [data-doc="header"],
+.api-guide [data-doc="footer"] {
+  display: none;
+}
+.api-guide .md-doc-code pre {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.api-guide .md-doc-code button:hover {
+  text-decoration: underline;
+}
+.api-guide .md-Section[id^="ref-"] .md-Text:first-of-type {
+  overflow-wrap: anywhere;
+}
+.api-guide .md-Text {
+  overflow-wrap: anywhere;
+}
+.api-guide .md-Section[id^="ref-"] .md-Text strong {
+  font: 700 12px monospace;
+  color: #047858;
+}
+.guide-body aside hr {
+  border: 0;
+  border-top: 1px solid #e6e5ec;
+}

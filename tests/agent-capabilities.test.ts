@@ -51,6 +51,8 @@ test("overview preview routes and dashboard prompt fit the smallest context", ()
   assert.equal(dashboardCommand(id,"open security")?.url,"/dashboard/account?tab=Security")
   assert.equal(dashboardCommand(id, "revert changes")?.url, map.Overview + "?panel=publish")
   assert.equal(dashboardCommand(id, "review changes")?.url, map.Overview + "?panel=publish")
+  assert.equal(map["API docs"],"/prototype/docs")
+  assert.equal(dashboardCommand(id,"api console")?.url,map.Connections)
   assert.equal(map["Preview panel"], map.Overview + "?panel=preview")
   assert.equal(map["Links panel"], map.Overview + "?panel=links")
   const prompt = readFileSync("src/app/api/dashboard/agent/route.ts", "utf8").split("`")[1]
