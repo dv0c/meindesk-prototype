@@ -16,6 +16,7 @@ export function styleDocs(page: Doc) {
   }
   for (const b of walk(page.nodes)) {
     const { p, styles } = b
+    styles.desktop ??= {}
     const kind = guideKind(b, true)
     const skin =
       kind === "DocumentationCode"

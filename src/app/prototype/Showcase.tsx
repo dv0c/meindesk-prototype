@@ -12,11 +12,11 @@ export function Showcase({ en, features }: { en: boolean; features: Feature[] })
   const [active, setActive] = useState(0)
   const cards = [
     [0, en ? "Design on a visual canvas" : "Σχεδιασμός σε καμβά", features[0].image],
-    [1, en ? "Publish without code" : "Δημοσίευση χωρίς κώδικα", "/studio/photos/office-8.webp"],
-    [2, en ? "Style every story" : "Ένα θέμα για κάθε άρθρο", "/studio/photos/editorial-10.webp"],
-    [0, en ? "One site, every screen" : "Ένα site για κάθε οθόνη", "/studio/photos/tech-8.webp"],
+    [1, en ? "Publish without code" : "Δημοσίευση χωρίς κώδικα", "/prototype/photos/office-8.webp"],
+    [2, en ? "Style every story" : "Ένα θέμα για κάθε άρθρο", "/prototype/photos/editorial-10.webp"],
+    [0, en ? "One site, every screen" : "Ένα site για κάθε οθόνη", "/prototype/photos/tech-8.webp"],
     [1, en ? "Edit your stories" : "Επεξεργασία άρθρων", features[1].image],
-    [2, en ? "Make it your own" : "Δώστε το δικό σας στιλ", "/studio/photos/office-1.webp"],
+    [2, en ? "Make it your own" : "Δώστε το δικό σας στιλ", "/prototype/photos/office-1.webp"],
   ] as const
   const current = features[active]
   return (
@@ -41,7 +41,7 @@ export function Showcase({ en, features }: { en: boolean; features: Feature[] })
                     }}
                   >
                     <span>
-                      <Image src={src} width={480} height={300} sizes="300px" alt="" unoptimized />
+                      <Image src={src} width={480} height={300} sizes="(max-width: 760px) 260px, 340px" alt="" />
                       {index === 1 && (
                         <b>
                           <MousePointer2 size={16} fill="white" /> CMS

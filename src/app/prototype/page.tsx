@@ -113,11 +113,11 @@ export default async function Prototype({ searchParams }: Props) {
             <h3>{action}</h3>
             <Image
               src={
-                ["/studio/photos/layouts.webp", "/studio/photos/media.webp", "/studio/photos/type.webp"][i]
+                ["/prototype/photos/layouts.webp", "/prototype/photos/media.webp", "/prototype/photos/type.webp"][i]
               }
               alt={title}
-              width={1440}
-              height={900}
+              width={1536}
+              height={1024}
               sizes="(max-width:800px) 90vw, 25vw"
             />
           </Link>

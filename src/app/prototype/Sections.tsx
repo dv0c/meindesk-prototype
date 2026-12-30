@@ -153,7 +153,7 @@ export function Examples({ en }: { en: boolean }) {
               rel="noopener noreferrer"
             >
               <Image
-                src={"/studio/photos/" + slug + ".webp"}
+                src={"/prototype/photos/" + slug + ".webp"}
                 fill
                 sizes="(max-width:760px) 80vw, 35vw"
                 alt=""
@@ -283,7 +283,7 @@ export function Inquiry({ en }: { en: boolean }) {
           </form>
         )}
         <div className={s.monitor}>
-          <Image src="/studio/photos/office-6.webp" alt="" width={1440} height={900} sizes="60vw" />
+          <Image src="/prototype/photos/office-6.webp" alt="" width={1536} height={1024} sizes="60vw" />
         </div>
       </div>
     </section>

@@ -72,7 +72,7 @@ test("crawler files and public metadata stay scoped to the resolved tenant", asy
           b.onResolve(
             {
               filter:
-                /cached-tenant$|^\.\/(repository|view)$|AnalyticsTracker$|analytics-ingest-token$|analytics\/experiments$/,
+                /cached-tenant$|docs\/Reader$|^\.\/(repository|view)$|AnalyticsTracker$|analytics-ingest-token$|analytics\/experiments$/,
             },
             () => ({ path: "fixtures", external: true }),
           )
