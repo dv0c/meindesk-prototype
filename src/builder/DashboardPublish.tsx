@@ -1,7 +1,28 @@
 "use client"
 
 import { useState } from "react"
-import { CheckCircle2, Globe } from "lucide-react"
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  CheckCircle2,
+  Globe,
+  Eye,
+  UploadCloud,
+  PanelsTopLeft,
+  FileText,
+  LayoutTemplate,
+  Blocks,
+  Database,
+  ShoppingBag,
+  Settings,
+  LockKeyhole,
+  AlertTriangle,
+  Layers,
+  Check,
+} from "lucide-react"
+import { SiteIcon } from "./SiteIcon"
+import "./dashboard.css"
+import "./dashboard-publish.css"
 import DashboardPreview from "./DashboardPreview"
 import { pathOf, releaseMap, validateRelease, type Library, type Workspace } from "./model"
 import { request } from "./useWorkspace"
@@ -12,11 +33,13 @@ export function DashboardPublish({
   initial,
   previous,
   website,
+  favicon,
 }: {
   siteId: string
   initial: Workspace
   previous: Library
   website: string | null
+  favicon?: string
 }) {
   const el = usePreferences().lang === "el"
   const t = (en: string, gr: string) => (el ? gr : en)
@@ -59,143 +82,190 @@ export function DashboardPublish({
       wait(false)
     }
   }
+  const icons = {
+    page: PanelsTopLeft,
+    article: FileText,
+    template: LayoutTemplate,
+    widget: Blocks,
+    collection: Database,
+    item: Layers,
+    product: ShoppingBag,
+    site: Settings,
+  }
+  const requiredCount = included.filter((id) => !ids.includes(id)).length
+  const checked = new Set(included)
+  const selected = new Set(ids)
+  function change(selection: string[]) {
+    fail("")
+    pick(selection)
+  }
   return (
-    <main className="min-h-dvh bg-[#111] text-white text-sm">
-      <div className="mx-auto max-w-xl p-4">
-        <a className="inline-flex min-h-11 items-center text-neutral-300" href={back}>
-          ← Dashboard
-        </a>
-        <h1 className="mt-5 text-2xl font-semibold">
-          {done
-            ? t("Changes published", "Οι αλλαγές δημοσιεύτηκαν")
-            : t("Publish site", "Δημοσίευση site")}
-        </h1>
-        <p className="my-4 flex items-center gap-2 break-all text-neutral-400">
-          <Globe size={16} className="shrink-0" />
-          {website || docs.site.title}
-        </p>
+    <>
+      <div className="pt pub">
+        <div className="pt-heading">
+          <h1>
+            {done
+              ? t("Changes published", "Οι αλλαγές δημοσιεύτηκαν")
+              : t("Publish site", "Δημοσίευση ιστοτόπου")}
+          </h1>
+          <a className="pt-action" href={back}>
+            <ArrowLeft />
+            {t("Dashboard", "Πίνακας ελέγχου")}
+          </a>
+        </div>
         {done || !changes.length ? (
-          <div role="status" className="space-y-5 rounded-2xl bg-neutral-900 p-5">
-            <CheckCircle2 className="text-green-400" />
-            <p>
+          <section className="pt-card pub-success" role="status">
+            <CheckCircle2 />
+            <h2>
               {done
-                ? t("Your selection is live.", "Οι αλλαγές που επέλεξες είναι πλέον δημόσιες.")
+                ? t("Your selection is live.", "Οι αλλαγές σου δημοσιεύτηκαν.")
                 : t("All changes are published.", "Όλες οι αλλαγές έχουν δημοσιευτεί.")}
-            </p>
+            </h2>
             {website && (
-              <a
-                className="inline-block underline"
-                href={website}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {t("View site", "Προβολή site")} ↗
+              <a className="pt-primary" href={website} target="_blank" rel="noopener noreferrer">
+                {t("View site", "Προβολή ιστοτόπου")}
+                <ArrowUpRight />
               </a>
             )}
-          </div>
+          </section>
         ) : (
-          <>
-            <div className="flex items-center justify-between gap-2">
-              <strong>
-                {t("Pending changes", "Εκκρεμείς αλλαγές")} ({changes.length})
-              </strong>
-              <button
-                className="min-h-11 text-orange-400"
-                disabled={busy}
-                onClick={() => pick(ids.length === changes.length ? [] : changes)}
-              >
-                {ids.length === changes.length
-                  ? t("Clear", "Καθαρισμός")
-                  : t("Select all", "Επιλογή όλων")}
-              </button>
-            </div>
-            <div className="divide-y divide-neutral-800 rounded-2xl bg-neutral-900 px-4">
+          <div className="pub-layout">
+            <section className="pt-card pub-list">
+              <header>
+                <h2>
+                  {t("Pending changes", "Εκκρεμείς αλλαγές")} <span>{changes.length}</span>
+                </h2>
+                <button
+                  disabled={busy}
+                  onClick={() => change(checked.size === changes.length ? [] : changes)}
+                >
+                  {checked.size === changes.length
+                    ? t("Clear selection", "Αποεπιλογή όλων")
+                    : t("Select all", "Επιλογή όλων")}
+                </button>
+              </header>
               {changes.map((id) => {
-                const doc = docs[id]
-                const required = included.includes(id) && !ids.includes(id)
+                const doc = docs[id],
+                  record = doc || previous[id]
+                const required = checked.has(id) && !selected.has(id)
+                const Icon = record ? icons[record.kind] : FileText
+                const status = !doc ? "remove" : live[id] ? "edit" : "new"
                 return (
-                  <label key={id} className="flex min-h-16 items-center gap-3 py-3">
+                  <label key={id} className="pub-row" data-checked={checked.has(id)}>
                     <input
                       type="checkbox"
-                      className="size-5 shrink-0 accent-orange-500"
-                      checked={included.includes(id)}
+                      checked={checked.has(id)}
                       disabled={busy || required}
                       onChange={(e) =>
-                        pick(e.target.checked ? [...ids, id] : ids.filter((k) => k !== id))
+                        change(e.target.checked ? [...ids, id] : ids.filter((k) => k !== id))
                       }
                     />
-                    <span className="min-w-0 flex-1 break-words">
-                      {doc?.title || previous[id]?.title || id}
-                      {doc && (
-                        <small className="block text-neutral-400">
-                          {pathOf(doc, docs) || doc.kind}
-                          {doc.data.originalStatus === "DRAFT" && !live[id] ? " · CMS draft" : ""}
-                        </small>
-                      )}
+                    <span className="pub-box">
+                      <Check />
                     </span>
-                    <small className={doc ? "text-neutral-300" : "text-red-400"}>
+                    <span className="pub-icon">
+                      <Icon />
+                    </span>
+                    <span className="pub-doc">
+                      <strong>{record?.title || id}</strong>
+                      <small>
+                        {doc ? pathOf(doc, docs) || doc.kind : record?.kind}
+                        {doc?.data.originalStatus === "DRAFT" && !live[id]
+                          ? t(" · CMS draft", " · Πρόχειρο CMS")
+                          : ""}
+                      </small>
+                    </span>
+                    <span className="pub-status" data-status={status}>
+                      {required && <LockKeyhole />}
                       {required
                         ? t("Required", "Απαραίτητο")
                         : !doc
                           ? t("Remove", "Διαγραφή")
                           : live[id]
-                            ? t("Edited", "Αλλαγή")
+                            ? t("Edited", "Επεξεργασμένο")
                             : t("New", "Νέο")}
-                    </small>
+                    </span>
                   </label>
                 )
               })}
-            </div>
-            <div className="sticky bottom-0 space-y-3 bg-[#111] py-4">
-              <p className="text-xs text-neutral-400">
-                {t(
-                  "Required content is included automatically. Unselected drafts stay private.",
-                  "Το απαραίτητο περιεχόμενο προστίθεται αυτόματα. Τα υπόλοιπα προσχέδια παραμένουν ιδιωτικά.",
+            </section>
+            <aside className="pt-card pub-review">
+              <header>
+                <span className="pub-icon">
+                  <SiteIcon src={favicon} size={24}>
+                    <Globe />
+                  </SiteIcon>
+                </span>
+                <div>
+                  <h2>{docs.site.title}</h2>
+                  <small>{website?.replace(/^https?:\/\//, "")}</small>
+                </div>
+              </header>
+              <div className="pub-body">
+                <h2>{t("Publish summary", "Σύνοψη δημοσίευσης")}</h2>
+                <dl aria-live="polite">
+                  <div>
+                    <dt>{t("Selected", "Επιλεγμένες")}</dt>
+                    <dd>
+                      {ids.length} / {changes.length}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t("Included automatically", "Αυτόματη προσθήκη")}</dt>
+                    <dd>{requiredCount}</dd>
+                  </div>
+                  <div>
+                    <dt>{t("Remaining drafts", "Υπόλοιπα προσχέδια")}</dt>
+                    <dd>{changes.length - included.length}</dd>
+                  </div>
+                </dl>
+                <p className="pub-note">
+                  <LockKeyhole />
+                  {t(
+                    "Required content is included automatically. Other drafts stay private.",
+                    "Το απαραίτητο περιεχόμενο προστίθεται αυτόματα. Τα υπόλοιπα προσχέδια παραμένουν ιδιωτικά.",
+                  )}
+                </p>
+                {deletions > 0 && (
+                  <p className="pub-warning">
+                    <AlertTriangle />
+                    {t("Removals from the live site", "Διαγραφές από τον ιστότοπο")} · {deletions}
+                  </p>
                 )}
-              </p>
-              {deletions > 0 && (
-                <p className="text-red-400">
-                  {t("Removals from the live site", "Διαγραφές από το δημοσιευμένο site")} ·{" "}
-                  {deletions}
-                </p>
-              )}
-              {error && (
-                <p role="alert" className="text-red-400">
-                  {error}{" "}
-                  <button className="underline" onClick={() => location.reload()}>
-                    {t("Reload", "Ανανέωση")}
-                  </button>
-                </p>
-              )}
-              {preview && (
-                <DashboardPreview
-                  siteId={siteId}
-                  docs={preview}
-                  share={{ generation, ids }}
-                  start={ids.find((key) => preview[key] && pathOf(preview[key], preview))}
-                  close={() => setPreview(undefined)}
-                />
-              )}
-              <button
-                disabled={busy || !ids.length}
-                onClick={review}
-                className="min-h-11 w-full rounded-xl bg-neutral-800 font-medium disabled:opacity-40"
-              >
-                {t("Preview selection", "Προεπισκόπηση επιλογής")}
-              </button>
-              <button
-                disabled={busy || !ids.length}
-                onClick={publish}
-                className="min-h-12 w-full rounded-xl bg-orange-500 font-semibold text-black disabled:opacity-40"
-              >
-                {busy
-                  ? t("Publishing…", "Δημοσίευση…")
-                  : t("Publish selection", "Δημοσίευση επιλογής") + " (" + included.length + ")"}
-              </button>
-            </div>
-          </>
+                {error && (
+                  <p role="alert" className="pub-warning">
+                    {error} <button onClick={() => location.reload()}>{t("Reload", "Ανανέωση")}</button>
+                  </p>
+                )}
+                <button disabled={busy || !ids.length} onClick={review} className="pt-action">
+                  <Eye />
+                  {t("Preview selection", "Προεπισκόπηση επιλογής")}
+                </button>
+                <button
+                  data-agent-ignore
+                  disabled={busy || !ids.length}
+                  onClick={publish}
+                  className="pt-primary"
+                >
+                  <UploadCloud />
+                  {busy
+                    ? t("Publishing…", "Δημοσίευση…")
+                    : t("Publish selection", "Δημοσίευση επιλογής") + " (" + included.length + ")"}
+                </button>
+              </div>
+            </aside>
+          </div>
         )}
       </div>
-    </main>
+      {preview && (
+        <DashboardPreview
+          siteId={siteId}
+          docs={preview}
+          share={{ generation, ids }}
+          start={ids.find((key) => preview[key] && pathOf(preview[key], preview))}
+          close={() => setPreview(undefined)}
+        />
+      )}
+    </>
   )
 }

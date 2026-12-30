@@ -75,14 +75,25 @@ export default async function DashboardServer({
       Object.entries(initial.live).filter(([key, rev]) => initial.draft[key] !== rev),
     )
     const previous = Object.keys(changed).length ? await materialize(id, changed) : {}
+    const options = sites.map(s => ({
+      id: s.id, title: s.title, owner: s.userId === userId, favicon: appearance(s.settings).favicon,
+    }))
+    const selected = options.find(s => s.id === id)!
     return (
-      <DashboardPublish
-        key={id + ":" + initial.generation}
-        siteId={id}
-        initial={initial}
-        previous={previous}
-        website={publishedSiteUrl(site)}
-      />
+      <WorkspaceFrame
+        section="publish"
+        site={selected}
+        account={{ name: session.user.name || session.user.email || "Account", email: session.user.email, sites: options }}
+      >
+        <DashboardPublish
+          key={id + ":" + initial.generation}
+          siteId={id}
+          initial={initial}
+          previous={previous}
+          favicon={selected.favicon}
+          website={publishedSiteUrl(site)}
+        />
+      </WorkspaceFrame>
     )
   }
   if (id && (panel === "analytics" || panel === "settings")) {

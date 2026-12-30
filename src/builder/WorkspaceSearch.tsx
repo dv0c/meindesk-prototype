@@ -11,6 +11,7 @@ import {
   SearchX,
   type LucideIcon,
 } from "lucide-react"
+import { SiteIcon } from "./SiteIcon"
 import { usePreferences } from "./Preferences"
 import "./workspace-search.css"
 
@@ -18,6 +19,7 @@ type Item = {
   label: string
   href: string
   icon: LucideIcon
+  favicon?: string
   category: string
   kind?: string
   alias?: string
@@ -241,7 +243,9 @@ export function WorkspaceSearch({
                 }
               >
                 <span className="finder-icon">
-                  <Icon size={17} />
+                  <SiteIcon src={item.favicon} size={22}>
+                    <Icon size={17} />
+                  </SiteIcon>
                 </span>
                 <span className="finder-name">
                   {ranges.length

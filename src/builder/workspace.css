@@ -183,7 +183,7 @@
 .ws .ws-nav a[aria-current] svg {
   color: #e65a00;
 }
-.ws .ws-nav svg:nth-of-type(2) {
+.ws .ws-nav :is(svg:nth-of-type(2), .ws-site-chevron) {
   margin-left: auto;
   width: 15px;
 }
@@ -1039,7 +1039,7 @@
   .ws[data-compact="true"] .ws-body {
     grid-template-columns: 70px minmax(0, 1fr);
   }
-  .ws[data-compact="true"] .ws-body .ws-nav :is(span:not(.md-bot), strong, svg:nth-of-type(2)) {
+  .ws[data-compact="true"] .ws-body .ws-nav :is(span:not(.md-bot), strong, svg:nth-of-type(2), .ws-site-chevron) {
     display: none;
   }
   .ws[data-compact="true"] .ws-body .ws-nav b {

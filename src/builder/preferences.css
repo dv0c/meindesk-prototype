@@ -101,7 +101,7 @@
   .ws[data-compact="true"]
     .ws-body
     > .ws-nav:is(:hover, :has(:focus-visible)):not([data-agent-preview] .ws-nav)
-    :is(span:not(.md-bot), strong, svg:nth-of-type(2)) {
+    :is(span:not(.md-bot), strong, svg:nth-of-type(2), .ws-site-chevron) {
     display: block;
   }
   .ws[data-compact="true"] .ws-body > .ws-nav:is(:hover, :has(:focus-visible)):not([data-agent-preview] .ws-nav) b {

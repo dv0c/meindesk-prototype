@@ -60,7 +60,7 @@ export type SiteOption = { favicon?:string; id: string; title: string; owner: bo
 export type WorkspaceAccount = { name: string; email?: string | null; sites: SiteOption[] }
 type DocLink = { id: string; kind: string; title: string }
 const panelIcons = { hosting: Server, performance: Gauge, security: ShieldCheck }
-type Section = SitePanel | StudioName | "marketplace" | "home" | "websites" | "profile" | "overview" | "settings"
+type Section = "publish" | SitePanel | StudioName | "marketplace" | "home" | "websites" | "profile" | "overview" | "settings"
 const groups: { label: string; items: StudioName[] }[] = [
   { label: "Website", items: ["builder", "cms", "widgets", "theme", "design"] },
   { label: "Manage", items: ["forms", "store", "developers"] },
@@ -147,7 +147,7 @@ export function WorkspaceFrame({
             ? "Overview"
             : current === "settings"
               ? "Website settings"
-              : ({...studios, ...sitePanels})[current]
+              : ({...studios, ...sitePanels, publish:"Publish"})[current]
   useEffect(() => {
     document.title = [t(label), !global && site?.title, "Prototype"].filter(Boolean).join(" · ")
   }, [label, site?.title, global, t])
@@ -337,7 +337,7 @@ export function WorkspaceFrame({
               >
                 <SiteIcon src={site.favicon}><Globe /></SiteIcon>
                 <strong>{site.title}</strong>
-                <ChevronDown />
+                <ChevronDown className="ws-site-chevron" />
               </button>
             ) : (
               <div className="ws-site">
@@ -522,7 +522,7 @@ export function WorkspaceFrame({
   )
   const results = [
     ...(dialog === "search" ? choices.map((item:{label:string;href:string;icon:typeof Globe;category?:string;kind?:string})=>({...item,alias:item.label,category:item.category || (item.icon===Settings?"Settings":"Tools"),label:item.category==="Content"?item.label:t(item.label)})) : []),
-    ...account.sites.map((s) => ({ label: s.title, href: "/dashboard/" + s.id, icon: Globe,category:"Websites" })),
+    ...account.sites.map((s) => ({ label: s.title, href: "/dashboard/" + s.id, icon: Globe, favicon: s.favicon, category: "Websites" })),
   ]
   return (
     <div
