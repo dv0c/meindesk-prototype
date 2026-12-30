@@ -55,7 +55,8 @@ export function Showcase({ en, features }: { en: boolean; features: Feature[] })
                         width={480}
                         height={300}
                         sizes="(max-width: 1228px) 215px, (max-width: 1943px) 17.5vw, 340px"
-                        loading={!copy && index < 2 ? "eager" : "lazy"}
+                        quality={65}
+                        priority={!copy && index < 2}
                         alt=""
                       />
                       {index === 1 && (

@@ -160,7 +160,7 @@ export function Product({ entry, en }: { entry: Entry; en: boolean }) {
               {featured.map((f, index) => (
                 <Link key={f[0]} href={"#" + f[0]} data-screen={topicVisual(f[0]).screen}>
                   <Image
-                    priority={slug === "design" && index === 0}
+                    priority={(slug === "design" || slug === "analytics") && index === 0}
                     quality={65}
                     src={topicVisual(f[0]).src}
                     width={720}
