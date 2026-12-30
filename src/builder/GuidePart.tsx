@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react"
 import { guidePreset } from "./guidePresets"
 import {
+  Menu,
   Search,
   ArrowRight,
   BookOpen,
@@ -19,6 +20,7 @@ import {
   CommandEmpty,
   CommandItem,
 } from "@/components/ui/command"
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { ApiPlayground } from "@/components/Settings/ApiPlayground"
 import { walk, type Dict, type Doc } from "./model"
 import "./native-guide.css"
@@ -27,6 +29,7 @@ import "./guide-skins.css"
 export const OfficialDocs = createContext(false)
 
 export function GuidePart({
+  drawer = false,
   trying,
   p,
   page,
@@ -34,6 +37,7 @@ export function GuidePart({
   editing,
   preview,
 }: {
+  drawer?: boolean
   trying?:boolean
   p: Dict
   page: Doc
@@ -44,6 +48,16 @@ export function GuidePart({
   const official = useContext(OfficialDocs) && !editing && !preview
   const ref = useRef<HTMLDivElement>(null)
   const [open, toggle] = useState(false)
+  const menu = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!drawer || !open || !ref.current) return
+    const trigger = ref.current
+    const observer = new ResizeObserver(() => {
+      if (!trigger.getClientRects().length) toggle(false)
+    })
+    observer.observe(trigger)
+    return () => observer.disconnect()
+  }, [drawer, open])
   const [active, mark] = useState("")
   const search = p.component === "GuideSearch"
   const navigation = p.component === "GuideNavigation"
@@ -115,7 +129,7 @@ export function GuidePart({
     return () => window.removeEventListener("keydown", key)
   }, [editing, search])
   useEffect(() => {
-    if (editing || (!navigation && p.component !== "GuideContents")) return
+    if ((drawer && !open) || editing || (!navigation && p.component !== "GuideContents")) return
     const root = ref.current?.closest(".md-site")
     if (!root) return
     const sections = Array.from(root.querySelectorAll(".md-Section[id]"))
@@ -126,9 +140,13 @@ export function GuidePart({
     track()
     document.addEventListener("scroll", track, true)
     return () => document.removeEventListener("scroll", track, true)
-  }, [editing, navigation, page, p.component])
+  }, [editing, navigation, page, p.component, drawer, open])
   useEffect(() => {
     if (!active) return
+    if (drawer) {
+      menu.current?.querySelector("a[aria-current]")?.scrollIntoView({block:"nearest"})
+      return
+    }
     const link = ref.current?.querySelector("a[aria-current]")
     const box = ref.current?.parentElement
     if (!box || !link) return
@@ -138,7 +156,7 @@ export function GuidePart({
     const a = link.getBoundingClientRect(),
       b = box.getBoundingClientRect()
     if (a.top < b.top || a.bottom > b.bottom) box.scrollTop += a.top - b.top - box.clientHeight / 2
-  }, [active])
+  }, [active, drawer, open])
   function jump(id: string) {
     const target = ref.current?.closest(".md-site")?.querySelector("#" + CSS.escape(id))
     if (!target) return
@@ -312,6 +330,7 @@ export function GuidePart({
                 aria-current={active === l.anchor ? "location" : undefined}
                 onClick={(e) => {
                   e.preventDefault()
+                  if (drawer) toggle(false)
                   jump(l.anchor)
                 }}
               >
@@ -328,6 +347,20 @@ export function GuidePart({
       </nav>
     )
   }
+  if (drawer) return (
+    <div className="guide-menu" ref={ref}>
+      <Sheet open={open} onOpenChange={toggle}>
+        <SheetTrigger aria-label="Open documentation menu"><Menu size={20} /></SheetTrigger>
+        <SheetContent side="left" aria-describedby={undefined}
+          className="w-[min(88vw,340px)] gap-0 bg-white text-zinc-900 [&>button]:p-2 [&>button]:top-3 [&>button]:right-3">
+          <SheetTitle className="border-b px-5 py-4 text-base text-zinc-900">Documentation</SheetTitle>
+          <div className="overflow-y-auto overscroll-contain p-3 pb-10" ref={menu}>
+            <div className="native-part guide-drawer" data-preset={preset}>{body()}</div>
+          </div>
+        </SheetContent>
+      </Sheet>
+    </div>
+  )
   return (
     <div
       className="native-part"

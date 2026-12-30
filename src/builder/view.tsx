@@ -1008,6 +1008,9 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
         data-tracking-id={n.type==="Button" ? p.trackingId || undefined : undefined}
         {...edit}
       >
+        {kind === "Header" && !design && (!c.preview || c.open) && (
+          <DocsMenu page={c.page} siteId={c.siteId} preview={!!c.preview} />
+        )}
         {design && editing ? (
           <CanvasText
             initial={p.text}
@@ -1036,6 +1039,10 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
       </div>)}
     </>
   )
+}
+function DocsMenu({ page, siteId, preview }: { page: Doc; siteId: string; preview: boolean }) {
+  const sidebar = walk(page.nodes).find(b => b.p.component === "GuideNavigation")
+  return sidebar ? <GuidePart drawer p={sidebar.p} page={page} siteId={siteId} editing={false} preview={preview} /> : null
 }
 function Navigation({
   labels,

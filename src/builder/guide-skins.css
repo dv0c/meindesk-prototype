@@ -72,7 +72,8 @@
 .md-site [data-doc-kind="Header"][data-doc-skin="Midnight"] > .md-Text {
   color: #ebecff;
 }
-.md-site [data-doc-kind="Header"][data-doc-skin="Midnight"] > .md-Text:first-child {
+.md-site [data-doc-kind="Header"][data-doc-skin="Midnight"] > .md-Text:first-child,
+.md-site [data-doc-kind="Header"][data-doc-skin="Midnight"] > .guide-menu + .md-Text {
   background: #725bed;
 }
 .md-site [data-doc-kind="Header"][data-doc-skin="Midnight"] > .md-Text a {

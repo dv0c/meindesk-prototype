@@ -515,3 +515,4 @@ test("official playground targets a specific project and documents scoped draft 
   assert.match(note.p.text, /official docs playground/)
   assert.equal(upgradeGuide(page), false)
 })
+test("guide explains mobile docs navigation", () => assert.match(builderInstructions, /mobile ☰/))

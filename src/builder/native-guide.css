@@ -487,3 +487,35 @@
   padding: 30px 12px;
   color: var(--faint);
 }
+
+.guide-menu { display: none; }
+.guide-drawer nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+}
+.guide-drawer nav strong { font-size: 13px; }
+.guide-drawer nav em { min-width: 40px; }
+.guide-drawer nav [data-folded] a { display: none; }
+@container site (width < 810px) {
+  .md-site[data-guide] .guide-menu {
+    display: flex;
+    flex: none;
+  }
+  .guide-menu button {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 38px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .guide-menu button:hover { background: #80809a20; }
+  .md-site[data-guide]:has(.guide-menu) [data-doc-kind="GuideNavigation"] { display: none; }
+  .md-site [data-doc-kind="Header"][data-doc-skin="Midnight"] .guide-menu { color: white; }
+}
+@container site (width < 370px) {
+  .md-site [data-doc-kind="Header"]:has(.guide-menu) { gap: 5px !important; padding-inline: 6px !important; }
+  .md-site [data-doc-kind="Header"] .guide-menu + .md-Text { display: none !important; }
+}
