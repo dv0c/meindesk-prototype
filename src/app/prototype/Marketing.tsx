@@ -1,4 +1,5 @@
-import { FooterMark } from "./FooterMark"
+import { FooterParticles } from "./FooterParticles"
+import { ChevronDown, Globe2 } from "lucide-react"
 import Link from "next/link"
 import { PrototypeLogo } from "@/builder/PrototypeLogo"
 import { getAuthSession } from "@/lib/auth"
@@ -27,7 +28,9 @@ export function MarketingFooter({ en, path = "/prototype" }: Props) {
       [
         [en ? "Solutions" : "Λύσεις"],
         [en ? "All solutions" : "Όλες οι λύσεις", sectionUrl("solutions", en)],
-        ...topics.filter((t) => solutions.includes(t[0])).map((t) => [t[en ? 2 : 3], topicUrl(t[0], en)]),
+        ...topics
+          .filter((t) => solutions.includes(t[0]))
+          .map((t) => [t[en ? 2 : 3], topicUrl(t[0], en)]),
         ["Enterprise", topicUrl("enterprise", en)],
       ],
       [
@@ -74,48 +77,91 @@ export function MarketingFooter({ en, path = "/prototype" }: Props) {
       ],
     ],
   ]
+  const sections = groups.flat()
+  const featured = sections.slice(0, 4)
+  function links(items: string[][]) {
+    return items.map(([label, href]) => (
+      <Link
+        key={href}
+        href={
+          en && (href.startsWith("/resources/") || href.startsWith("/support/"))
+            ? href + "?lang=en"
+            : href
+        }
+        prefetch={false}
+      >
+        {label}
+      </Link>
+    ))
+  }
   return (
     <footer className={s.directory}>
-      {groups.map((column, i) => (
-        <div key={i}>
-          {column.map(([heading, ...items]) => (
+      <FooterParticles />
+      <div className={s.footerTop}>
+        <div className={s.footerIntro}>
+          <Link href={home}>
+            <PrototypeLogo />
+          </Link>
+          <p>
+            {en
+              ? "Design, publish and manage your website in one workspace."
+              : "Σχεδίασε, δημοσίευσε και διαχειρίσου το site σου σε ένα μέρος."}
+          </p>
+          <div className={s.assistants}>
+            <Link href={home + "#ai"}>{en ? "Ask AI" : "Ρώτησε το AI"}</Link>
+            {["chatgpt.com", "claude.ai", "gemini.google.com", "perplexity.ai"].map((url, i) => (
+              <a
+                key={url}
+                href={"https://" + url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={url}
+              >
+                {["◎", "✳", "✦", "◈"][i]}
+              </a>
+            ))}
+          </div>
+        </div>
+        {featured.map(([heading, ...items]) => {
+          return (
             <section key={heading[0]}>
               <h3>{heading[0]}</h3>
-              {items.map(([label, href]) => (
-                <Link
-                  key={href}
-                  href={
-                    en && (href.startsWith("/resources/") || href.startsWith("/support/"))
-                      ? href + "?lang=en"
-                      : href
-                  }
-                  prefetch={false}
-                >
-                  {label}
-                </Link>
-              ))}
+              {links(items.slice(0, 4))}
+            </section>
+          )
+        })}
+      </div>
+      <details className={s.footerMore}>
+        <summary>
+          {en ? "All links" : "Όλοι οι σύνδεσμοι"} <ChevronDown size={14} />
+        </summary>
+        <div>
+          {sections.map(([heading, ...items]) => (
+            <section key={heading[0]}>
+              <h3>{heading[0]}</h3>
+              {links(items)}
             </section>
           ))}
         </div>
-      ))}
-      <section className={s.assistants}>
-        <Link href={home + "#ai"}>{en ? "Ask AI about us" : "Ρωτήστε το AI για εμάς"}</Link>
-        <div>
-          {["chatgpt.com", "claude.ai", "gemini.google.com", "perplexity.ai"].map((url, i) => (
-            <a key={url} href={"https://" + url} target="_blank" rel="noopener noreferrer" aria-label={url}>
-              {["◎", "✳", "✦", "◈"][i]}
-            </a>
-          ))}
-        </div>
-      </section>
-      <FooterMark home={home} />
+      </details>
       <aside>
-        <Link href={path + (en ? "" : "?lang=en")}>{en ? "Ελληνικά" : "English"} ⌄</Link>
-        <Link href={home}>
-          <PrototypeLogo />
-        </Link>
         <span>© {new Date().getFullYear()} Meindesk</span>
+        <Link href={path + (en ? "" : "?lang=en")}>
+          <Globe2 size={14} />
+          {en ? "Ελληνικά" : "English"}
+        </Link>
+        {links(sections[4].slice(1))}
+        <Link href="/">
+          Made by <u>Meindesk Studio</u>
+        </Link>
       </aside>
+      <Link className={s.footerWord} href={home} aria-label="Prototype">
+        <svg viewBox="0 0 1200 180" aria-hidden="true">
+          <text x="593" y="146" textAnchor="middle" textLength="1110" lengthAdjust="spacingAndGlyphs">
+            <tspan>P</tspan>ROTOTYPE
+          </text>
+        </svg>
+      </Link>
     </footer>
   )
 }

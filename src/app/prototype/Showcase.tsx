@@ -3,18 +3,13 @@
 import Image from "next/image"
 import Link from "next/link"
 import { useState } from "react"
-import { ArrowUpRight, ChevronDown, MousePointer2, Pause, Play } from "lucide-react"
+import { ArrowUpRight, MousePointer2 } from "lucide-react"
 import styles from "./landing.module.css"
 
 type Feature = { title: string; href: string; image: string; action: string; body: string }
 
 export function Showcase({ en, features }: { en: boolean; features: Feature[] }) {
-  const [team, setTeam] = useState(0)
-  const [paused, setPaused] = useState(false)
   const [active, setActive] = useState(0)
-  const teams = en
-    ? ["marketing teams", "designers", "publishers"]
-    : ["το marketing", "οι designers", "οι συντάκτες"]
   const cards = [
     [0, en ? "Design on a visual canvas" : "Σχεδιασμός σε καμβά", features[0].image],
     [1, en ? "Publish without code" : "Δημοσίευση χωρίς κώδικα", "/studio/photos/office-8.webp"],
@@ -23,41 +18,14 @@ export function Showcase({ en, features }: { en: boolean; features: Feature[] })
     [1, en ? "Edit your stories" : "Επεξεργασία άρθρων", features[1].image],
     [2, en ? "Make it your own" : "Δώστε το δικό σας στιλ", "/studio/photos/office-1.webp"],
   ] as const
-  const offsets = [0, 3, 1]
   const current = features[active]
   return (
     <>
-      <div className={styles.controls}>
-        {en ? "What" : "Τι αγαπούν"}
-        <label>
-          <select
-            aria-label={en ? "Team" : "Ομάδα"}
-            value={team}
-            onChange={(event) => setTeam(Number(event.target.value))}
-          >
-            {teams.map((name, index) => (
-              <option key={name} value={index}>
-                {name}
-              </option>
-            ))}
-          </select>
-          <ChevronDown size={14} />
-        </label>
-        {en ? "love about Prototype" : "στο Prototype"}
-        <button
-          onClick={() => setPaused(!paused)}
-          aria-label={paused ? (en ? "Play" : "Συνέχεια") : en ? "Pause" : "Παύση"}
-        >
-          {paused ? <Play size={14} /> : <Pause size={14} />}
-        </button>
-      </div>
-      <div className={styles.rail} data-paused={paused}>
-        <div className={styles.track} key={team}>
+      <div className={styles.rail}>
+        <div className={styles.track}>
           {[0, 1].map((copy) => (
             <div key={copy} aria-hidden={!!copy}>
-              {cards.map((_, i) => {
-                const index = (i + offsets[team]) % cards.length
-                const [tool, title, src] = cards[index]
+              {cards.map(([tool, title, src], index) => {
                 return (
                   <button
                     key={index}
