@@ -35,6 +35,16 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  async rewrites() {
+    return {
+      beforeFiles: [],
+      afterFiles: [{
+        source: "/_next/static/:folder/:file",
+        destination: "/api/release-static/:folder/:file",
+      }],
+      fallback: [],
+    }
+  },
   async headers() {
     return [
       {

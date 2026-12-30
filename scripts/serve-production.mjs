@@ -1,3 +1,5 @@
+import { publishAssets } from "./release-assets.mjs"
+import { seed } from "./seed-release.mjs"
 import { spawn } from "node:child_process"
 import { rmSync, writeFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
@@ -6,8 +8,12 @@ import { fileURLToPath } from "node:url"
 // this instance unhealthy and Traefik removes it from the backend pool.
 const marker = "/tmp/meindesk-draining"
 rmSync(marker, { force: true })
+const store = "/var/lib/meindesk-assets"
+const source = fileURLToPath(new URL("./.next/static/", import.meta.url))
+await seed(source, store)
+await publishAssets(source, store)
 const server = spawn(process.execPath, [fileURLToPath(new URL("./server.js", import.meta.url))], {
-  env: { ...process.env, HOSTNAME: "0.0.0.0" },
+  env: { ...process.env, MEINDESK_ASSET_STORE: store, HOSTNAME: "0.0.0.0" },
   stdio: "inherit",
 })
 let timer
