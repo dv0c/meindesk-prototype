@@ -14,7 +14,7 @@ export async function POST(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    await requireSiteAccess(siteId, userId);
+    await requireSiteAccess(siteId, userId, true);
 
     const formData = await req.formData();
     const file = formData.get("file") as File;

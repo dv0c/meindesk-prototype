@@ -1,4 +1,5 @@
 "use client"
+import { teamRoles, type TeamRole, roleSummary, invitationRole } from "./teamRoles"
 import {Ui} from "@/builder/Preferences"
 
 
@@ -6,6 +7,7 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { UserPlus, RotateCw, Mail, ShieldCheck, Clock, Users, Check, X, Trash2 } from "lucide-react"
 import {
+  setMemberRole,
   getTeamMembers,
   inviteMember,
   removeMember,
@@ -30,6 +32,7 @@ export function TeamAccess({
   onChange?: (members: Roster["members"]) => void
 }) {
   const [team, setTeam] = useState(initial)
+  const [role, chooseRole] = useState<TeamRole>("Editor")
   const [address, setAddress] = useState("")
   const [busy, wait] = useState(!initial)
   const [error, warn] = useState("")
@@ -98,7 +101,7 @@ export function TeamAccess({
             e.preventDefault()
             if (!address.trim() || busy) return
             void sync(async () => {
-              const r = await inviteMember(siteId, address)
+              const r = await inviteMember(siteId, address, role)
               if (r.success) {
                 setAddress("")
                 view("Invitations")
@@ -107,7 +110,7 @@ export function TeamAccess({
             }, "Invitation ready in their Prototype dashboard.")
           }}
         >
-          <label htmlFor="team-invite"><Ui text="Invite an editor" /></label>
+          <label htmlFor="team-invite"><Ui text="Invite a teammate" /></label>
           <div>
             <label>
               <Mail />
@@ -127,6 +130,12 @@ export function TeamAccess({
               <Ui text="Invite" />
             </button>
           </div>
+          <label className="team-permission">
+            <select aria-label="Invitation role" disabled={busy} value={role} onChange={e => chooseRole(e.target.value as TeamRole)}>
+              {teamRoles.map(value => <option key={value}>{value}</option>)}
+            </select>
+            <span>{roleSummary[role]}</span>
+          </label>
           <p><Ui text="Invitations appear in the recipient’s dashboard for seven days. No email is sent." /></p>
         </form>
       )}
@@ -186,13 +195,25 @@ export function TeamAccess({
               </span>
             ) : (
               <>
-                <span><Ui text="Editor" /></span>
+                {owner ? (
+                  <select
+                    disabled={busy}
+                    aria-label={"Role for " + (person.name || person.email)}
+                    value={team?.roles[person.id] ?? "Editor"}
+                    onChange={e => {
+                      const next = e.target.value as TeamRole
+                      void sync(() => setMemberRole(siteId, person.id, next), "Permissions updated.")
+                    }}
+                  >
+                    {teamRoles.map(value => <option key={value}>{value}</option>)}
+                  </select>
+                ) : <span>{team?.roles[person.id] ?? "Editor"}</span>}
                 {owner &&
                   destructive(
                     person.id,
                     "Remove",
                     () => removeMember(siteId, person.id),
-                    "Editor removed.",
+                    "Member removed.",
                   )}
               </>
             )}
@@ -205,7 +226,7 @@ export function TeamAccess({
               <Mail />
             </b>
             <div>
-              <strong>{inv.email}</strong>
+              <strong>{inv.email} · {invitationRole(inv.role)}</strong>
               <p>
                 {new Date(inv.expires).getTime() <= Date.now()
                   ? "Expired"
@@ -225,7 +246,7 @@ export function TeamAccess({
   )
 }
 
-export function InvitationInbox({ items }: { items: Invitations }) {
+export function InvitationInbox({ items, onRespond }: { items: Invitations; onRespond: (id: string) => void }) {
   const [active, set] = useState("")
   const [error, warn] = useState("")
   const router = useRouter()
@@ -236,6 +257,7 @@ export function InvitationInbox({ items }: { items: Invitations }) {
     try {
       const r = await (accept ? acceptInvitation(id) : declineInvitation(id))
       if (!r.success) throw Error(r.error)
+      onRespond(id)
       if ("siteId" in r) router.push("/dashboard/" + r.siteId)
       router.refresh()
     } catch (e) {
@@ -245,33 +267,17 @@ export function InvitationInbox({ items }: { items: Invitations }) {
     }
   }
   return (
-    <section className="team-access team-inbox">
-      <h2><Ui text="Website invitations" /></h2>
-      {items.map((i) => (
-        <div key={i.id} className="team-person">
-          <b>
-            <Mail />
-          </b>
-          <div>
-            <strong>{i.site.title}</strong>
-            <p>
-              {i.inviter?.name || "The owner"} <Ui text="invited you to edit · Expires" />{" "}
-              {new Date(i.expires).toLocaleDateString()}
-            </p>
+    <section className="nc-invites" aria-label="Website invitations">
+      {items.map(i => (
+        <article key={i.id}>
+          <div className="nc-title"><Mail size={17}/><h3>{i.site.title}</h3><span>{invitationRole(i.role)}</span></div>
+          <p>{i.inviter?.name || "The owner"} invited you · Expires {new Date(i.expires).toLocaleDateString(undefined, {day:"numeric",month:"short",year:"numeric"})}</p>
+          <p>{roleSummary[invitationRole(i.role)]}</p>
+          <div className="nc-actions">
+            <button disabled={!!active} onClick={() => void respond(i.id, false)}><Ui text="Decline" /></button>
+            <button disabled={!!active} onClick={() => void respond(i.id, true)}><Check size={15}/><Ui text="Accept" /></button>
           </div>
-          <button disabled={!!active} onClick={() => void respond(i.id, false)}>
-            <X />
-            <Ui text="Decline" />
-          </button>
-          <button
-            className="team-primary"
-            disabled={!!active}
-            onClick={() => void respond(i.id, true)}
-          >
-            <Check />
-            <Ui text="Accept" />
-          </button>
-        </div>
+        </article>
       ))}
       {error && <p role="alert">{error}</p>}
     </section>

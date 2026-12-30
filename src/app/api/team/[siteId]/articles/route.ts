@@ -124,7 +124,7 @@ export async function POST(
     const { siteId } = await params;
 
     // Verify site access
-    await requireSiteAccess(siteId, session.user.id);
+    await requireSiteAccess(siteId, session.user.id, true);
 
     const body = await req.json();
 

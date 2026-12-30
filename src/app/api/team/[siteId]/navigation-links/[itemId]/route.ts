@@ -16,7 +16,7 @@ export async function PATCH(
     return NextResponse.json({ error: "Not authorized" }, { status: 401 })
   }
 
-  await requireSiteAccess(siteId, session.user.id)
+  await requireSiteAccess(siteId, session.user.id, true)
 
   const item = await db.collectionItem.findFirst({
     where: {
@@ -57,7 +57,7 @@ export async function DELETE(
     return NextResponse.json({ error: "Not authorized" }, { status: 401 })
   }
 
-  await requireSiteAccess(siteId, session.user.id)
+  await requireSiteAccess(siteId, session.user.id, true)
 
   const item = await db.collectionItem.findFirst({
     where: {

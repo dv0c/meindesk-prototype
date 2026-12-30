@@ -48,11 +48,14 @@ export default async function Page({ params, searchParams }: Props) {
       market={{revision: row.revision ?? 0, unpublished: !!row.unpublished}}
       initial={{docs, generation: row.visualGeneration ?? 0, draft: {}, live: {}}} />
   }
+  let access
   try {
-    await requireSiteAccess(siteId, session.user.id)
+    access = await requireSiteAccess(siteId, session.user.id)
   } catch {
     notFound()
   }
+  if (access.role === "Reviewer" || (access.role === "Writer" && studio !== "cms" && studio !== "articles"))
+    redirect("/dashboard/" + siteId + "?panel=preview")
   const site = await db.site.findUniqueOrThrow({
     where: { id: siteId },
     select: {
@@ -70,6 +73,8 @@ export default async function Page({ params, searchParams }: Props) {
   const id = document?.[0]
   if (id && initial && id !== site.home_Id && !Object.hasOwn(initial.docs, id)) notFound()
   const pageId = !id || id === site.home_Id ? "home" : id
+  if (access.role === "Writer" && studio === "articles" && initial?.docs[pageId]?.kind !== "article")
+    redirect(studioPath(siteId, "cms") + "?panel=Articles")
   return (
     <Studio
       account={account}

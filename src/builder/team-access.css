@@ -187,3 +187,22 @@
 .team-access footer svg {
   margin-top: 2px;
 }
+
+.team-access .team-permission {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: var(--ta-muted);
+  font-weight: 450;
+}
+.team-access select {
+  background: var(--ta-bg);
+  border: 1px solid var(--ta-line);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font: inherit;
+  color: var(--ta-fg);
+  cursor: pointer;
+}
+.team-access .team-person select { margin-left: auto; max-width: 126px }

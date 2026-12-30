@@ -96,7 +96,7 @@ export async function PUT(
       );
 
     // Verify site access (Owner or Member)
-    await requireSiteAccess(siteId, session.user.id);
+    await requireSiteAccess(siteId, session.user.id, true);
 
     /* 
     const site = await db.site.findUnique({
@@ -206,7 +206,7 @@ export async function DELETE(
     }
 
     // Verify site access (Owner or Member)
-    await requireSiteAccess(siteId, session.user.id);
+    await requireSiteAccess(siteId, session.user.id, true);
 
     /*
     const site = await db.site.findUnique({

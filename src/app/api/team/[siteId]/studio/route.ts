@@ -71,8 +71,9 @@ export async function POST(req: Request, { params }: Params) {
   try {
     const { siteId } = await params
     const { user } = await requireAuth()
-    await requireSiteAccess(siteId, user.id)
+    const { role } = await requireSiteAccess(siteId, user.id)
     if (req.headers.get("content-type")?.includes("multipart/form-data")) {
+      if (role === "Reviewer" || role === "Writer") throw Error("Forbidden: Editor permission required")
       const data = await req.formData()
       const file = data.get("file"),
         restricted = data.has("private")
@@ -115,6 +116,10 @@ export async function POST(req: Request, { params }: Params) {
     if (!req.headers.get("content-type")?.includes("application/json"))
       return new Response(null, { status: 415 })
     const input = await req.json()
+    if (role === "Reviewer" && input.op !== "preview")
+      throw Error("Forbidden: This website is read-only.")
+    if (role === "Writer" && !["save", "preview"].includes(input.op))
+      throw Error("Forbidden: You can edit article drafts only.")
     if (input.op === "mediaFolder")
       return Response.json(await createMediaFolder(siteId, input.name, input.parent))
     if (["mediaFolderRename", "mediaFolderMove", "mediaFolderDelete"].includes(input.op)) {

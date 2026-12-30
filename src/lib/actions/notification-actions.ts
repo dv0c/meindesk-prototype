@@ -157,39 +157,6 @@ export async function markAllNotificationsRead() {
 
 
 // -------------------------------------------------------------
-// SYSTEM TRIGGER (Internal Helper)
-// -------------------------------------------------------------
-// Usage: await triggerNotification({ userId: '...', ... })
-export async function triggerNotification(data: {
-    userId: string
-    title: string
-    message: string
-    type?: NotificationType
-    link?: string
-    imageUrl?: string
-    siteId?: string
-}) {
-    // Determine context?
-    // This function can be imported by other server actions directly.
-    try {
-        await db.notification.create({
-            data: {
-                userId: data.userId,
-                title: data.title,
-                message: data.message,
-                type: data.type || "SYSTEM",
-                link: data.link,
-                imageUrl: data.imageUrl,
-                siteId: data.siteId,
-                senderId: null // System
-            }
-        })
-    } catch (e) {
-        console.error("Trigger notification failed", e)
-    }
-}
-
-// -------------------------------------------------------------
 // DELETE Notification
 // -------------------------------------------------------------
 export async function deleteNotification(id: string) {
@@ -205,4 +172,21 @@ export async function deleteNotification(id: string) {
     } catch (error) {
         return { error: "Failed to delete notification" }
     }
+}
+
+export async function dashboardNotifications(unread = false, limit = 20) {
+    const userId = (await getAuthSession())?.user.id
+    if (!userId) throw Error("Sign in to see notifications.")
+    const where = { userId, type: { not: "INVITATION" as const } }
+    const take = Number.isSafeInteger(limit) ? Math.min(100, Math.max(20, limit)) : 20
+    const [items, count] = await Promise.all([
+        db.notification.findMany({
+            where: { ...where, ...(unread && { read: false }) },
+            select: { id: true, title: true, message: true, read: true, link: true, createdAt: true },
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+            take: take + 1,
+        }),
+        db.notification.count({ where: { ...where, read: false } }),
+    ])
+    return { items: items.slice(0, take), more: items.length > take && take < 100, count }
 }

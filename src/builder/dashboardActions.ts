@@ -17,6 +17,7 @@ export const nextStep = z.discriminatedUnion("op", [
 export function routes(siteId?: string) {
   const map: Record<string, string> = {
     Home: "/dashboard",
+    Notifications: "/dashboard?notifications=1",
     Websites: "/dashboard?websites=1",
     Marketplace: "/dashboard/marketplace",
     Account: "/dashboard/account",
@@ -44,6 +45,7 @@ export function routes(siteId?: string) {
   return map
 }
 const routeAliases: Record<string, string> = {
+  "notification center": "Notifications", "ειδοποιησεις": "Notifications", "team permissions": "Team",
   "νεα συλλογη": "New collection", "συλλογες": "Collections",
   "page settings": "Settings panel", "seo & sharing": "SEO", "write keys": "Connections", "api keys": "Connections", "api playground": "Connections", "api console": "Connections", "sites api": "Connections", "api connections": "Connections", favicon: "SEO", sitemap: "SEO", robots: "SEO", "search console":"SEO",
   performance: "Page speed", pagespeed: "Page speed", ssl: "Website security", "site security": "Website security", "plan details": "Hosting plan",

@@ -191,7 +191,7 @@ function SetupForm({
   const [type, choose] = useState(
     template?.name ||
       starters.find((t) => t.toLowerCase() === (existing?.preferred || preferred)?.toLowerCase()) ||
-      (storeFirst ? recommended[0].name : "Studio"),
+      (storeFirst ? recommended[0].name : "Blank"),
   )
   const [destination, target] = useState<(typeof destinations)[number]["id"]>("builder")
   const [style, customize] = useState<StyleChoice>({ palette: "Original", typeface: "Original" })

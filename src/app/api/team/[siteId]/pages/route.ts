@@ -33,7 +33,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sit
     const body = await req.json();
 
     // Verify site access
-    await requireSiteAccess(siteId, session.user.id);
+    await requireSiteAccess(siteId, session.user.id, true);
 
     const newPage = await db.page.create({
       data: {

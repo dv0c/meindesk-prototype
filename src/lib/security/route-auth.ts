@@ -1,3 +1,4 @@
+import { memberRole } from "@/builder/teamRoles"
 /**
  * Route Authentication Utilities
  * Centralized authentication and authorization helpers for API routes
@@ -76,36 +77,17 @@ export async function requireSiteOwnership(siteId: string, userId: string) {
  * Verify site access (Owner OR Member)
  * Checks if the user owns the site OR is a member
  */
-export async function requireSiteAccess(siteId: string, userId: string) {
-    if (!siteId || !userId) {
-        throw new Error("Missing siteId or userId")
-    }
-
-    // Check ownership first (fastest)
+export async function requireSiteAccess(siteId: string, userId: string, edit = false) {
+    if (!siteId || !userId) throw new Error("Missing siteId or userId")
     const site = await db.site.findFirst({
-        where: {
-            id: siteId,
-            userId: userId
-        },
-        select: { id: true }
+        where: { id: siteId, OR: [{userId}, { members: { some: { id: userId } } }] },
+        select: { id: true, userId: true, memberRoles: true }
     })
-
-    if (site) return site
-
-    // Check membership
-    const memberSite = await db.site.findFirst({
-        where: {
-            id: siteId,
-            members: { some: { id: userId } }
-        },
-        select: { id: true }
-    })
-
-    if (!memberSite) {
-        throw new Error("Forbidden: You do not have access to this site")
-    }
-
-    return memberSite
+    if (!site) throw new Error("Forbidden: You do not have access to this site")
+    const role = site.userId === userId ? "Owner" : memberRole(site.memberRoles, userId)
+    if (edit && role !== "Editor" && role !== "Owner")
+        throw new Error("Forbidden: Editor permission required")
+    return { id: site.id, role }
 }
 
 /**

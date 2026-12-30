@@ -91,7 +91,7 @@ export async function PATCH(
     const { articleId, siteId } = await params;
 
     // Verify site access
-    await requireSiteAccess(siteId, session.user.id);
+    await requireSiteAccess(siteId, session.user.id, true);
 
     const data = await req.json();
 
@@ -202,7 +202,7 @@ export async function DELETE(
     const { articleId, siteId } = await params;
 
     // Verify site access
-    await requireSiteAccess(siteId, session.user.id);
+    await requireSiteAccess(siteId, session.user.id, true);
 
     // Get article info before deletion for logging
     const article = await db.article.findUnique({ where: { id: articleId } });

@@ -2,6 +2,7 @@
 import { sitePanels, sitePanelKeys, sitePanelPath, type SitePanel } from "./sitePanels"
 import {websiteSettings} from "./websiteSettings"
 import {SiteIcon} from "./SiteIcon"
+import { NotificationCenter } from "./NotificationCenter"
 import { DashboardAgent } from "./DashboardAgent"
 import { WorkspaceSearch } from "./WorkspaceSearch"
 import {Promotions} from "./Promotions"
@@ -208,7 +209,7 @@ export function WorkspaceFrame({
         (e.metaKey || e.ctrlKey) &&
         e.key.toLowerCase() === "k" &&
         !document.querySelector(
-          ".ms-dialog[open],.pt-shade[open],.act-confirm[open],[role=alertdialog]",
+          ".nc-panel[open],.ms-dialog[open],.pt-shade[open],.act-confirm[open],[role=alertdialog]",
         )
       ) {
         e.preventDefault()
@@ -566,6 +567,7 @@ export function WorkspaceFrame({
             </kbd>
           </button>
         )}
+        <NotificationCenter dark={dark} />
         <DashboardAgent name={account.name} siteId={site?.id} beforeLeave={onLeave} />
         {actions}
         <button

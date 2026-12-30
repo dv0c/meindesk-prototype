@@ -3,7 +3,7 @@ import { revalidateTag } from "next/cache"
 import { provisionProject } from "@/builder/createProject"
 import { db } from "@/lib/db"
 import { getAuthSession } from "@/lib/auth"
-import { triggerNotification } from "@/lib/actions/notification-actions"
+
 export async function createSite(formData: FormData) {
   // Get current logged-in user
   const session = await getAuthSession()
@@ -18,14 +18,14 @@ export async function createSite(formData: FormData) {
     })
     revalidateTag("site-subdomain-resolution", { expire: 0 })
     // Trigger Notification
-    await triggerNotification({
+    await db.notification.create({ data: {
       userId: session.user.id,
       title: "Site Created Successfully",
       message: `Your new site "${site.title}" is ready to edit.`,
       type: "SUCCESS",
       siteId: site.id,
       link: `/dashboard/${site.id}`,
-    }).catch(() => {})
+    } }).catch(() => {})
 
     return site
   } catch (err: any) {

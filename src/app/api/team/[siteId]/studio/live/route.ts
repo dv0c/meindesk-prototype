@@ -178,7 +178,7 @@ export async function POST(req: Request, { params }: Args) {
   }
   try {
     const { user } = await requireAuth()
-    await requireSiteAccess(siteId, user.id)
+    await requireSiteAccess(siteId, user.id, true)
     if (!rateLimit("canvas-note:" + user.id, 40, 60000)) return new Response(null, { status: 429 })
     const parsed = message.safeParse(data)
     if (!parsed.success) return new Response(null, { status: 400 })

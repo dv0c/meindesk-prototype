@@ -1,4 +1,5 @@
 "use server";
+import { requireSiteAccess } from "@/lib/security/route-auth"
 import { getAuthSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { mergeCategoryMetadata, type NavPlacement } from "@/lib/category-metadata";
@@ -21,6 +22,7 @@ export async function CreateCategory({
 }) {
     const session = await getAuthSession();
     if (!session?.user.id) throw new Error("Not authorized");
+    await requireSiteAccess(siteId, session.user.id, true)
 
     // Verify site access (Owner or Member)
     const site = await db.site.findFirst({

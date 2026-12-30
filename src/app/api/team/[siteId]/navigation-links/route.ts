@@ -66,7 +66,7 @@ export async function POST(
     return NextResponse.json({ error: "Not authorized" }, { status: 401 })
   }
 
-  await requireSiteAccess(siteId, session.user.id)
+  await requireSiteAccess(siteId, session.user.id, true)
 
   const collection = await getNavigationCollection(siteId)
   if (!collection) {

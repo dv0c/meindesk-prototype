@@ -53,7 +53,7 @@ export async function PATCH(
     }
 
     // Verify site access
-    await requireSiteAccess(siteId, userId);
+    await requireSiteAccess(siteId, userId, true);
 
     const category = await db.category.findFirst({
         where: {
@@ -149,7 +149,7 @@ export async function DELETE(
     }
 
     // Verify site access
-    await requireSiteAccess(siteId, userId);
+    await requireSiteAccess(siteId, userId, true);
 
     const category = await db.category.findFirst({
         where: {

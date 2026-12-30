@@ -56,7 +56,7 @@ export async function PUT(
         }
 
         // Verify site access
-        await requireSiteAccess(siteId, session.user.id);
+        await requireSiteAccess(siteId, session.user.id, true);
 
         // Upsert the snippet
         // We first try to find it to get the ID, or create new

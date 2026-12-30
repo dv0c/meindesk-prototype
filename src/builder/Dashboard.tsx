@@ -8,9 +8,10 @@ import { recordTour } from "./tourClient"
 import { Ui, useText, usePreferences } from "@/builder/Preferences"
 
 import { WorkspaceSelect } from "@/builder/WorkspaceSelect"
-import { InvitationInbox, type Invitations } from "./TeamAccess"
+import { type Invitations } from "./TeamAccess"
 import React, { useEffect, useState } from "react"
 import {
+  Mail,
   CircleHelp,
   Ellipsis,
   ChevronDown,
@@ -53,6 +54,7 @@ type Site = {
   domain: string
   url: string | null
   owner: boolean
+  role: import("./teamRoles").TeamRole
   status: string
 }
 type Props = {
@@ -253,9 +255,10 @@ export default function Dashboard({
                       )}
                       <a
                         className={site.owner && edits > 0 ? "pt-action" : "pt-primary"}
-                        href={go("builder")}
+                        href={site.role === "Reviewer" ? "/dashboard/" + site.id + "?panel=preview" :
+                          site.role === "Writer" ? go("cms") + "?panel=Articles" : go("builder")}
                       >
-                        <Ui text="Edit website" />
+                        <Ui text={site.role === "Reviewer" ? "Preview" : site.role === "Writer" ? "Articles" : "Edit website"} />
                       </a>
                     </div>
                   </div>
@@ -546,7 +549,7 @@ export default function Dashboard({
                   )}
                   <div>
                     <dt>{t("Access")}</dt>
-                    <dd>{t(site.owner ? "Owner" : "Member")}</dd>
+                    <dd>{t(site.owner ? "Owner" : site.role)}</dd>
                   </div>
                 </dl>
                 <div className="site-links">
@@ -614,7 +617,14 @@ export default function Dashboard({
               )}
               {(site || list) && add}
             </div>
-            {!!invitations.length && <InvitationInbox items={invitations} />}
+            {!!invitations.length && (
+              <button className="nc-summary" onClick={() => window.dispatchEvent(new Event("open-notifications"))}>
+                <Mail size={17} />
+                <span><Ui text="Website invitations" /> · {invitations.length}</span>
+                <strong>{invitations[0].site.title}</strong>
+                <ArrowRight size={16} />
+              </button>
+            )}
             {!list && (
               <>
                 <section className="pt-resume">
@@ -722,7 +732,7 @@ export default function Dashboard({
                         <p>{s.url?.replace(/^https?:\/\//, "") || s.domain}</p>
                       </div>
                     </div>
-                    <span>{t(s.owner ? "Owner" : "Member")}</span>
+                    <span>{t(s.owner ? "Owner" : s.role)}</span>
                     <span className="ws-status" data-status={s.status}>
                       {t(s.status)}
                     </span>

@@ -1,3 +1,4 @@
+import { memberRole } from "./teamRoles"
 import { ready } from "@/lib/site-domains"
 import { sitePanelKeys } from "./sitePanels"
 import { SiteServices } from "./SiteServices"
@@ -40,7 +41,7 @@ export default async function DashboardServer({
   const userId = session.user.id
   const sites = await db.site.findMany({
     where: { OR: [{ userId }, { members: { some: { id: userId } } }] },
-    select: { id: true, title: true, subdomain: true, url: true, userId: true, settings: true },
+    select: { id: true, title: true, subdomain: true, url: true, userId: true, memberRoles: true, settings: true },
     orderBy: { createdAt: "desc" },
   })
   if (id && !sites.some((s) => s.id === id)) notFound()
@@ -125,6 +126,7 @@ export default async function DashboardServer({
       domain: s.subdomain || s.title,
       url: publishedSiteUrl(s),
       owner: s.userId === userId,
+      role: memberRole(s.memberRoles, userId),
       status: state?.release ? "Published" : state ? "Draft" : "Set up",
     }
   })

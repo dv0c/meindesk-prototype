@@ -1,3 +1,4 @@
+import { memberRole, canSaveDraft } from "./teamRoles"
 import { differences, revertField } from "./draftDiff"
 import { blockHTML } from "@/article-editor/html"
 import { prismaClient as db } from "@/lib/prisma-client"
@@ -326,11 +327,16 @@ async function commit(siteId: string, author: string, request: unknown) {
       } else if (input.op === "save") {
         const site = await tx.site.findUniqueOrThrow({
           where: { id: siteId },
-          select: { userId: true },
+          select: { userId: true, memberIds: true, memberRoles: true },
         })
         if (site.userId !== author || input.deleted.length) {
           const before = await materialize(siteId, draft, tx)
-          if (site.userId !== author) checkWriter(before, input.changes, input.deleted)
+          if (site.userId !== author) {
+            if (!site.memberIds.includes(author) ||
+                !canSaveDraft(memberRole(site.memberRoles, author), before, input.changes, input.deleted))
+              throw Error("Forbidden: You cannot edit these drafts.")
+            checkWriter(before, input.changes, input.deleted)
+          }
           if (input.deleted.length) {
             const after = { ...before }
             for (const key of input.deleted) delete after[key]

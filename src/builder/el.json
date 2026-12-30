@@ -1,4 +1,13 @@
 {
+  "Notifications": "Ειδοποιήσεις",
+  "Invitations": "Προσκλήσεις",
+  "Unread": "Αδιάβαστα",
+  "Mark all as read": "Σήμανση όλων ως αναγνωσμένων",
+  "Mark as read": "Σήμανση ως αναγνωσμένο",
+  "You're all caught up": "Δεν υπάρχουν άλλες ειδοποιήσεις",
+  "Load more": "Περισσότερα",
+  "Invite a teammate": "Πρόσκληση συνεργάτη",
+  "Open": "Άνοιγμα",
   "Site health": "Υγεία ιστοτόπου",
   "Action needed": "Χρειάζεται έλεγχος",
   "Custom domains": "Προσαρμοσμένα domains",

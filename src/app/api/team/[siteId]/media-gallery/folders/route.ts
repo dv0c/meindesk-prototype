@@ -43,7 +43,7 @@ export async function POST(
   }
 
   try {
-    await requireSiteAccess(siteId, session.user.id)
+    await requireSiteAccess(siteId, session.user.id, true)
     const body = await req.json().catch(() => ({}))
     const path = typeof body.path === "string" ? body.path : ""
     if (!path) {
@@ -77,7 +77,7 @@ export async function PATCH(
   }
 
   try {
-    await requireSiteAccess(siteId, session.user.id)
+    await requireSiteAccess(siteId, session.user.id, true)
     const body = await req.json().catch(() => ({}))
     const from = typeof body.from === "string" ? body.from : ""
     const to = typeof body.to === "string" ? body.to : ""
@@ -111,7 +111,7 @@ export async function DELETE(
   }
 
   try {
-    await requireSiteAccess(siteId, session.user.id)
+    await requireSiteAccess(siteId, session.user.id, true)
     const path = new URL(req.url).searchParams.get("path")
     if (!path) {
       return NextResponse.json({ error: "path is required" }, { status: 400 })

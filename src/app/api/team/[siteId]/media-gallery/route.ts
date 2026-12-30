@@ -175,7 +175,7 @@ export async function PATCH(
   }
 
   try {
-    await requireSiteAccess(siteId, session.user.id);
+    await requireSiteAccess(siteId, session.user.id, true);
     const body = await req.json().catch(() => ({}));
     const toFolder = typeof body.to_folder === "string" ? body.to_folder : "";
     const singleId = typeof body.public_id === "string" ? body.public_id : "";
@@ -269,7 +269,7 @@ export async function DELETE(
   }
 
   try {
-    await requireSiteAccess(siteId, session.user.id);
+    await requireSiteAccess(siteId, session.user.id, true);
   } catch (error) {
     return createErrorResponse(error);
   }

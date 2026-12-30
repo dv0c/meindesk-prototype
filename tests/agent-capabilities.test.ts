@@ -516,3 +516,32 @@ test("official playground targets a specific project and documents scoped draft 
   assert.equal(upgradeGuide(page), false)
 })
 test("guide explains mobile docs navigation", () => assert.match(builderInstructions, /mobile ☰/))
+
+test("owner reviews one invitation with an explicit website role", () => {
+  for (const role of ["Editor", "Writer", "Reviewer"]) {
+    const proposal = run({ op: "invite", email: "member@example.org", role })
+    assert.equal(proposal.inviteRole, role)
+    assert.equal(proposal.review, true)
+  }
+  assert.equal(run({op:"invite",email:"member@example.org"}).inviteRole, "Editor")
+  assert.throws(() => run({op:"invite",email:"member@example.org",role:"Owner"}))
+  assert.equal(dashboardCommand(undefined, "open notification center")?.url, "/dashboard?notifications=1")
+  assert.match(builderInstructions, /Reviewer/)
+})
+
+test("team permissions cover mixed saves, kind changes and legacy memberships", async () => {
+  const {canSaveDraft, invitationRole, memberRole} = await import("../src/builder/teamRoles")
+  const article = {id:"story",kind:"article"}
+  const page = {id:"home",kind:"page"}
+  const before = {story: article,home:page}
+  assert.equal(memberRole(null,"old"),"Editor")
+  assert.equal(invitationRole("MEMBER"),"Editor")
+  assert.equal(invitationRole("ADMIN"),"Reviewer")
+  assert.ok(canSaveDraft("Editor",before,[page],[]))
+  assert.ok(canSaveDraft("Writer",before,[article],[]))
+  assert.ok(canSaveDraft("Writer",before,[{...article,id:"another"}],[]))
+  assert.ok(!canSaveDraft("Writer",before,[article,page],[]))
+  assert.ok(!canSaveDraft("Writer",before,[{...article,id:"home"}],[]))
+  assert.ok(!canSaveDraft("Writer",before,[],["story"]))
+  assert.ok(!canSaveDraft("Reviewer",before,[article],[]))
+})

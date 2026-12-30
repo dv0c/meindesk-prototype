@@ -287,9 +287,9 @@ function EditorSession({ siteId, workspace, current, selected, release, rename }
     }
     if (p.invite) {
       work("Sending invitation…")
-      const result = await inviteMember(siteId, p.invite)
+      const result = await inviteMember(siteId, p.invite, p.inviteRole)
       if (!result.success) throw Error(result.error || "Could not invite member.")
-      note("Invitation sent · " + p.invite)
+      note("Invitation sent · " + p.invite + " · " + p.inviteRole)
     }
     if (p.presets.length) {
       work("Saving motion presets…")
@@ -764,7 +764,7 @@ function EditorSession({ siteId, workspace, current, selected, release, rename }
                       {!proposal.navigation && proposal.logs.map((l, i) => (
                         <p key={i}>{l}</p>
                       ))}
-                      {proposal.invite && <p>Invite as member · {proposal.invite}</p>}
+                      {proposal.invite && <p>Invite as {proposal.inviteRole} · {proposal.invite}</p>}
                       {proposal.presets.length > 0 && (
                         <p>
                           {proposal.community

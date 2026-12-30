@@ -55,7 +55,7 @@ export async function POST(
         }
 
         // Verify site access
-        await requireSiteAccess(siteId, session.user.id);
+        await requireSiteAccess(siteId, session.user.id, true);
 
         const studio=await workspace(siteId)
         if(studio){

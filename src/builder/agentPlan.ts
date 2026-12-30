@@ -1,3 +1,4 @@
+import { teamRoles, type TeamRole } from "./teamRoles"
 import { installMobileNav, type NavCheck } from "./agentNavigation"
 import { marketSchema, marketSite } from "./marketTemplate"
 import { effects } from "./motionCatalog"
@@ -152,7 +153,7 @@ export const agentAction = z.union([
       device: z.enum(["desktop", "tablet", "phone"]).default("desktop"),
     })
     .strict(),
-  z.object({ op: z.literal("invite"), email: z.string().trim().email().max(254) }).strict(),
+  z.object({ op: z.literal("invite"), role: z.enum(teamRoles).optional(), email: z.string().trim().email().max(254) }).strict(),
   z
     .object({
       op: z.literal("preset"),
@@ -258,6 +259,7 @@ export function plan(before: Library, current: string, actions: z.infer<typeof a
   const layerRefs = new Map<string, string>()
   const presets: Entry[] = []
   const sources: string[] = []
+  let inviteRole: TeamRole = "Editor"
   let invite = "",
     community = false
   let domain: z.infer<typeof domainAction> | undefined
@@ -299,6 +301,7 @@ export function plan(before: Library, current: string, actions: z.infer<typeof a
     }
     if (a.op === "invite") {
       if (actions.length !== 1) throw Error("Review one invitation separately.")
+      inviteRole = a.role ?? "Editor"
       invite = a.email
       review = true
       continue
@@ -505,6 +508,7 @@ export function plan(before: Library, current: string, actions: z.infer<typeof a
     settings,
     domain,
     invite,
+    inviteRole,
     presets,
     community,
     sources,

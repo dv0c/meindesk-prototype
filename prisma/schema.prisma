@@ -179,6 +179,7 @@ model Site {
 
   members User[] @relation("SiteMembers", fields: [memberIds], references: [id])
   memberIds String[] @db.ObjectId
+  memberRoles Json?
 
   invitations Invitation[]
   messages    Message[]

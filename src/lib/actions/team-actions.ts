@@ -1,5 +1,6 @@
 "use server"
 
+import { invitationRole, rolesOf, validRole, type TeamRole } from "@/builder/teamRoles"
 import { db } from "@/lib/db"
 import { getAuthSession } from "@/lib/auth"
 import { revalidatePath } from "next/cache"
@@ -13,7 +14,7 @@ export async function getTeamMembers(siteId: string) {
   if (!actor?.id) return { error: "Please sign in again." }
   const site = await db.site.findUnique({
     where: { id: siteId },
-    select: { userId: true, user: { select: person }, members: { select: person } },
+    select: { userId: true, memberRoles: true, user: { select: person }, members: { select: person } },
   })
   const owner = site?.userId === actor.id
   if (!site || (!owner && !site.members.some((m) => m.id === actor.id)))
@@ -28,12 +29,14 @@ export async function getTeamMembers(siteId: string) {
   return {
     owner: site.user,
     viewer: actor.id,
+    roles: rolesOf(site.memberRoles),
     members: site.members.filter((m) => m.id !== site.userId),
     invitations,
   }
 }
 
-export async function inviteMember(siteId: string, input: string) {
+export async function inviteMember(siteId: string, input: string, role: TeamRole = "Editor") {
+  if (!validRole(role)) return { error: "Invalid role." }
   const actor = (await getAuthSession())?.user
   if (!actor?.id) return { error: "Please sign in again." }
   const parsed = z.string().trim().email().max(254).safeParse(input)
@@ -69,7 +72,7 @@ export async function inviteMember(siteId: string, input: string) {
           email,
           siteId,
           inviterId: actor.id,
-          role: "MEMBER",
+          role,
           expires: new Date(Date.now() + 604800000),
           token: randomBytes(32).toString("hex"),
         },
@@ -78,7 +81,7 @@ export async function inviteMember(siteId: string, input: string) {
         data: {
           userId: recipient.id,
           title: "Invitation to " + site.title,
-          message: (actor.name || "The owner") + " invited you to edit " + site.title + ".",
+          message: (actor.name || "The owner") + " invited you as " + role + " to " + site.title + ".",
           type: "INVITATION",
           metadata: { invitationId: invite.id, siteId },
           senderId: actor.id,
@@ -100,6 +103,7 @@ export async function receivedInvitations() {
     select: {
       id: true,
       expires: true,
+      role: true,
       site: { select: { title: true } },
       inviter: { select: { name: true } },
     },
@@ -118,13 +122,29 @@ export async function acceptInvitation(invitationId: string) {
       invitation.expires <= new Date()
     )
       return { error: "This invitation is unavailable or expired." }
-    await db.$transaction([
-      db.invitation.delete({ where: { id: invitationId } }),
-      db.site.update({
-        where: { id: invitation.siteId, userId: invitation.inviterId || undefined },
-        data: { members: { connect: { id: actor.id } } },
-      }),
-    ])
+    const userId = actor.id
+    await db.$transaction(async tx => {
+      const site = await tx.site.findUniqueOrThrow({
+        where: { id: invitation.siteId },
+        select: { memberRoles: true, userId: true, memberIds: true },
+      })
+      if (!site.userId || site.userId !== invitation.inviterId || site.userId === userId || site.memberIds.includes(userId))
+        throw Error("Invalid invitation")
+      await tx.invitation.delete({ where: { id: invitationId, expires: { gt: new Date() } } })
+      const role = invitationRole(invitation.role)
+      await tx.site.update({
+        where: { id: invitation.siteId, userId: site.userId },
+        data: {
+          memberRoles: { ...rolesOf(site.memberRoles), [userId]: role },
+          members: { connect: { id: userId } },
+        },
+      })
+      await tx.notification.create({ data: {
+        userId: site.userId, siteId: invitation.siteId, type: "SUCCESS", title: "Invitation accepted",
+        message: (actor.name || actor.email) + " joined as " + role + ".",
+        link: "/dashboard/" + invitation.siteId + "/projects/settings/team",
+      } })
+    })
     revalidatePath("/dashboard")
     return { success: true, siteId: invitation.siteId }
   } catch {
@@ -155,81 +175,49 @@ export async function declineInvitation(invitationId: string) {
   }
 }
 
-// ----------------------------------------------------------------------
-// REMOVE MEMBER
-// ----------------------------------------------------------------------
+async function updateMembership(siteId: string, userId: string, role?: TeamRole, leaving = false) {
+  const actor = (await getAuthSession())?.user.id
+  if (!actor) return { error: "Unauthorized" }
+  try {
+    await db.$transaction(async tx => {
+      const site = await tx.site.findUniqueOrThrow({
+        where: { id: siteId },
+        select: { userId: true, memberRoles: true, memberIds: true },
+      })
+      if ((leaving ? actor !== userId : actor !== site.userId) ||
+          site.userId === userId || !site.memberIds.includes(userId)) throw Error("Forbidden")
+      const roles = rolesOf(site.memberRoles)
+      if (role) roles[userId] = role
+      else delete roles[userId]
+      await tx.site.update({
+        where: { id: siteId, userId: site.userId },
+        data: { memberRoles: roles, ...(!role && { members: { disconnect: { id: userId } } }) },
+      })
+      if (role) await tx.notification.create({data: {
+        userId, siteId, type: "INFO", title: "Website permissions updated",
+        message: "Your role is now " + role + ".", link: "/dashboard/" + siteId,
+      }})
+    })
+    revalidatePath("/dashboard", "layout")
+    return { success: true }
+  } catch {
+    return { error: "Cannot change this membership. Check your access and try again." }
+  }
+}
+
+export async function setMemberRole(siteId: string, userId: string, role: TeamRole) {
+  if (!validRole(role)) return { error: "Invalid role." }
+  return updateMembership(siteId, userId, role)
+}
 export async function removeMember(siteId: string, userId: string) {
-  const session = await getAuthSession()
-  if (!session?.user?.id) return { error: "Unauthorized" }
-
-  try {
-    const site = await db.site.findUnique({
-      where: { id: siteId },
-    })
-
-    if (!site) return { error: "Team not found" }
-
-    if (site.userId !== session.user.id) {
-      return { error: "Only the owner can remove members" }
-    }
-
-    if (site.userId === userId) {
-      return { error: "Cannot remove the owner" }
-    }
-
-    await db.site.update({
-      where: { id: siteId },
-      data: {
-        members: {
-          disconnect: { id: userId },
-        },
-      },
-    })
-
-    revalidatePath(`/dashboard/${siteId}/projects/settings/team`)
-    return { success: true }
-  } catch (error) {
-    return { error: "Failed to remove member" }
-  }
+  return updateMembership(siteId, userId)
 }
-
-// ----------------------------------------------------------------------
-// LEAVE TEAM
-// ----------------------------------------------------------------------
 export async function leaveTeam(siteId: string) {
-  const session = await getAuthSession()
-  if (!session?.user?.id) return { error: "Unauthorized" }
-
-  try {
-    const site = await db.site.findUnique({
-      where: { id: siteId },
-    })
-
-    if (!site) return { error: "Team not found" }
-
-    if (site.userId === session.user.id) {
-      return { error: "Owner cannot leave the team. Delete the team instead." }
-    }
-
-    await db.site.update({
-      where: { id: siteId },
-      data: {
-        members: {
-          disconnect: { id: session.user.id },
-        },
-      },
-    })
-
-    revalidatePath("/")
-    return { success: true }
-  } catch (error) {
-    return { error: "Failed to leave team" }
-  }
+  const actor = (await getAuthSession())?.user.id
+  if (!actor) return { error: "Unauthorized" }
+  return updateMembership(siteId, actor, undefined, true)
 }
 
-// ----------------------------------------------------------------------
-// REVOKE INVITATION
-// ----------------------------------------------------------------------
 export async function revokeInvitation(invitationId: string) {
   const session = await getAuthSession()
   if (!session?.user?.id) return { error: "Unauthorized" }
