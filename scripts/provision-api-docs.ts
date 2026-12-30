@@ -19,7 +19,8 @@ async function provision() {
   const existing = await db.site.findUnique({ where: { subdomain } })
   if (existing && (existing.userId !== user.id || existing.url !== url)) throw Error("Website already taken")
   const style = process.argv[3] === "--style-guide"
-  if (style && !existing) throw Error("Missing docs site")
+  const help = process.argv[3] === "--playground-help"
+  if ((style || help) && !existing) throw Error("Missing docs site")
   const form = new FormData()
   for (const [k, v] of Object.entries({
     title: "Meindesk API Docs",
@@ -42,9 +43,9 @@ async function provision() {
     ))
   const w = await workspace(site.id)
   if (!w || w.docs.home?.data.sitesGuide !== "v2") throw Error("Unexpected website")
-  if (style) {
+  if (style || help) {
     if (!w.release || !w.live.home) throw Error("Missing published guide")
-    // Style both revisions independently so unfinished content stays private.
+    // Update both revisions independently so unfinished content stays private.
     const published = await materialize(site.id, w.live)
     const home = published.home
     if (home.data.sitesGuide !== "v2") throw Error("Unexpected published guide")
@@ -54,8 +55,15 @@ async function provision() {
       edits.length,
       edits.slice(0, 8).map((d) => d.path.join(".")),
     )
-    if (!styleDocs(home)) return
-    styleDocs(w.docs.home)
+    if (help && [home, w.docs.home].some(page => page.data.guideLayout !== "blocks"))
+      throw Error("Expected native guide")
+    const apply = help ? upgradeGuide : styleDocs
+    const label = help ? "API playground instructions" : "Sites API redesign"
+    if (!apply(home)) {
+      console.log("No matching guide update")
+      return
+    }
+    apply(w.docs.home)
     const remaining = differences(home, w.docs.home)
     console.log("Remaining private differences", remaining.length)
     await db.$transaction(
@@ -63,13 +71,13 @@ async function provision() {
         const { write, save } = versions(tx, site.id, user.id)
         const live = { ...w.live },
           draft = { ...w.draft }
-        await save("checkpoint", "Before docs redesign", draft)
+        await save("checkpoint", "Before " + label, draft)
         await write(live, [documentSchema.parse(home)])
         if (remaining.length) await write(draft, [documentSchema.parse(w.docs.home)])
         else draft.home = live.home
         validateRelease(await materialize(site.id, live, tx))
-        await save("checkpoint", "Redesign API docs with Canvas templates", draft)
-        const release = await save("release", "Published Sites API redesign", live)
+        await save("checkpoint", label, draft)
+        const release = await save("release", "Published " + label, live)
         const result = await tx.studioWorkspace.updateMany({
           where: { siteId: site.id, generation: w.generation },
           data: { draft, live, release, generation: { increment: 1 } },
