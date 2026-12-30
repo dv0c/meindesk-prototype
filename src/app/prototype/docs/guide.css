@@ -1,4 +1,5 @@
 .api-guide {
+  container: guide / inline-size;
   background: white;
   color: #212126;
   min-height: 100vh;
@@ -124,7 +125,7 @@
 .api-guide .md-Stack strong {
   font: 600 14px monospace;
 }
-@media (max-width: 760px) {
+@container guide (max-width: 760px) {
   .api-guide > header > div,
   .guide-body {
     padding-inline: 16px;
@@ -288,7 +289,7 @@
 .guide-body aside {
   display: none;
 }
-@media (min-width: 1180px) {
+@container guide (min-width: 1180px) {
   .api-guide .guide-body {
     grid-template-columns: 215px minmax(0, 1fr) 195px;
     gap: clamp(35px, 5vw, 85px);
@@ -318,7 +319,7 @@
     overflow-wrap: anywhere;
   }
 }
-@media (max-width: 760px) {
+@container guide (max-width: 760px) {
   .api-guide .guide-search span,
   .guide-search kbd,
   .guide-body nav strong,
@@ -367,4 +368,66 @@
 .guide-body aside hr {
   border: 0;
   border-top: 1px solid #e6e5ec;
+}
+.api-guide[data-embedded] > header,
+.api-guide[data-embedded] .guide-body nav,
+.api-guide[data-embedded] .guide-body aside {
+  position: static;
+}
+.api-guide[data-embedded] .guide-body nav {
+  max-height: none;
+}
+.api-guide[data-embedded] .guide-body nav a,
+.api-guide[data-embedded] header a {
+  color: #555461;
+  text-decoration: none;
+  cursor: pointer;
+}
+.api-guide[data-embedded] .guide-body nav a[aria-current] {
+  color: #5940c7;
+}
+.api-guide[data-embedded] .md-site .md-Heading {
+  font-family: system-ui, sans-serif;
+  letter-spacing: -0.04em;
+}
+.api-guide[data-embedded] .guide-body main {
+  background: white;
+}
+.guide-body em[data-method="POST"] {
+  color: #265ccd;
+}
+.guide-body em[data-method="PATCH"] {
+  color: #ac5205;
+}
+.guide-body em[data-method="DELETE"] {
+  color: #bf293e;
+}
+.ms-guide-tools {
+  margin: 8px 0;
+}
+.ms-guide-tools .ws-choice {
+  width: 100%;
+}
+.ms-guide-tools details {
+  padding: 9px 5px 0;
+  font-size: 12px;
+}
+.ms-guide-tools summary {
+  cursor: pointer;
+  opacity: 0.85;
+}
+.ms-guide-tools details[open] summary {
+  margin-bottom: 10px;
+}
+.api-guide > header b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.api-guide > header b svg {
+  flex-shrink: 0;
+}
+.api-guide > header a {
+  flex-shrink: 0;
 }

@@ -11,3 +11,12 @@ export async function GET(
   const { tenantId, resource } = await params
   return serve(req, tenantId, resource || [])
 }
+import { writeContent } from "@/builder/contentWrite"
+export async function POST(
+  req: Request,
+  { params }: { params: Promise<{ tenantId: string; resource?: string[] }> },
+) {
+  const { tenantId, resource } = await params
+  return writeContent(req, tenantId, resource || [])
+}
+export { POST as PATCH, POST as DELETE }

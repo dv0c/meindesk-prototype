@@ -7,6 +7,7 @@ import "./preview-ui.css"
 import { PrototypeLogo } from "./PrototypeLogo"
 import { ArrowLeft, ChevronDown, Globe, Link2 } from "lucide-react"
 import { pathOf, type Library } from "./model"
+import Reader from "@/app/prototype/docs/Reader"
 import { Sheet } from "./view"
 import { SharePreview, type ShareScope } from "./SharePreview"
 import { PreviewCart } from "./Shop"
@@ -134,7 +135,7 @@ export default function DashboardPreview({
           key={page.id}
         >
           <div className="pv-scroll">
-            <Sheet preview siteId={siteId} docs={docs} page={page} open={open} />
+            {page.data.apiDocs==="yes"?<Reader docs={docs} pageId={page.id} id={siteId}/>:<Sheet preview siteId={siteId} docs={docs} page={page} open={open} />}
           </div>
         </div>
       </PreviewCart>

@@ -240,11 +240,11 @@ export async function history(siteId: string) {
     take: 100,
   })
 }
-function versions(tx: Tx, siteId: string, author: string) {
+export function versions(tx: Tx, siteId: string, author: string, integration?:string) {
   const save = async (kind: string, label: string, data: unknown) =>
     (
       await tx.studioVersion.create({
-        data: { kind, label, author, siteId, snapshot: json(data) },
+        data: { kind, label, author, siteId, integration, snapshot: json(data) },
         select: { id: true },
       })
     ).id

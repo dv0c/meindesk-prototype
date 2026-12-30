@@ -12,6 +12,7 @@ import {
 } from "lucide-react"
 import { pathOf, type Library } from "./model"
 import { PreviewCart } from "./Shop"
+import Reader from "@/app/prototype/docs/Reader"
 import { Sheet } from "./view"
 
 export default function SitePreview({
@@ -263,7 +264,7 @@ export default function SitePreview({
                 style={{ width: size || available, height: h, zoom }}
               >
                 <div className="pv-scroll" ref={frame}>
-                  <Sheet preview docs={docs} siteId={siteId} page={page} open={go} />
+                  {page.data.apiDocs==="yes"?<Reader docs={docs} pageId={page.id} id={siteId}/>:<Sheet preview docs={docs} siteId={siteId} page={page} open={go} />}
                 </div>
               </div>
             </div>

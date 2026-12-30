@@ -14,7 +14,7 @@
     "test:studio:browser": "tsx --test tests/studio.browser.ts",
     "editor": "node scripts/build-article-editor.mjs",
     "predev": "npm run editor",
-    "prebuild": "npm run editor",
+    "prebuild": "prisma generate && npm run editor",
     "test:article": "tsx --test tests/article-html.test.ts tests/studio.article.browser.ts"
   },
   "dependencies": {

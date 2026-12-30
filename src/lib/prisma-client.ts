@@ -29,6 +29,7 @@ function isStaleClient(client: PrismaClient): boolean {
     !client.studioMotionLibrary?.findUnique ||
     !client.studioCanvasNote?.findMany ||
     !client.studioTourProgress?.findUnique ||
+    !client.siteWriteKey?.findUnique ||
     !client.studioVersion?.fields?.previewOpens ||
     !client.studioAsset?.fields?.alt
   )

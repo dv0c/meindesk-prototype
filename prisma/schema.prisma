@@ -818,6 +818,7 @@ model StudioWorkspace {
 }
 
 model StudioVersion {
+  integration String?
   id String @id @default(auto()) @map("_id") @db.ObjectId
   siteId String @db.ObjectId
   author String @db.ObjectId
@@ -1028,4 +1029,18 @@ model StudioMarketTemplate {
   blueprint String
   createdAt DateTime @default(now())
   @@index([createdAt])
+}
+
+model SiteWriteKey {
+  id String @id @map("_id")
+  siteId String @db.ObjectId
+  ownerId String @db.ObjectId
+  handle String
+  name String
+  scopes String[]
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  lastUsedAt DateTime?
+  revoked Boolean @default(false)
+  @@index([siteId,ownerId])
 }

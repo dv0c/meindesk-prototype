@@ -345,3 +345,97 @@ test("Sites API isolates drafts, revalidates releases and shares a resettable qu
 after(async () => {
   await db.$disconnect()
 })
+
+import { issueKey, listKeys, revokeKey } from "../src/builder/siteKeys"
+import { writeContent } from "../src/builder/contentWrite"
+test("scoped write keys mutate only drafts, respect revocation and preserve published content", async () => {
+  if (!/^mongodb:\/\/(127\.0\.0\.1|localhost):\d+\/meincheck\?/.test(process.env.DATABASE_URL || ""))
+    throw Error("Use a disposable local meincheck replica set")
+  const name = "write" + nanoid(8).toLowerCase()
+  const user = await db.user.create({ data: { email: name + "@example.invalid", name } })
+  const site = await db.site.create({
+    data: { title: name, url: "http://" + name + ".localhost", subdomain: name, userId: user.id },
+  })
+  const siteId = site.id
+  try {
+    await change(siteId, user.id, { op: "start", starter: "Blank" })
+    const w = (await workspace(siteId))!
+    await change(siteId, user.id, { op: "publish", generation: 0, ids: Object.keys(w.docs) })
+    const original = await published(siteId)
+    const scopes = [
+      "articles:create",
+      "articles:update",
+      "articles:delete",
+      "collections:create",
+      "collections:update",
+      "collections:delete",
+      "items:create",
+      "items:delete",
+      "pages:create",
+      "pages:update",
+      "pages:delete",
+    ]
+    const { token, handle } = await issueKey(siteId, user.id, { name: "Test", days: 7, scopes })
+    assert.ok(!JSON.stringify(await listKeys(siteId, user.id)).includes(token))
+    const call = (
+      method: string,
+      path: string,
+      body?: unknown,
+      match?: string,
+      secret = token,
+      tenant = siteId,
+    ) =>
+      writeContent(
+        new Request("http://localhost/" + path, {
+          method,
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + secret,
+            ...(match ? { "If-Match": match } : {}),
+          },
+          body: JSON.stringify(body),
+        }),
+        tenant,
+        path.split("/"),
+      )
+    assert.equal((await call("POST", "articles", {}, "", "bad")).status, 401)
+    assert.equal((await call("POST", "articles", {}, "", token, user.id)).status, 401)
+    assert.equal((await call("POST", "products", { title: "No" })).status, 403)
+    assert.equal((await call("DELETE", "pages/home")).status, 409)
+    assert.equal((await call("POST", "articles", { title: "A", nodes: [] })).status, 422)
+    for (const resource of ["articles", "pages"]) {
+      const res = await call("POST", resource, { title: "API test", text: "A" })
+      assert.equal(res.status, 201)
+      const { data } = await res.json()
+      const path = resource + "/" + data.id
+      assert.equal((await call("PATCH", path, { text: "B" }, '"old"')).status, 412)
+      assert.equal((await call("PATCH", path, { text: "B" }, '"' + data.revision + '"')).status, 200)
+      assert.equal((await workspace(siteId))!.docs[data.id].nodes[0].p.text, "B")
+      assert.equal((await call("DELETE", path)).status, 200)
+    }
+    const c = await call("POST", "collections", {
+      title: "Places",
+      fields: [{ name: "City", type: "text" }],
+    })
+    assert.equal(c.status, 201)
+    const parent = (await c.json()).data
+    const item = await call("POST", "items", {
+      title: "Entry",
+      collection: parent.id,
+      values: { [parent.fields[0].id]: "Athens" },
+    })
+    assert.equal(item.status, 201)
+    assert.equal((await call("DELETE", "collections/" + parent.id)).status, 409)
+    assert.equal((await call("DELETE", "items/" + (await item.json()).data.id)).status, 200)
+    assert.equal((await call("DELETE", "collections/" + parent.id)).status, 200)
+    assert.deepEqual(await published(siteId), original)
+    await revokeKey(siteId, user.id, handle)
+    assert.equal((await call("POST", "pages", { title: "No" })).status, 401)
+  } finally {
+    await db.siteWriteKey.deleteMany({ where: { siteId } })
+    await db.studioWorkspace.deleteMany({ where: { siteId } })
+    await db.studioVersion.deleteMany({ where: { siteId } })
+    await db.site.delete({ where: { id: siteId } })
+    await db.user.delete({ where: { id: user.id } })
+  }
+})

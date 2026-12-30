@@ -118,6 +118,7 @@ import SitePreview from "./SitePreview"
 import { PublishPanel, StudioDialog, VersionPanel } from "./StudioDialog"
 import { TeamAccess } from "./TeamAccess"
 import { canvasLink, canvasDestination } from "./canvasLink"
+import {guideTools,insertGuideBlock} from "./guideBlocks"
 import { CanvasSheet } from "./CanvasSheet"
 import { Sheet, dropZone } from "./view"
 import { request, useWorkspace } from "./useWorkspace"
@@ -2523,6 +2524,20 @@ function EditorView({
                   )}
                   {panel === "Layers" ? (
                     <>
+                      {d.data.apiDocs==="yes"&&<div className="ms-guide-tools">
+                        <WorkspaceSelect label="Insert documentation" value="choose" options={{choose:"+ Documentation block",...Object.fromEntries(guideTools.map(k=>[k,k]))}} change={choice=>{
+                          const tool=guideTools.find(t=>t===choice)
+                          if(!tool)return
+                          let target=""
+                          update(x=>{target=insertGuideBlock(x,selected,tool)})
+                          if(target){select(target);revealLayer(target);showContent(true);showMotion(false)}
+                        }}/>
+                        <details><summary>Documentation layout</summary>
+                          {Object.entries({guideBrand:"Brand",guideArea:"Header label",guideVersion:"Version label",guideTools:"Tools heading"}).map(([field,label])=>
+                            <Field key={field} label={label} v={d.data[field]||""} set={value=>update(x=>{x.data[field]=value})}/>
+                          )}
+                        </details>
+                      </div>}
                       {d.kind === "widget" && (
                         <details className="widget-usage">
                           <summary>Used in <span>{usages.length}</span></summary>
@@ -2558,7 +2573,7 @@ function EditorView({
                             {device === k && (
                               <>
                                 {d.kind !== "widget" &&
-                                  !!docs.header?.nodes.length &&
+                                  d.data.apiDocs !== "yes" && !!docs.header?.nodes.length &&
                                   row(docs.header)}
                                 {design && d.data.template && (
                                   <button className="ms-row" onClick={() => open(d.data.template)}>
@@ -2571,7 +2586,7 @@ function EditorView({
                                 )}
                                 {tree(design ? layers : d.nodes)}
                                 {d.kind !== "widget" &&
-                                  !!docs.footer?.nodes.length &&
+                                  d.data.apiDocs !== "yes" && !!docs.footer?.nodes.length &&
                                   row(docs.footer)}
                               </>
                             )}
@@ -3005,7 +3020,7 @@ function EditorView({
                                   labelLink: (id, pageId, text) => patch(id, { p: { ["nav_" + pageId]: text } }),
                                   select: id => {
                                     if (["header", "footer"].includes(id)) open(id)
-                                    else { mark([]); select(id) }
+                                    else { mark([]); select(id); if(d.data.apiDocs==="yes"&&id)revealLayer(id) }
                                   },
                                 }}
                               />

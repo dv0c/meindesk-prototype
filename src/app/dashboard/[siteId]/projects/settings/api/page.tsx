@@ -1,3 +1,5 @@
+import {WriteKeys} from "@/components/Settings/WriteKeys"
+import {getAuthSession} from "@/lib/auth"
 import { SettingsIntro } from "@/components/Settings/SettingsSidebar"
 import { openDocumentation } from "@/app/prototype/docs/create"
 import { docsPage } from "@/builder/docsTemplate"
@@ -15,6 +17,7 @@ export default async function ApiSettingsPage({ params }: { params: Promise<{ si
 
   if (!team) return redirect("/dashboard")
 
+  const session=await getAuthSession()
   const current = await workspace(team.id)
   const page = current && docsPage(current.docs)
   return (
@@ -25,6 +28,7 @@ export default async function ApiSettingsPage({ params }: { params: Promise<{ si
         hint="Inspect published content and test endpoints for this project."
       />
 
+      {session?.user?.id===team.userId&&<WriteKeys siteId={team.id} key={team.id}/>}
       <form
         action={openDocumentation.bind(null, team.id)}
         className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-5"

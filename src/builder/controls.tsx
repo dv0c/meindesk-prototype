@@ -1035,6 +1035,11 @@ export function Inspector({
           </>
         )}
         {d.kind === "widget" && prop("expose", "Expose as")}
+        {d.data.apiDocs==="yes"&&n.type==="Section"&&<>
+          {prop("docGroup","Navigation group")}
+          {prop("docMethod","Endpoint badge",["","GET","POST","PATCH","DELETE"])}
+          <small>Use a unique anchor and a Heading for the searchable navigation.</small>
+        </>}
         {prop("anchor", "Anchor ID")}
       </section>
       {!!editable.length && (

@@ -429,3 +429,28 @@ test("review isolates edits and never applies arbitrary revert paths",()=>{
  assert.equal(differences(undefined,edited).length,1)
  assert.equal(differences(original,undefined).length,1)
 })
+
+import {guideHome} from "../src/builder/siteApiGuide"
+import {insertGuideBlock,guideTools} from "../src/builder/guideBlocks"
+import {specification} from "../src/builder/contentV2"
+test("documentation sections stay editable, searchable and separate from write-key management",()=>{
+ const id="a".repeat(24)
+ assert.equal(dashboardCommand(id,"api keys")?.url,routes(id).Connections)
+ assert.match(builderInstructions,/docGroup/)
+ const home=guideHome()
+ const inserted=insertGuideBlock(home,home.nodes[0].id,"PATCH")
+ const section=home.nodes[1]
+ assert.equal(section.id,inserted)
+ assert.equal(section.p.docMethod,"PATCH")
+ assert.ok(section.p.anchor)
+ for(const tool of guideTools.slice(5)){
+ const child=insertGuideBlock(home,inserted,tool)
+ assert.ok(section.children.some(n=>n.id===child))
+ }
+ assert.ok(home.nodes.some(n=>n.p.anchor==="write-keys"))
+ const api=specification(id)
+ assert.ok(api.paths["/pages"].post)
+ assert.ok(api.paths["/items/{key}"].patch)
+ assert.ok(api.paths["/articles/{key}"].delete)
+ assert.ok(!api.paths["/site"].post)
+})

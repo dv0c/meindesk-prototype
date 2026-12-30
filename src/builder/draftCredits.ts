@@ -10,7 +10,7 @@ export async function draftCredits(siteId: string, key: string, generation: numb
     where: { siteId, kind: "checkpoint" },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: 41,
-    select: { snapshot: true, author: true, createdAt: true },
+    select: { snapshot: true, author: true, integration: true, createdAt: true },
   })
   const versions = checkpoints.map((c) => (c.snapshot as Dict)[key])
   const current = (state.draft as Dict)[key],
@@ -34,7 +34,7 @@ export async function draftCredits(siteId: string, key: string, generation: numb
       if (rev === older || unchangedAt(diff, docs[current], docs[older])) continue
       const c = checkpoints[i],
         user = users.find((u) => u.id === c.author)
-      return { name: user?.name || user?.username || "", time: c.createdAt.toISOString() }
+      return { name: c.integration || user?.name || user?.username || "", time: c.createdAt.toISOString() }
     }
     return null
   })

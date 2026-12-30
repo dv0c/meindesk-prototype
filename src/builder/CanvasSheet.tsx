@@ -1,3 +1,4 @@
+import Reader from "@/app/prototype/docs/Reader"
 import { memo, useLayoutEffect, useMemo, useRef, type ComponentProps } from "react"
 import { Sheet } from "./view"
 
@@ -22,5 +23,8 @@ export function CanvasSheet({ actions, ...view }: ComponentProps<typeof Sheet> &
     drop: (...args) => handlers.current.drop(...args),
     select: (...args) => handlers.current.select(...args),
   }), [])
-  return <Content {...view} {...stable} />
+  const content=<Content {...view} {...stable} />
+  return view.page.data.apiDocs==="yes"&& !view.isolatedBlock && !view.editOverlay
+    ? <Reader docs={view.docs} pageId={view.page.id} id={view.siteId} onJump={view.design?stable.select:undefined} selected={view.selected}>{content}</Reader>
+    : content
 }

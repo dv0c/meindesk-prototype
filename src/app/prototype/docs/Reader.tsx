@@ -14,15 +14,34 @@ import { layout, walk, type Library } from "@/builder/model"
 import { ApiPlayground } from "@/components/Settings/ApiPlayground"
 import "./guide.css"
 
-export default function Reader({ docs, id, pageId }: { docs: Library; id: string; pageId: string }) {
+export default function Reader({
+  docs,
+  id,
+  pageId,
+  children,
+  onJump,
+  selected,
+}: {
+  docs: Library
+  id: string
+  pageId: string
+  children?: React.ReactNode
+  onJump?: (id: string) => void
+  selected?: string
+}) {
   const [open, toggle] = useState(false)
   const [active, mark] = useState("start")
   const page = docs[pageId],
     v2 = page.data.sitesGuide === "v2"
+  const embedded = !!children
   const links = layout(page, docs)
     .filter((n) => n.p.anchor)
     .map((n) => ({
       anchor: n.p.anchor,
+      layer: n.id,
+      method: n.p.docMethod || (n.p.anchor.startsWith("ref-") ? "GET" : ""),
+      group: n.p.docGroup,
+      selected: !!selected && walk([n]).some((b) => b.id === selected),
       title: n.children.find((c) => c.type === "Heading")?.p.text || n.name,
       keywords: walk([n])
         .flatMap((b) => [b.name, b.p.text, b.p.code, b.p.label])
@@ -31,10 +50,15 @@ export default function Reader({ docs, id, pageId }: { docs: Library; id: string
   if (id !== "YOUR_SITE_ID")
     links.push({
       anchor: "try-api",
+      layer: "",
+      method: "",
+      group: "",
+      selected: false,
       title: "API playground",
       keywords: ["test", "request", "curl", "console"],
     })
   useEffect(() => {
+    if (embedded) return
     const sections = document.querySelectorAll<HTMLElement>(".api-guide .md-Section[id], #try-api")
     const track = () =>
       mark(
@@ -57,6 +81,7 @@ export default function Reader({ docs, id, pageId }: { docs: Library; id: string
     }
   }, [])
   useEffect(() => {
+    if (embedded) return
     const selected = document.querySelector<HTMLElement>(".guide-body nav a[aria-current]")
     const nav = selected?.closest("nav")
     if (
@@ -68,18 +93,23 @@ export default function Reader({ docs, id, pageId }: { docs: Library; id: string
       nav.scrollTop = selected.offsetTop - nav.clientHeight / 2
   }, [active])
   return (
-    <div className="api-guide">
+    <div className="api-guide" data-embedded={embedded || undefined}>
       <header>
         <div>
           <b>
-            <Braces size={18} /> Meindesk
+            <Braces size={18} /> {page.data.guideBrand || "Meindesk"}
           </b>
-          <span>Developers</span>
+          <span>{page.data.guideArea || "Developers"}</span>
           <button className="guide-search" onClick={() => toggle(true)} aria-label="Search documentation">
             <Search size={16} /> <span>Search documentation</span>
             <kbd>⌘ K</kbd>
           </button>
-          <a href={v2 ? "#try-api" : "https://meindesk.gr/dashboard/" + id + "/projects/settings/api"}>
+          <a
+            onClick={(e) => {
+              if (embedded) e.preventDefault()
+            }}
+            href={v2 ? "#try-api" : "https://meindesk.gr/dashboard/" + id + "/projects/settings/api"}
+          >
             API Console <ArrowUpRight size={15} />
           </a>
         </div>
@@ -103,12 +133,16 @@ export default function Reader({ docs, id, pageId }: { docs: Library; id: string
                 onSelect={() => {
                   toggle(false)
                   requestAnimationFrame(() => {
+                    if (embedded) {
+                      onJump?.(l.layer)
+                      return
+                    }
                     location.hash = l.anchor
                     document.getElementById(l.anchor)?.scrollIntoView()
                   })
                 }}
               >
-                {l.anchor.startsWith("ref-") ? <Terminal /> : <BookOpen />}
+                {l.method ? <Terminal /> : <BookOpen />}
                 {l.title}
                 <ArrowRight className="ml-auto" />
               </CommandItem>
@@ -121,13 +155,23 @@ export default function Reader({ docs, id, pageId }: { docs: Library; id: string
           <div>
             {links.map((l, i) => (
               <div key={l.anchor}>
-                {(i === 0 || l.anchor === "ref-site" || l.anchor === "errors") && (
+                {(l.group || i === 0 || l.anchor === "ref-site" || l.anchor === "errors") && (
                   <strong>
-                    {!i ? "Get started" : l.anchor === "errors" ? "Resources" : "API reference"}
+                    {l.group ||
+                      (!i ? "Get started" : l.anchor === "errors" ? "Resources" : "API reference")}
                   </strong>
                 )}
-                <a href={"#" + l.anchor} aria-current={active === l.anchor ? "location" : undefined}>
-                  {l.anchor.startsWith("ref-") && <em>GET</em>}
+                <a
+                  href={"#" + l.anchor}
+                  onClick={(e) => {
+                    if (embedded) {
+                      e.preventDefault()
+                      onJump?.(l.layer)
+                    }
+                  }}
+                  aria-current={(embedded ? l.selected : active === l.anchor) ? "location" : undefined}
+                >
+                  {l.method && <em data-method={l.method}>{l.method}</em>}
                   {l.title}
                 </a>
               </div>
@@ -138,18 +182,27 @@ export default function Reader({ docs, id, pageId }: { docs: Library; id: string
           <div className="guide-top">
             <span>Documentation</span>
             <span>/</span>
-            <b>{v2 ? "REST API v2" : page.title}</b>
+            <b>{page.data.guideVersion || (v2 ? "REST API v2" : page.title)}</b>
           </div>
-          <Sheet docs={docs} page={page} siteId={id} />
+          {children || <Sheet docs={docs} page={page} siteId={id} />}
           {id !== "YOUR_SITE_ID" && (
             <div id="try-api">
-              <ApiPlayground siteId={id} preferV2={v2} />
+              {embedded ? (
+                <strong>API playground · Open preview to test requests</strong>
+              ) : (
+                <ApiPlayground siteId={id} preferV2={v2} />
+              )}
             </div>
           )}
         </main>
         <aside>
-          <b>Developer tools</b>
-          <a href="#try-api">
+          <b>{page.data.guideTools || "Developer tools"}</b>
+          <a
+            onClick={(e) => {
+              if (embedded) e.preventDefault()
+            }}
+            href="#try-api"
+          >
             <Terminal size={15} /> Try a request
           </a>
           {v2 && (

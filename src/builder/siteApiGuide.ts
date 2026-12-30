@@ -1,3 +1,4 @@
+import { upgradeGuide } from "./writeGuide"
 import { doc, node, type Block } from "./model"
 import { v2Endpoints, quota } from "./contentV2"
 export function guideHome() {
@@ -13,7 +14,7 @@ export function guideHome() {
       [node("Heading", { text: title, level: anchor === "start" ? "1" : "2" }), ...body],
       title,
     )
-  return doc(
+  const home = doc(
     "page",
     "Sites API",
     [
@@ -128,4 +129,6 @@ console.log(next.status === 304 ? saved : await next.json())`,
     "home",
     "",
   )
+  upgradeGuide(home)
+  return home
 }
