@@ -155,7 +155,7 @@ export function Examples({ en }: { en: boolean }) {
               <Image
                 src={"/prototype/photos/" + slug + ".webp"}
                 fill
-                sizes="(max-width:760px) 80vw, 35vw"
+                sizes="(max-width:800px) 78vw, (min-width: 1772px) 620px, 35vw"
                 alt=""
               />
               <b>Meindesk Studio</b>
@@ -283,7 +283,7 @@ export function Inquiry({ en }: { en: boolean }) {
           </form>
         )}
         <div className={s.monitor}>
-          <Image src="/prototype/photos/office-6.webp" alt="" width={1536} height={1024} sizes="60vw" />
+          <Image src="/prototype/photos/office-6.webp" alt="" width={1536} height={1024} sizes="(max-width: 800px) 108vw, (min-width: 1600px) 1024px, 64vw" />
         </div>
       </div>
     </section>

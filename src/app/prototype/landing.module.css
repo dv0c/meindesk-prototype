@@ -205,6 +205,8 @@
 .track [data-style="5"] span {
   border-radius: 100px;
 }
+.rail[data-paused] .track,
+.rail[data-paused] .track b,
 .rail:hover .track {
   animation-play-state: paused;
 }
@@ -710,6 +712,7 @@
   transition: scale 0.45s;
 }
 .gallery {
+  --gallery-end: 8vw;
   text-align: center;
   padding: 0 0 10vw;
   overflow: clip;
@@ -766,10 +769,10 @@
 }
 @keyframes travel {
   from {
-    transform: translateX(-4%);
+    transform: translateX(2vw);
   }
   to {
-    transform: translateX(-48%);
+    transform: translateX(calc(100vw - 100% - var(--gallery-end)));
   }
 }
 @keyframes drift {
@@ -791,6 +794,7 @@
     .gallery > div {
       animation: travel linear both;
       animation-timeline: view();
+      animation-range: cover 18% cover 72%;
     }
     .monitor img {
       animation: drift linear both;
@@ -893,6 +897,9 @@
   .monitor {
     width: 120%;
   }
+  .gallery {
+    --gallery-end: 16vw;
+  }
   .gallery h2 {
     font-size: 10vw;
   }
@@ -927,6 +934,11 @@
 }
 .gallery a:focus-visible {
   outline: 4px solid var(--accent);
+}
+@supports not (animation-timeline: view()) {
+  .gallery { overflow-x: auto; }
+  .gallery > div { transform: none; }
+  .gallery a { transform: none; margin-right: 2vw; translate: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .gallery {

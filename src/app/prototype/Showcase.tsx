@@ -2,7 +2,7 @@
 
 import Image from "next/image"
 import Link from "next/link"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { ArrowUpRight, MousePointer2 } from "lucide-react"
 import styles from "./landing.module.css"
 
@@ -10,6 +10,15 @@ type Feature = { title: string; href: string; image: string; action: string; bod
 
 export function Showcase({ en, features }: { en: boolean; features: Feature[] }) {
   const [active, setActive] = useState(0)
+  const rail = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const element = rail.current!
+    const observer = new IntersectionObserver(([entry]) => {
+      element.toggleAttribute("data-paused", !entry.isIntersecting)
+    })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
   const cards = [
     [0, en ? "Design on a visual canvas" : "Σχεδιασμός σε καμβά", features[0].image],
     [1, en ? "Publish without code" : "Δημοσίευση χωρίς κώδικα", "/prototype/photos/office-8.webp"],
@@ -21,7 +30,7 @@ export function Showcase({ en, features }: { en: boolean; features: Feature[] })
   const current = features[active]
   return (
     <>
-      <div className={styles.rail}>
+      <div ref={rail} className={styles.rail}>
         <div className={styles.track}>
           {[0, 1].map((copy) => (
             <div key={copy} aria-hidden={!!copy}>
@@ -41,7 +50,14 @@ export function Showcase({ en, features }: { en: boolean; features: Feature[] })
                     }}
                   >
                     <span>
-                      <Image src={src} width={480} height={300} sizes="(max-width: 760px) 260px, 340px" alt="" />
+                      <Image
+                        src={src}
+                        width={480}
+                        height={300}
+                        sizes="(max-width: 1228px) 215px, (max-width: 1943px) 17.5vw, 340px"
+                        loading={!copy && index < 2 ? "eager" : "lazy"}
+                        alt=""
+                      />
                       {index === 1 && (
                         <b>
                           <MousePointer2 size={16} fill="white" /> CMS

@@ -1,4 +1,4 @@
-import { metadataFor } from "@/app/prototype/seo"
+import { languages, metadataFor, origin } from "@/app/prototype/seo"
 import { Examples, Inquiry, Ask } from "./Sections"
 import styles from "./landing.module.css"
 import { Showcase } from "./Showcase"
@@ -50,6 +50,22 @@ export default async function Prototype({ searchParams }: Props) {
   ]
   return (
     <main lang={en ? "en" : "el"} className={styles.page}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "WebApplication",
+            name: "Prototype",
+            url: languages("/prototype")[en ? "en" : "el"],
+            inLanguage: en ? "en" : "el",
+            applicationCategory: "DesignApplication",
+            operatingSystem: "Web browser",
+            publisher: { "@type": "Organization", name: "Meindesk", url: origin },
+            featureList: features.map(({ title }) => title),
+          }),
+        }}
+      />
       {!signedIn && (
         <Link className={styles.notice} href="/signup" prefetch={false}>
           {en ? "New to Prototype? Create an account" : "Πρώτη φορά στο Prototype; Δημιουργήστε λογαριασμό"}
@@ -150,7 +166,7 @@ export default async function Prototype({ searchParams }: Props) {
                   src={src + ".jpg"}
                   width={720}
                   height={480}
-                  sizes="30vw"
+                  sizes="(max-width: 800px) 60vw, 31vw"
                   alt={item.replaceAll("-", " ")}
                 />
               </a>
