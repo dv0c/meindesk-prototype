@@ -12,20 +12,30 @@ import {
 import { Sheet } from "@/builder/view"
 import { layout, walk, type Library } from "@/builder/model"
 import { ApiPlayground } from "@/components/Settings/ApiPlayground"
+import { guideFields, type GuideField } from "@/builder/guideLayout"
 import "./guide.css"
 
-export default function Reader({
+export default function Reader(props: React.ComponentProps<typeof LegacyReader>) {
+  const page = props.docs[props.pageId]
+  if (page.data.guideLayout === "blocks")
+    return props.children || <Sheet docs={props.docs} page={page} siteId={props.id} />
+  return <LegacyReader {...props} />
+}
+
+function LegacyReader({
   docs,
   id,
   pageId,
   children,
   onJump,
+  onLayout,
   selected,
 }: {
   docs: Library
   id: string
   pageId: string
   children?: React.ReactNode
+  onLayout?: (field: GuideField) => void
   onJump?: (id: string) => void
   selected?: string
 }) {
@@ -34,6 +44,13 @@ export default function Reader({
   const page = docs[pageId],
     v2 = page.data.sitesGuide === "v2"
   const embedded = !!children
+  const label = (field: GuideField) => page.data[field] || guideFields[field][1]
+  function editLayout(event: React.MouseEvent, field: GuideField) {
+    if (!embedded) return
+    event.preventDefault()
+    event.stopPropagation()
+    onLayout?.(field)
+  }
   const links = layout(page, docs)
     .filter((n) => n.p.anchor)
     .map((n) => ({
@@ -54,7 +71,7 @@ export default function Reader({
       method: "",
       group: "",
       selected: false,
-      title: "API playground",
+      title: label("guidePlayground"),
       keywords: ["test", "request", "curl", "console"],
     })
   useEffect(() => {
@@ -94,62 +111,63 @@ export default function Reader({
   }, [active])
   return (
     <div className="api-guide" data-embedded={embedded || undefined}>
-      <header>
+      <header onClick={embedded ? (e) => editLayout(e, "guideBrand") : undefined}>
         <div>
           <b>
-            <Braces size={18} /> {page.data.guideBrand || "Meindesk"}
+            <Braces size={18} /> {label("guideBrand")}
           </b>
-          <span>{page.data.guideArea || "Developers"}</span>
-          <button className="guide-search" onClick={() => toggle(true)} aria-label="Search documentation">
-            <Search size={16} /> <span>Search documentation</span>
+          <span onClick={(e) => editLayout(e, "guideArea")}>{label("guideArea")}</span>
+          <button
+            className="guide-search"
+            type="button"
+            onClick={(e) => (embedded ? editLayout(e, "guideSearch") : toggle(true))}
+            aria-label={label("guideSearch")}
+          >
+            <Search size={16} /> <span>{label("guideSearch")}</span>
             <kbd>⌘ K</kbd>
           </button>
           <a
-            onClick={(e) => {
-              if (embedded) e.preventDefault()
-            }}
+            onClick={(e) => editLayout(e, "guideConsole")}
             href={v2 ? "#try-api" : "https://meindesk.gr/dashboard/" + id + "/projects/settings/api"}
           >
-            API Console <ArrowUpRight size={15} />
+            {label("guideConsole")} <ArrowUpRight size={15} />
           </a>
         </div>
       </header>
-      <CommandDialog
-        open={open}
-        onOpenChange={toggle}
-        title="Search documentation"
-        description="Choose a guide or endpoint"
-        showCloseButton={false}
-      >
-        <CommandInput placeholder="Search guides, endpoints or parameters…" />
-        <CommandList>
-          <CommandEmpty>No matching sections</CommandEmpty>
-          <CommandGroup heading="Documentation">
-            {links.map((l) => (
-              <CommandItem
-                key={l.anchor}
-                value={l.title + " " + l.anchor}
-                keywords={l.keywords}
-                onSelect={() => {
-                  toggle(false)
-                  requestAnimationFrame(() => {
-                    if (embedded) {
-                      onJump?.(l.layer)
-                      return
-                    }
-                    location.hash = l.anchor
-                    document.getElementById(l.anchor)?.scrollIntoView()
-                  })
-                }}
-              >
-                {l.method ? <Terminal /> : <BookOpen />}
-                {l.title}
-                <ArrowRight className="ml-auto" />
-              </CommandItem>
-            ))}
-          </CommandGroup>
-        </CommandList>
-      </CommandDialog>
+      {!embedded && (
+        <CommandDialog
+          open={open}
+          onOpenChange={toggle}
+          title="Search documentation"
+          description="Choose a guide or endpoint"
+          showCloseButton={false}
+        >
+          <CommandInput placeholder="Search guides, endpoints or parameters…" />
+          <CommandList>
+            <CommandEmpty>No matching sections</CommandEmpty>
+            <CommandGroup heading="Documentation">
+              {links.map((l) => (
+                <CommandItem
+                  key={l.anchor}
+                  value={l.title + " " + l.anchor}
+                  keywords={l.keywords}
+                  onSelect={() => {
+                    toggle(false)
+                    requestAnimationFrame(() => {
+                      location.hash = l.anchor
+                      document.getElementById(l.anchor)?.scrollIntoView()
+                    })
+                  }}
+                >
+                  {l.method ? <Terminal /> : <BookOpen />}
+                  {l.title}
+                  <ArrowRight className="ml-auto" />
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </CommandDialog>
+      )}
       <div className="guide-body">
         <nav aria-label="API guides">
           <div>
@@ -166,7 +184,8 @@ export default function Reader({
                   onClick={(e) => {
                     if (embedded) {
                       e.preventDefault()
-                      onJump?.(l.layer)
+                      if (l.layer) onJump?.(l.layer)
+                      else editLayout(e, "guidePlayground")
                     }
                   }}
                   aria-current={(embedded ? l.selected : active === l.anchor) ? "location" : undefined}
@@ -179,7 +198,7 @@ export default function Reader({
           </div>
         </nav>
         <main>
-          <div className="guide-top">
+          <div className="guide-top" onClick={(e) => editLayout(e, "guideVersion")}>
             <span>Documentation</span>
             <span>/</span>
             <b>{page.data.guideVersion || (v2 ? "REST API v2" : page.title)}</b>
@@ -188,7 +207,9 @@ export default function Reader({
           {id !== "YOUR_SITE_ID" && (
             <div id="try-api">
               {embedded ? (
-                <strong>API playground · Open preview to test requests</strong>
+                <strong onClick={(e) => editLayout(e, "guidePlayground")}>
+                  {label("guidePlayground")} · Open preview to test requests
+                </strong>
               ) : (
                 <ApiPlayground siteId={id} preferV2={v2} />
               )}
@@ -196,17 +217,16 @@ export default function Reader({
           )}
         </main>
         <aside>
-          <b>{page.data.guideTools || "Developer tools"}</b>
-          <a
-            onClick={(e) => {
-              if (embedded) e.preventDefault()
-            }}
-            href="#try-api"
-          >
-            <Terminal size={15} /> Try a request
+          <b onClick={(e) => editLayout(e, "guideTools")}>{label("guideTools")}</b>
+          <a onClick={(e) => editLayout(e, "guideTry")} href="#try-api">
+            <Terminal size={15} /> {label("guideTry")}
           </a>
           {v2 && (
-            <a href={"/api/v2/" + id + "/openapi.json"} download="meindesk.json">
+            <a
+              onClick={(e) => editLayout(e, "guideTools")}
+              href={"/api/v2/" + id + "/openapi.json"}
+              download="meindesk.json"
+            >
               <Download size={15} /> OpenAPI 3.1
             </a>
           )}

@@ -432,23 +432,37 @@ test("review isolates edits and never applies arbitrary revert paths",()=>{
 })
 
 import {guideHome} from "../src/builder/siteApiGuide"
+import {nativeGuide} from "../src/builder/nativeGuide"
+import {walk as guideLayers} from "../src/builder/model"
 import {insertGuideBlock,guideTools} from "../src/builder/guideBlocks"
 import {specification} from "../src/builder/contentV2"
 test("documentation sections stay editable, searchable and separate from write-key management",()=>{
  const id="a".repeat(24)
  assert.equal(dashboardCommand(id,"api keys")?.url,routes(id).Connections)
  assert.match(builderInstructions,/docGroup/)
+ assert.match(builderInstructions,/Docs: Section/)
  const home=guideHome()
- const inserted=insertGuideBlock(home,home.nodes[0].id,"PATCH")
- const section=home.nodes[1]
+ const all=guideLayers(home.nodes)
+ assert.equal(nativeGuide(home),false)
+ assert.ok(all.some(b=>b.p.component==="GuideSearch"))
+ assert.ok(all.some(b=>b.p.component==="GuidePlayground"))
+ const start=all.find(b=>b.p.anchor==="start")!
+ const inserted=insertGuideBlock(home,start.id,"PATCH")
+ const section=all.find(b=>b.p.guideRole==="content")!.children[2]
  assert.equal(section.id,inserted)
  assert.equal(section.p.docMethod,"PATCH")
  assert.ok(section.p.anchor)
- for(const tool of guideTools.slice(5)){
+ for(const tool of guideTools.slice(5,8)){
  const child=insertGuideBlock(home,inserted,tool)
  assert.ok(section.children.some(n=>n.id===child))
  }
- assert.ok(home.nodes.some(n=>n.p.anchor==="write-keys"))
+ for(const tool of guideTools.slice(8)){
+   const id=insertGuideBlock(home,inserted,tool)
+   assert.ok(guideLayers(home.nodes).some(n=>n.id===id))
+ }
+ assert.ok(all.some(n=>n.p.anchor==="write-keys"))
+ const anchors=guideLayers(home.nodes).map(b=>b.p.anchor).filter(Boolean)
+ assert.equal(new Set(anchors).size,anchors.length)
  const api=specification(id)
  assert.ok(api.paths["/pages"].post)
  assert.ok(api.paths["/items/{key}"].patch)

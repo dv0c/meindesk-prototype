@@ -1,3 +1,4 @@
+import {nativeGuide} from "./nativeGuide"
 import { upgradeGuide } from "./writeGuide"
 import { doc, node, type Block } from "./model"
 import { v2Endpoints, quota } from "./contentV2"
@@ -130,5 +131,6 @@ console.log(next.status === 304 ? saved : await next.json())`,
     "",
   )
   upgradeGuide(home)
+  nativeGuide(home)
   return home
 }

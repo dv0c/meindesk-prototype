@@ -1,0 +1,123 @@
+.md-site[data-guide] {
+  background: white;
+  color: #292936;
+  font:
+    15px/1.6 system-ui,
+    sans-serif;
+}
+.md-site[data-guide] .md-Section[id] {
+  scroll-margin-top: 86px;
+}
+.md-site[data-guide] .md-Text a {
+  text-decoration: none;
+}
+.md-site[data-guide] .md-Text a:hover {
+  text-decoration: underline;
+}
+.md-site[data-guide] .md-doc-code {
+  background: inherit;
+  color: inherit;
+  border-radius: inherit;
+}
+.md-site[data-guide] .md-doc-code pre {
+  font: inherit;
+}
+.md-site .native-part[inert],
+.md-site.md-edit .md-doc-code {
+  pointer-events: none;
+}
+.native-part .guide-search {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 10px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.native-part .guide-search span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.native-part .guide-search kbd {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.md-site .native-part nav,
+.md-site .native-part nav > div {
+  display: block;
+  font: inherit;
+}
+.md-site[data-guide] .md-Quote {
+  font-style: normal;
+}
+.native-part nav a {
+  display: block;
+  border-radius: 8px;
+  padding: 7px 10px;
+  line-height: 1.45;
+}
+.native-part nav a:hover,
+.native-part nav a[aria-current] {
+  background: #f0edff;
+  color: #5940c7;
+}
+.native-part nav strong {
+  display: block;
+  padding: 6px 10px;
+  color: #242431;
+}
+.native-part nav div + div strong {
+  margin-top: 16px;
+}
+.native-part nav em {
+  font:
+    700 10px ui-monospace,
+    monospace;
+  color: #088264;
+  margin-right: 8px;
+}
+.native-part em[data-method="POST"] {
+  color: #265ccd;
+}
+.native-part em[data-method="PATCH"] {
+  color: #ac5205;
+}
+.native-part em[data-method="DELETE"] {
+  color: #bf293e;
+}
+.native-part[data-part="GuideProject"] code {
+  display: block;
+  font-size: 12px;
+  margin-top: 6px;
+}
+.md-site .md-doc-code figcaption .sample-tab {
+  margin: 0 12px 0 0;
+  text-align: left;
+  opacity: 0.7;
+}
+.md-site .md-doc-code .sample-tab[aria-pressed="true"] {
+  opacity: 1;
+  color: white;
+  box-shadow: 0 2px #a299ff;
+}
+@container site (width < 810px) {
+  .native-part .guide-search :is(span, kbd) {
+    display: none;
+  }
+  .md-site .native-part[data-part="GuideNavigation"] nav {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 4px;
+    overflow: auto;
+    white-space: nowrap;
+  }
+  .md-site .native-part[data-part="GuideNavigation"] nav > div {
+    width: auto;
+    flex: none;
+  }
+  .native-part[data-part="GuideNavigation"] nav strong {
+    display: none;
+  }
+}

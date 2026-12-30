@@ -32,7 +32,7 @@
   opacity: 0.42;
   cursor: default;
 }
-.ms button:not(.md-site *) {
+.ms button:not(.md-site *, .api-guide *) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -43,7 +43,7 @@
   white-space: nowrap;
   transition: background 0.12s;
 }
-.ms button:hover:not(:disabled, .md-site *),
+.ms button:hover:not(:disabled, .md-site *, .api-guide *),
 .ms-row:hover {
   background: #f3f5fa;
 }

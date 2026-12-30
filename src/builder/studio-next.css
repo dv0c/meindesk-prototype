@@ -366,7 +366,7 @@
   gap: 4px;
   max-width: none;
 }
-.ms.fr button:not(.md-site *) {
+.ms.fr button:not(.md-site *, .api-guide *) {
   min-height: 26px;
   padding: 4px 7px;
   border-radius: 6px;
@@ -375,10 +375,10 @@
     color 0.12s,
     opacity 0.1s;
 }
-.ms.fr button:active:not(:disabled, .md-site *) {
+.ms.fr button:active:not(:disabled, .md-site *, .api-guide *) {
   opacity: 0.88;
 }
-.ms.fr button:hover:not(:disabled, .md-site *),
+.ms.fr button:hover:not(:disabled, .md-site *, .api-guide *),
 .fr .ms-row:hover {
   color: white;
   background: #2c2c2c;

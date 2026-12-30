@@ -118,6 +118,7 @@ import SitePreview from "./SitePreview"
 import { PublishPanel, StudioDialog, VersionPanel } from "./StudioDialog"
 import { TeamAccess } from "./TeamAccess"
 import { canvasLink, canvasDestination } from "./canvasLink"
+import {guideFields} from "./guideLayout"
 import {guideTools,insertGuideBlock} from "./guideBlocks"
 import { CanvasSheet } from "./CanvasSheet"
 import { Sheet, dropZone } from "./view"
@@ -418,6 +419,7 @@ function EditorView({
   const [fold, collapse] = useState<Dict>({}),
     [query, filter] = useState(""),
     [area, measure] = useState(800)
+  const guidePanel = useRef<HTMLDetailsElement>(null)
   const measureLayer = useRef<(() => void) | null>(null)
   const stopPlacement=useRef<(() => void)|undefined>(undefined)
   const [dragPage,setDragPage]=useState<Doc>()
@@ -2532,11 +2534,11 @@ function EditorView({
                           update(x=>{target=insertGuideBlock(x,selected,tool)})
                           if(target){select(target);revealLayer(target);showContent(true);showMotion(false)}
                         }}/>
-                        <details><summary>Documentation layout</summary>
-                          {Object.entries({guideBrand:"Brand",guideArea:"Header label",guideVersion:"Version label",guideTools:"Tools heading"}).map(([field,label])=>
-                            <Field key={field} label={label} v={d.data[field]||""} set={value=>update(x=>{x.data[field]=value})}/>
+                        {d.data.guideLayout!=="blocks"&&<details ref={guidePanel}><summary>Documentation layout</summary>
+                          {Object.entries(guideFields).map(([field,[label,placeholder]])=>
+                            <Field key={field} label={label} placeholder={placeholder} v={d.data[field]||""} set={value=>update(x=>{x.data[field]=value})}/>
                           )}
-                        </details>
+                        </details>}
                       </div>}
                       {d.kind === "widget" && (
                         <details className="widget-usage">
@@ -3002,6 +3004,19 @@ function EditorView({
                               }}
                             >
                               <CanvasSheet
+                                onLayout={field => {
+                                  mark([])
+                                  select("")
+                                  shelf("Layers")
+                                  requestAnimationFrame(() => {
+                                    const panel = guidePanel.current
+                                    if (!panel) return
+                                    panel.open = true
+                                    const input = panel.querySelectorAll("input")[Object.keys(guideFields).indexOf(field)]
+                                    input?.focus({preventScroll:true})
+                                    input?.scrollIntoView({block:"nearest"})
+                                  })
+                                }}
                                 siteId={siteId}
                                 docs={docs}
                                 page={d.kind === "site" ? docs.home : active && dragPage ? dragPage : canvasPage}
@@ -3020,7 +3035,17 @@ function EditorView({
                                   labelLink: (id, pageId, text) => patch(id, { p: { ["nav_" + pageId]: text } }),
                                   select: id => {
                                     if (["header", "footer"].includes(id)) open(id)
-                                    else { mark([]); select(id); if(d.data.apiDocs==="yes"&&id)revealLayer(id) }
+                                    else {
+                                      mark([])
+                                      select(id)
+                                      if(d.data.apiDocs==="yes" && id) {
+                                        revealLayer(id)
+                                        const ancestors: Dict = {}
+                                        for(let owner=parent(d.nodes,id);owner;owner=parent(d.nodes,owner.id)) ancestors[owner.id]=""
+                                        collapse(previous=>({...previous,...ancestors}))
+                                        if(find(d.nodes,id)?.type==="Component"){ showContent(true); showMotion(false) }
+                                      }
+                                    }
                                   },
                                 }}
                               />

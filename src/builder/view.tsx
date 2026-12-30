@@ -1,4 +1,6 @@
 "use client"
+import {GuidePart} from "./GuidePart"
+import {parts} from "./nativeGuide"
 import {VectorIcon} from "./VectorIcon"
 import {canShare,sharedLayers,localLayers,isBox,hiddenCSS} from "./siteLayers"
 import {cardGroups,type CardSlot,activePanel,hasPanels,panelKind} from "./panelLayers"
@@ -154,7 +156,7 @@ export function Sheet({ siteId, docs, page, ...opts }: View) {
     .join(";")
   const surface = opts.design && opts.editOverlay
     ? walk(layout(page, docs)).find(b=>b.id===opts.editOverlay && overlayEvent(b)) : undefined
-  const nodes = surface || opts.isolatedBlock || page.kind === "widget" ? [page] : [docs.header, page, docs.footer].filter(Boolean)
+  const nodes = page.data.guideLayout==="blocks" || surface || opts.isolatedBlock || page.kind === "widget" ? [page] : [docs.header, page, docs.footer].filter(Boolean)
   const sharing = !surface && !opts.isolatedBlock && page.kind !== "widget"
   const shared = React.useMemo(()=>sharing ? sharedLayers(docs,page,!!opts.design) : [],[sharing,docs,page,opts.design])
   React.useLayoutEffect(()=>{
@@ -212,6 +214,7 @@ export function Sheet({ siteId, docs, page, ...opts }: View) {
         dir={s.rtl==="yes"?"rtl":undefined}
         ref={siteRoot}
         data-seq-scroll={scroll || undefined}
+        data-guide={page.data.guideLayout || undefined}
         data-edition={s.edition || undefined}
         data-play={play ? (opts.preview ? "preview" : "site") : undefined}
         data-cut={animate ? cut.name : undefined}
@@ -710,8 +713,9 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
             layerId={id} handlers={c.uiHandlers} bindings={c.uiBindings} design={!!design}/>
           </Suspense>
         }
+        if (Object.hasOwn(parts,p.component) && p.version==="1") return <GuidePart p={p} page={c.page} siteId={c.siteId} editing={!!design || !!c.preview && !c.open} preview={!!c.preview}/>
         if (p.component === "DocumentationCode" && p.version === "1")
-          return <DocumentationCode code={p.code} label={p.label} siteId={c.siteId} editing={!!design} />
+          return <DocumentationCode code2={p.code2} label2={p.label2} code3={p.code3} label3={p.label3} code={p.code} label={p.label} siteId={c.siteId} editing={!!design} />
         return (
           <Registered
             name={p.component}

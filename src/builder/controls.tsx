@@ -1,3 +1,4 @@
+import {parts} from "./nativeGuide"
 import {cardGroups,hasPanels,panelKind} from "./panelLayers"
 import {OverlayInspector} from "./OverlayInspector"
 import {NotificationAction} from "./NotificationFields"
@@ -922,10 +923,22 @@ export function Inspector({
             {["toggle","switch","checkbox"].includes(key)&&prop("checked","Initially checked",["yes","no"])}
             <ShadcnInspector key={n.id+key+noticeVersion} openNotice={!!noticeVersion} p={hasPanels(n)?{...p,items:n.children.map(item=>item.name).join("\n")}:p} save={uiConfig=>patch({p:{uiConfig}})}/>
           </>
-        })() : p.component === "DocumentationCode" && p.version === "1" ? (
+        })() : Object.hasOwn(parts,p.component) ? (
+          <>
+            {prop("label","Label")}
+            {p.component==="GuideSearch" && prop("placeholder","Search prompt")}
+            {p.component==="GuideNavigation" && <>{prop("reference","API group")}{prop("resources","Resources group")}</>}
+            {p.component==="GuideContents" && prop("limit","Section limit")}
+            {p.component==="GuidePlayground" && <>{prop("versionApi","Default API",["v1","v2"])}<small>Read-only requests in preview and on the published site.</small></>}
+          </>
+        ) : p.component === "DocumentationCode" && p.version === "1" ? (
           <>
             {prop("label", "Code title")}
             {prop("code", "Code", undefined, true)}
+            {prop("label2","Second tab")}
+            {prop("code2","Second sample",undefined,true)}
+            {prop("label3","Third tab")}
+            {prop("code3","Third sample",undefined,true)}
             <small>API_ORIGIN and YOUR_SITE_ID follow the current project.</small>
           </>
         ) : (

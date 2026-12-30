@@ -137,6 +137,7 @@ export function writeGuide() {
   ]
 }
 export function upgradeGuide(page: Doc) {
+  if(page.data.guideLayout==="blocks") return false
   const keys = page.nodes.find((n) => n.p.anchor === "write-keys")
   if (keys) {
     const old = "The playground only sends public GET requests."

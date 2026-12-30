@@ -1,3 +1,4 @@
+import {nativeGuide} from "../src/builder/nativeGuide"
 import { upgradeGuide } from "../src/builder/writeGuide"
 // Operator-only command. Never run on application startup or replace an edited guide.
 import { prismaClient as db } from "../src/lib/prisma-client"
@@ -41,15 +42,18 @@ async function provision() {
     if (w.generation !== 0) throw Error("Review existing edits manually")
     await change(site.id, user.id, { op: "publish", generation: 0, ids: Object.keys(w.docs) })
   }
-  if (process.argv[3] === "--write-guide" && w.release) {
+  const rebuild = process.argv[3] === "--native-guide"
+  if ((rebuild || process.argv[3] === "--write-guide") && w.release) {
     if (w.draft.home !== w.live.home) throw Error("Pending home changes")
-    if (upgradeGuide(w.docs.home)) {
+    const updated=upgradeGuide(w.docs.home)
+    if ((rebuild && nativeGuide(w.docs.home)) || updated) {
+      validateRelease(w.docs)
       const saved = await change(site.id, user.id, {
         op: "save",
         generation: w.generation,
         changes: [w.docs.home],
         deleted: [],
-        label: "Document scoped API writes",
+        label: rebuild ? "Rebuild documentation with native layers" : "Document scoped API writes",
       })
       await change(site.id, user.id, { op: "publish", generation: saved.generation, ids: ["home"] })
     }

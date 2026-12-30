@@ -47,7 +47,7 @@
 .guide-body {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
-  gap: clamp(36px, 7vw, 100px);
+  gap: clamp(36px, 7cqi, 100px);
   padding-bottom: 100px;
 }
 .guide-body nav {
@@ -195,7 +195,7 @@
   padding: 5px;
   border-radius: 9px;
 }
-.api-guide .guide-search {
+.api-guide > header button.guide-search {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -217,7 +217,7 @@
   padding: 1px 5px;
   margin-left: 70px;
 }
-.api-guide .guide-search:hover {
+.api-guide > header button.guide-search:hover {
   border-color: #9584ec;
 }
 .guide-body nav strong,
@@ -292,7 +292,7 @@
 @container guide (min-width: 1180px) {
   .api-guide .guide-body {
     grid-template-columns: 215px minmax(0, 1fr) 195px;
-    gap: clamp(35px, 5vw, 85px);
+    gap: clamp(35px, 5cqi, 85px);
   }
   .guide-body aside {
     display: grid;
@@ -326,7 +326,7 @@
   .api-guide > header > div > span {
     display: none;
   }
-  .api-guide .guide-search {
+  .api-guide > header button.guide-search {
     margin-left: auto;
   }
   .api-guide > header a {
@@ -378,17 +378,19 @@
   max-height: none;
 }
 .api-guide[data-embedded] .guide-body nav a,
-.api-guide[data-embedded] header a {
-  color: #555461;
+.api-guide[data-embedded] > header a {
   text-decoration: none;
   cursor: pointer;
 }
 .api-guide[data-embedded] .guide-body nav a[aria-current] {
   color: #5940c7;
 }
-.api-guide[data-embedded] .md-site .md-Heading {
-  font-family: system-ui, sans-serif;
-  letter-spacing: -0.04em;
+.api-guide[data-embedded] :is(header, .guide-top, aside, #try-api) {
+  cursor: pointer;
+}
+.api-guide[data-embedded] :is(header b, header span, header a, .guide-search, .guide-top, aside a, aside b, #try-api strong):hover {
+  outline: 1px solid #0099ff;
+  outline-offset: 3px;
 }
 .api-guide[data-embedded] .guide-body main {
   background: white;

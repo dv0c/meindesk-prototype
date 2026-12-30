@@ -51,11 +51,13 @@ export function Registered({
 
 export function DocumentationCode({
   code,
+  code2,label2,code3,label3,
   label,
   siteId,
   editing,
 }: {
   code: string
+  code2?:string;label2?:string;code3?:string;label3?:string
   label: string
   siteId: string
   editing: boolean
@@ -63,11 +65,14 @@ export function DocumentationCode({
   const [origin, update] = React.useState("API_ORIGIN")
   const [state, set] = React.useState("Copy")
   React.useEffect(() => update(window.location.origin), [])
-  const source = (code || "").replaceAll("API_ORIGIN", origin).replaceAll("YOUR_SITE_ID", siteId)
+  const [tab,choose]=React.useState(0)
+  const samples=[[label||"Code",code],[label2||"JavaScript",code2],[label3||"Python",code3]].filter((s,i)=>!i||s[1])
+  const current=samples[tab]?tab:0
+  const source = (samples[current][1] || "").replaceAll("API_ORIGIN", origin).replaceAll("YOUR_SITE_ID", siteId)
   return (
     <figure className="md-doc-code">
       <figcaption>
-        {label || "Code"}
+        {samples.length===1?samples[0][0]:samples.map(([name],i)=><button type="button" key={i} className="sample-tab" disabled={editing} aria-pressed={i===current} onClick={()=>choose(i)}>{name}</button>)}
         <button
           type="button"
           disabled={editing}

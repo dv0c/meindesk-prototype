@@ -1,3 +1,4 @@
+import type {GuideField} from "./guideLayout"
 import Reader from "@/app/prototype/docs/Reader"
 import { memo, useLayoutEffect, useMemo, useRef, type ComponentProps } from "react"
 import { Sheet } from "./view"
@@ -9,7 +10,7 @@ type Actions = Required<Pick<ComponentProps<typeof Sheet>,
 
 // Camera updates belong to the board wrapper. Keep the document tree mounted
 // with stable handlers that always dispatch to the latest committed editor.
-export function CanvasSheet({ actions, ...view }: ComponentProps<typeof Sheet> & { actions: Actions }) {
+export function CanvasSheet({ actions, onLayout, ...view }: ComponentProps<typeof Sheet> & { actions: Actions; onLayout?: (field: GuideField) => void }) {
   const handlers = useRef(actions)
   useLayoutEffect(() => { handlers.current = actions })
   const stable = useMemo<Actions>(() => ({
@@ -24,7 +25,7 @@ export function CanvasSheet({ actions, ...view }: ComponentProps<typeof Sheet> &
     select: (...args) => handlers.current.select(...args),
   }), [])
   const content=<Content {...view} {...stable} />
-  return view.page.data.apiDocs==="yes"&& !view.isolatedBlock && !view.editOverlay
-    ? <Reader docs={view.docs} pageId={view.page.id} id={view.siteId} onJump={view.design?stable.select:undefined} selected={view.selected}>{content}</Reader>
+  return view.page.data.guideLayout!=="blocks" && view.page.data.apiDocs==="yes"&& !view.isolatedBlock && !view.editOverlay
+    ? <Reader onLayout={view.design ? onLayout : undefined} docs={view.docs} pageId={view.page.id} id={view.siteId} onJump={view.design?stable.select:undefined} selected={view.selected}>{content}</Reader>
     : content
 }

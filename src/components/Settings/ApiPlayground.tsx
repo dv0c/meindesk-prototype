@@ -22,12 +22,14 @@ import { endpoints as legacy, hints } from "./contentApi"
 export function ApiPlayground({
   siteId,
   className,
+  title,
   hideHeader = false,
   preferV2 = false,
   allowWrites = false,
 }: {
   siteId: string
   className?: string
+  title?: string
   hideHeader?: boolean
   preferV2?: boolean
   allowWrites?: boolean
@@ -194,7 +196,7 @@ export function ApiPlayground({
       <header className="flex items-center justify-between gap-2 border-b px-5 py-4">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
           <Terminal size={17} />
-          {hideHeader ? "Request" : "API Console"}
+          {title || (hideHeader ? "Request" : "API Console")}
         </h3>
         <a
           className="flex items-center gap-2 text-xs font-medium hover:underline"
