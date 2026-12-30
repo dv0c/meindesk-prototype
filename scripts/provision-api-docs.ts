@@ -1,3 +1,4 @@
+import { presetsFor } from "../src/builder/guidePresets"
 import { styleDocs } from "./style-api-docs"
 import { nativeGuide } from "../src/builder/nativeGuide"
 import { upgradeGuide } from "../src/builder/writeGuide"
@@ -20,7 +21,8 @@ async function provision() {
   if (existing && (existing.userId !== user.id || existing.url !== url)) throw Error("Website already taken")
   const style = process.argv[3] === "--style-guide"
   const help = process.argv[3] === "--playground-help"
-  if ((style || help) && !existing) throw Error("Missing docs site")
+  const header = process.argv[3] === "--publish-header"
+  if ((style || help || header) && !existing) throw Error("Missing docs site")
   const form = new FormData()
   for (const [k, v] of Object.entries({
     title: "Meindesk API Docs",
@@ -43,6 +45,19 @@ async function provision() {
     ))
   const w = await workspace(site.id)
   if (!w || w.docs.home?.data.sitesGuide !== "v2") throw Error("Unexpected website")
+  if (header) {
+    if (!w.release || !w.live.home) throw Error("Missing published guide")
+    const live = (await materialize(site.id, w.live)).home
+    const edits = differences(live, w.docs.home)
+    const preset = w.docs.home.nodes[0]?.p.guidePreset
+    if (w.docs.home.nodes[0]?.p.guideRole !== "header" || !presetsFor("Header").includes(preset)
+      || edits.length !== 1 || edits[0].path.join(".") !== "nodes.0.p.guidePreset"
+      || Object.keys({...w.live, ...w.draft}).some(k => k !== "home" && w.live[k] !== w.draft[k]))
+      throw Error("Expected only a header preset change")
+    const result = await change(site.id, user.id, { op: "publish", generation: w.generation, ids: ["home"] })
+    console.log("Published header", live.nodes[0].p.guidePreset, "to", preset, result.release)
+    return
+  }
   if (style || help) {
     if (!w.release || !w.live.home) throw Error("Missing published guide")
     // Update both revisions independently so unfinished content stays private.
