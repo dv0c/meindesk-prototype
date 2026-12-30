@@ -16,7 +16,11 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 }
 export default async function Docs({ searchParams }: { searchParams: Promise<{ site?: string }> }) {
   const { site } = await searchParams
-  const id = site ?? process.env.PROTOTYPE_DOCS_SITE_ID ?? "6b34b902bca1f494f3327b01"
+  const guide = !site ? await db.site.findFirst({
+    where: { subdomain: "docs", url: "https://meindesk.gr/prototype/docs", status: "active" },
+    select: { id: true },
+  }) : null
+  const id = site ?? guide?.id ?? process.env.PROTOTYPE_DOCS_SITE_ID
 
   if (typeof id !== "string" || !/^[a-f0-9]{24}$/i.test(id)) notFound()
   const active = await db.site.findFirst({ where: { id, status: "active" }, select: { id: true } })
