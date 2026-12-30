@@ -28,7 +28,7 @@ export function ApiConsoleSheet({ siteId }: { siteId: string }) {
                         Interact with your headless content API directly.
                     </SheetDescription>
                 </SheetHeader>
-                <ApiPlayground siteId={siteId} hideHeader={true} className="border-0 shadow-none p-0 mx-4 mb-4" />
+                <ApiPlayground key={"playground-"+siteId} siteId={siteId} allowWrites preferV2 hideHeader={true} className="border-0 shadow-none p-0 mx-4 mb-4" />
             </SheetContent>
         </Sheet>
     )

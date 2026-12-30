@@ -49,7 +49,7 @@ export default async function ApiSettingsPage({ params }: { params: Promise<{ si
           {!current ? "Set up Studio" : page ? "Edit in Studio" : "Create docs page"}
         </Button>
       </form>
-      <ApiPlayground siteId={team.id} preferV2={!!current?.release} />
+      <ApiPlayground key={"playground-"+team.id} siteId={team.id} allowWrites preferV2={!!current} />
       <div className="flex flex-wrap gap-5 text-sm font-medium underline underline-offset-4">
         <a href="/prototype/docs">Sites API v2 documentation</a>
         <a href={`/prototype/docs?site=${team.id}#react`}>

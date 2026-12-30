@@ -45,7 +45,7 @@ export function routes(siteId?: string) {
 }
 const routeAliases: Record<string, string> = {
   "νεα συλλογη": "New collection", "συλλογες": "Collections",
-  "page settings": "Settings panel", "seo & sharing": "SEO", "write keys": "Connections", "api keys": "Connections", "api console": "Connections", "sites api": "Connections", "api connections": "Connections", favicon: "SEO", sitemap: "SEO", robots: "SEO", "search console":"SEO",
+  "page settings": "Settings panel", "seo & sharing": "SEO", "write keys": "Connections", "api keys": "Connections", "api playground": "Connections", "api console": "Connections", "sites api": "Connections", "api connections": "Connections", favicon: "SEO", sitemap: "SEO", robots: "SEO", "search console":"SEO",
   performance: "Page speed", pagespeed: "Page speed", ssl: "Website security", "site security": "Website security", "plan details": "Hosting plan",
   "site health": "Overview", "υγεια ιστοτοπου": "Overview",
   "website dashboard": "Overview", "site overview": "Overview", "document saves": "Overview",

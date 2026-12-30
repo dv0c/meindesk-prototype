@@ -10,6 +10,7 @@ const section = (anchor: string, title: string, method: string, ...children: Blo
     [node("Heading", { text: title, level: "2" }), ...children],
     title,
   )
+const playgroundHelp = "The public playground supports GET only. In Dashboard → Connections, select v2 and POST, PATCH or DELETE. Enter a scoped key and a JSON object for POST or PATCH. Use data.id for PATCH and DELETE, and optionally data.revision for If-Match. These requests change real drafts."
 export function writeGuide() {
   const curl = (method: string, path: string, body?: object) =>
     code(
@@ -31,7 +32,7 @@ export function writeGuide() {
         "Open your website’s **Settings → API Connections → Write API keys** as its owner. Choose New key, set an expiry and select only the permissions your integration needs. Copy the key once into a server secret store. To rotate it, switch to a new key and revoke the old one.",
       ),
       text(
-        "Keep keys out of browser code, logs, URLs and published examples. Run writes from your backend. The playground only sends public GET requests. Set MEINDESK_KEY in your server environment and use your own project ID.",
+        "Keep keys out of browser code, logs, URLs and published examples. Run writes from your backend. " + playgroundHelp + " Set MEINDESK_KEY in your server environment and use your own project ID.",
       ),
       code("Terminal · configure your website", 'BASE="https://meindesk.gr/api/v2/$SITE_ID"'),
       text(
@@ -136,7 +137,14 @@ export function writeGuide() {
   ]
 }
 export function upgradeGuide(page: Doc) {
-  if (page.nodes.some((n) => n.p.anchor === "write-keys")) return false
+  const keys = page.nodes.find((n) => n.p.anchor === "write-keys")
+  if (keys) {
+    const old = "The playground only sends public GET requests."
+    const note = keys.children.find((n) => n.p.text?.includes(old))
+    if (!note) return false
+    note.p.text = note.p.text.replace(old, playgroundHelp)
+    return true
+  }
   const start = page.nodes.find((n) => n.p.anchor === "start")
   const intro = start?.children.find((n) => n.p.text?.startsWith("**Public reads only.**"))
   if (intro)

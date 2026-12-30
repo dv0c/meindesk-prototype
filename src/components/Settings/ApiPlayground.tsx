@@ -7,7 +7,16 @@ import { cn } from "@/lib/utils"
 import { BookOpen, Braces, Copy, Loader2, Play, Terminal } from "lucide-react"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
-import { v2Endpoints } from "@/builder/contentV2"
+import {
+  methods,
+  scopeFor,
+  sampleBody,
+  checkBody,
+  snippets,
+  type Method,
+  type Resource,
+} from "./playgroundRequest"
+import { resources, v2Endpoints } from "@/builder/contentV2"
 import { endpoints as legacy, hints } from "./contentApi"
 
 export function ApiPlayground({
@@ -15,18 +24,44 @@ export function ApiPlayground({
   className,
   hideHeader = false,
   preferV2 = false,
+  allowWrites = false,
 }: {
   siteId: string
   className?: string
   hideHeader?: boolean
   preferV2?: boolean
+  allowWrites?: boolean
 }) {
   const [v2, version] = useState(preferV2)
-  const endpoints = v2 ? v2Endpoints : legacy
+  const [method, chooseMethod] = useState<Method>("GET")
+  const [secret, authorize] = useState("")
+  const [revision, match] = useState("")
+  const [bodies, edit] = useState<Record<string, string>>({})
+  const writing = allowWrites && v2 && method !== "GET"
+  const hasBody = writing && method !== "DELETE"
+  const token = secret.trim().replace(/^Bearer\s+/i, "")
+  const endpoints = writing
+    ? resources.map((r) => [
+        r + (method === "POST" ? "" : "/:id"),
+        r[0].toUpperCase() + r.slice(1),
+        r + ":" + scopeFor[method],
+        "",
+      ])
+    : v2
+      ? v2Endpoints
+      : legacy
   const [origin, setOrigin] = useState("")
   useEffect(() => setOrigin(window.location.origin), [])
   const [index, select] = useState("0")
   const [path, , description, query] = endpoints[Number(index)]
+  const resource = path.split("/")[0] as Resource
+  const bodyKey = method + "/" + resource
+  const raw = hasBody ? (bodies[bodyKey] ?? sampleBody(resource, method === "PATCH")) : ""
+  const bodyError = hasBody ? checkBody(raw) : ""
+  function updateBody(text: string) {
+    edit((prev) => ({ ...prev, [bodyKey]: text }))
+    show(null)
+  }
   const [values, set] = useState<Record<string, string>>({})
   const [loading, busy] = useState(false)
   const [tab, view] = useState("Response")
@@ -54,32 +89,72 @@ export function ApiPlayground({
     (v2 && path === "search" && !values.q?.trim()) ||
     params.some((k) => !values[k]?.trim() || /^\.{1,2}$/.test(values[k].trim())) ||
     fields.some((k) => k.startsWith("rel") && !values[k]?.trim())
+  const rev = revision.trim().replace(/^"([^"]+)"$/, "$1")
+  const badKey = writing && !/^mdw_[\w-]{43}$/.test(token)
+  const badId =
+    /mdw_[\w-]{43}/.test(url) ||
+    (writing && method !== "POST" && !/^[a-zA-Z0-9_-]{1,80}$/.test(values.id?.trim() || ""))
+  const badRevision = rev && !/^[a-f0-9]{24}$/i.test(rev)
+  const disabled = loading || invalid || !!bodyError || badKey || badId || !!badRevision
+  const samples =
+    bodyError || badId || badRevision ? null : snippets(method, url, hasBody ? raw : undefined, rev)
   const code =
     tab === "cURL"
-      ? "curl -H 'Accept: application/json' '" + url.replaceAll("'", "%27") + "'"
+      ? samples?.curl
       : tab === "JavaScript"
-        ? "const response = await fetch(" +
-          JSON.stringify(url) +
-          ")\nif (!response.ok) throw Error(String(response.status))\nconst data = await response.json()"
+        ? samples?.js
         : tab === "Headers"
           ? result?.headers
           : result?.body
-
+  function switchMethod(next: Method) {
+    if (next === method) return
+    const name = path.split("/")[0]
+    const i =
+      next === "GET" ? v2Endpoints.findIndex((e) => e[0] === name) : resources.indexOf(name as Resource)
+    select(String(Math.max(i, 0)))
+    chooseMethod(next)
+    if (next === "GET") authorize("")
+    set(next === "PATCH" || next === "DELETE" ? { id: values.id || "" } : {})
+    match("")
+    show(null)
+    view("Response")
+  }
   async function send() {
-    if (loading || invalid) return
+    if (disabled) return
+    if (
+      method === "DELETE" &&
+      !window.confirm(
+        "Remove " +
+          resource +
+          "/" +
+          values.id.trim() +
+          " from the draft? The live site stays unchanged until you publish.",
+      )
+    )
+      return
     busy(true)
     show(null)
     view("Response")
     const start = performance.now()
     try {
       const res = await fetch(url, {
-        headers: { Accept: "application/json" },
+        method,
+        mode: "same-origin",
+        redirect: "error",
+        credentials: writing ? "omit" : "same-origin",
+        headers: {
+          Accept: "application/json",
+          ...(writing ? { Authorization: "Bearer " + token } : {}),
+          ...(hasBody ? { "Content-Type": "application/json" } : {}),
+          ...(writing && rev ? { "If-Match": JSON.stringify(rev) } : {}),
+        },
+        body: hasBody ? raw : undefined,
         signal: AbortSignal.timeout(30000),
       })
-      const raw = await res.text()
-      let body = raw || "Empty response"
+      const responseText = await res.text()
+      let body = responseText || "Empty response"
       try {
-        body = JSON.stringify(JSON.parse(raw), null, 2)
+        body = JSON.stringify(JSON.parse(responseText), null, 2)
       } catch {
         /* Display plain text errors verbatim. */
       }
@@ -93,7 +168,9 @@ export function ApiPlayground({
       show({
         status: 0,
         time: Math.round(performance.now() - start),
-        body: "Request failed or timed out. Check your connection and try again.",
+        body: writing
+          ? "Request interrupted. Check the draft before retrying."
+          : "Request failed or timed out. Check your connection and try again.",
         headers: "No headers received.",
       })
     } finally {
@@ -110,6 +187,7 @@ export function ApiPlayground({
   }
   return (
     <section
+      data-agent-ignore={writing ? true : undefined}
       data-slot="card"
       className={cn("min-w-0 overflow-hidden rounded-xl border bg-card text-card-foreground", className)}
     >
@@ -133,6 +211,41 @@ export function ApiPlayground({
           void send()
         }}
       >
+        {v2 && allowWrites && (
+          <div data-agent-ignore className="flex flex-wrap items-center justify-between gap-2">
+            <div
+              role="group"
+              aria-label="HTTP method"
+              className="inline-flex max-w-full rounded-xl bg-muted p-1"
+            >
+              {methods.map((m) => (
+                <button
+                  type="button"
+                  disabled={loading}
+                  key={m}
+                  aria-pressed={m === method}
+                  onClick={() => switchMethod(m)}
+                  className={cn(
+                    "rounded-lg px-2 py-2 font-mono text-xs font-semibold sm:px-4",
+                    m === method ? "bg-background shadow-sm" : "text-muted-foreground",
+                    m === method &&
+                      {
+                        GET: "text-emerald-600",
+                        POST: "text-blue-600",
+                        PATCH: "text-amber-600",
+                        DELETE: "text-red-600",
+                      }[m],
+                  )}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+            <span className="text-xs text-muted-foreground">
+              {writing ? "Draft only" : "Published content"}
+            </span>
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-3">
           <WorkspaceSelect
             label="API version"
@@ -140,6 +253,10 @@ export function ApiPlayground({
             options={{ v1: "v1", v2: "v2" }}
             disabled={loading}
             change={(v) => {
+              chooseMethod("GET")
+              authorize("")
+              match("")
+              view("Response")
               version(v === "v2")
               select("0")
               set({})
@@ -150,6 +267,7 @@ export function ApiPlayground({
             label="Endpoint"
             value={index}
             change={(v) => {
+              match("")
               select(v)
               set({})
               show(null)
@@ -157,35 +275,51 @@ export function ApiPlayground({
             options={Object.fromEntries(endpoints.map((e, i) => [i, e[1]]))}
             disabled={loading}
           />
-          <Button type="submit" className="ml-auto" disabled={loading || invalid}>
-            {loading ? <Loader2 className="animate-spin" /> : <Play />}
-            {loading ? "Sending…" : "Send request"}
-          </Button>
+          {!writing && (
+            <Button
+              type="submit"
+              className="ml-auto"
+              disabled={disabled}
+              variant={method === "DELETE" ? "destructive" : "default"}
+            >
+              {loading ? <Loader2 className="animate-spin" /> : <Play />}
+              {loading ? "Sending…" : method === "DELETE" ? "Delete draft record" : "Send request"}
+            </Button>
+          )}
         </div>
         <div className="flex min-w-0 items-center gap-3 rounded-lg border bg-muted/40 px-3 py-2">
-          <strong className="font-mono text-xs text-emerald-700 dark:text-emerald-400">GET</strong>
+          <strong className="font-mono text-xs">{method}</strong>
           <code className="min-w-0 flex-1 select-all break-all text-xs leading-5">{url}</code>
           <button type="button" aria-label="Copy URL" onClick={() => copy(url)}>
             <Copy size={15} />
           </button>
         </div>
-        <p className="text-xs leading-5 text-muted-foreground">{description}</p>
+        <p className="text-xs leading-5 text-muted-foreground">
+          {writing ? (
+            <>
+              Required permission <code>{description}</code> · Changes stay private until published.
+            </>
+          ) : (
+            description
+          )}
+        </p>
         {params.length + fields.length > 0 && (
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(150px,100%),1fr))] gap-3">
             {[...params, ...fields].map((k) => (
               <label key={k} className="grid gap-1 text-xs">
-                {k}
+                {writing ? "Document ID" : k}
                 {params.includes(k) || k.startsWith("rel") || (v2 && path === "search" && k === "q")
                   ? " *"
                   : ""}
                 <Input
                   disabled={loading}
-                  placeholder={hints[k] || "ID or slug"}
+                  placeholder={writing ? "Document ID from data.id" : hints[k] || "ID or slug"}
                   type={["limit", "page"].includes(k) ? "number" : "text"}
                   min={1}
                   max={k === "limit" ? (v2 ? 100 : 500) : undefined}
                   value={values[k] || ""}
                   onChange={(e) => {
+                    if (writing) match("")
                     set({ ...values, [k]: e.target.value })
                     show(null)
                   }}
@@ -193,6 +327,113 @@ export function ApiPlayground({
               </label>
             ))}
           </div>
+        )}
+        {writing && (
+          <>
+            <div className="grid gap-3 rounded-xl border p-4">
+              <label className="grid gap-2 text-xs font-medium">
+                API key
+                <Input
+                  type="password"
+                  autoComplete="off"
+                  spellCheck={false}
+                  aria-label="API key"
+                  placeholder="mdw_…"
+                  disabled={loading}
+                  value={secret}
+                  onChange={(e) => {
+                    authorize(e.target.value)
+                    show(null)
+                  }}
+                />
+              </label>
+              <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                <span>
+                  {badKey && secret
+                    ? "Check the key format."
+                    : "Kept in memory for this site. Cleared when you switch to GET or leave."}
+                </span>
+                <button
+                  type="button"
+                  disabled={loading || !secret}
+                  onClick={() => authorize("")}
+                  className="underline"
+                >
+                  Clear
+                </button>
+              </div>
+              {method !== "POST" && (
+                <label className="grid gap-1 text-xs">
+                  If-Match · optional draft revision
+                  <Input
+                    aria-label="If-Match"
+                    placeholder="data.revision"
+                    value={revision}
+                    disabled={loading}
+                    onChange={(e) => {
+                      match(e.target.value)
+                      show(null)
+                    }}
+                  />
+                  {badRevision && <span className="text-red-600">Enter a 24-character revision ID.</span>}
+                </label>
+              )}
+            </div>
+            {hasBody && (
+              <div className="min-w-0 overflow-hidden rounded-xl border bg-[#191a1e] text-zinc-100">
+                <div className="flex flex-wrap items-center gap-3 border-b border-white/10 px-4 py-3 text-xs">
+                  <strong>Body</strong>
+                  <span className="font-mono text-amber-300">JSON</span>
+                  <button
+                    type="button"
+                    className="ml-auto disabled:opacity-40"
+                    disabled={loading || !!bodyError}
+                    onClick={() => updateBody(JSON.stringify(JSON.parse(raw), null, 2))}
+                  >
+                    Format
+                  </button>
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => updateBody(sampleBody(resource, method === "PATCH"))}
+                  >
+                    Reset example
+                  </button>
+                </div>
+                <textarea
+                  aria-label="JSON body"
+                  autoComplete="off"
+                  spellCheck={false}
+                  disabled={loading}
+                  className="block min-h-48 w-full resize-y bg-transparent p-4 font-mono text-sm leading-6 text-zinc-100 outline-offset-[-2px]"
+                  rows={9}
+                  value={raw}
+                  onChange={(e) => updateBody(e.target.value)}
+                />
+                <div
+                  className={cn(
+                    "border-t border-white/10 px-4 py-2 text-xs",
+                    bodyError ? "text-red-300" : "text-emerald-300",
+                  )}
+                  role="status"
+                >
+                  {bodyError || "Valid JSON"} · {new TextEncoder().encode(raw).length} B
+                </div>
+              </div>
+            )}
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              <a className="mr-auto text-xs underline" href={"/dashboard/" + siteId + "?panel=publish"}>
+                Review drafts
+              </a>
+              <Button
+                type="submit"
+                disabled={disabled}
+                variant={method === "DELETE" ? "destructive" : "default"}
+              >
+                {loading ? "Sending…" : method === "DELETE" ? "Delete draft record" : "Send request"}
+              </Button>
+            </div>
+          </>
         )}
       </form>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-y bg-muted/30 px-5 py-2 text-xs">

@@ -53,6 +53,7 @@ test("overview preview routes and dashboard prompt fit the smallest context", ()
   assert.equal(dashboardCommand(id, "review changes")?.url, map.Overview + "?panel=publish")
   assert.equal(map["API docs"],"/prototype/docs")
   assert.equal(dashboardCommand(id,"api console")?.url,map.Connections)
+  assert.equal(dashboardCommand(id,"api playground")?.url,map.Connections)
   assert.equal(map["Preview panel"], map.Overview + "?panel=preview")
   assert.equal(map["Links panel"], map.Overview + "?panel=links")
   const prompt = readFileSync("src/app/api/dashboard/agent/route.ts", "utf8").split("`")[1]
@@ -453,4 +454,18 @@ test("documentation sections stay editable, searchable and separate from write-k
  assert.ok(api.paths["/items/{key}"].patch)
  assert.ok(api.paths["/articles/{key}"].delete)
  assert.ok(!api.paths["/site"].post)
+})
+
+import { checkBody, sampleBody, snippets } from "../src/components/Settings/playgroundRequest"
+test("playground validates JSON and generates server-side write examples", () => {
+  for (const resource of ["pages","articles","products","collections","items"] as const) {
+    for (const patch of [true,false]) assert.equal(checkBody(sampleBody(resource,patch)), "")
+  }
+  for (const invalid of ["{", "[]", "{}", "null", JSON.stringify({key:"mdw_"+"a".repeat(43)}), JSON.stringify({text:"α".repeat(33000)})]) assert.ok(checkBody(invalid))
+  const example = snippets("PATCH", "/pages/id", JSON.stringify({title:"It's here"}), "abc")
+  assert.match(example.js, /process\.env\.MEINDESK_KEY/)
+  assert.match(example.curl, /If-Match/)
+  assert.ok(example.curl.includes("'\\''"))
+  assert.doesNotMatch(snippets("GET","/site").js, /Authorization/)
+  assert.doesNotMatch(snippets("DELETE","/pages/id").curl, /--data/)
 })
