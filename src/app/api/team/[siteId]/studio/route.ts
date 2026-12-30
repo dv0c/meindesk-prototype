@@ -1,3 +1,5 @@
+import {draftCredits} from "@/builder/draftCredits"
+import {id as documentId} from "@/builder/documentSchema"
 import {broadcast} from "@/builder/canvasRoom"
 import {
   requireAuth,
@@ -133,11 +135,12 @@ export async function POST(req: Request, { params }: Params) {
         { headers: { "Cache-Control": "no-store" } },
       )
     if (
-      ["restore", "publish", "unpublishArticle", "rollback", "manage", "start", "import"].includes(
+      ["revertDraft","draftCredits","restore", "publish", "unpublishArticle", "rollback", "manage", "start", "import"].includes(
         input.op,
       )
     )
       await requireSiteOwnership(siteId, user.id)
+    if(input.op==="draftCredits") return Response.json(await draftCredits(siteId,documentId.parse(input.id),input.generation),{headers:{"Cache-Control":"private, no-store"}})
     if (input.op === "manage") return Response.json(await manage(siteId, input))
     const result = await change(siteId, user.id, input)
     broadcast(siteId,{type:"sync",generation:result.generation})

@@ -262,3 +262,41 @@ test("private drafts, atomic releases, conflict detection, tenant isolation and 
     await db.$disconnect()
   }
 })
+
+import { draftCredits } from "../src/builder/draftCredits"
+
+test("draft revert preserves unrelated edits and live content and rejects stale revisions", async () => {
+  if (!/^mongodb:\/\/(127\.0\.0\.1|localhost):\d+\/meincheck\?/.test(process.env.DATABASE_URL || ""))
+    throw Error("Use a disposable local meincheck replica set")
+  const name = "revert" + nanoid(8).toLowerCase()
+  const user = await db.user.create({ data: { email: name + "@example.invalid", name } })
+  const site = await db.site.create({ data: { title: name, url: "http://" + name + ".localhost", subdomain: name, userId: user.id } })
+  const siteId = site.id
+  const run = (input: unknown) => change(siteId, user.id, input)
+  try {
+    await run({ op: "start", starter: "Blank" })
+    const { docs } = (await workspace(siteId))!
+    const { live } = await run({ op: "publish", generation: 0, ids: Object.keys(docs) })
+    const home = docs.home
+    const edited = { ...home, title: "Test draft", data: { ...home.data, extra: "retain" } }
+    await run({ op: "save", generation: 1, changes: [edited], deleted: [] })
+    const credits = await draftCredits(siteId, "home", 2)
+    assert.deepEqual(credits.map(c => c?.name), [name, name])
+    const revert = { op: "revertDraft", generation: 2, id: "home", path: ["title"] }
+    await run(revert)
+    await assert.rejects(run(revert))
+    const after = (await workspace(siteId))!
+    assert.equal(after.docs.home.title, home.title)
+    assert.equal(after.docs.home.data.extra, "retain")
+    assert.deepEqual(after.live, live)
+    await run({ op: "revertDraft", generation: 3, id: "home" })
+    assert.deepEqual((await workspace(siteId))!.draft, live)
+    assert.deepEqual(await published(siteId), docs)
+  } finally {
+    await db.studioWorkspace.deleteMany({ where: { siteId } })
+    await db.studioVersion.deleteMany({ where: { siteId } })
+    await db.site.delete({ where: { id: siteId } })
+    await db.user.delete({ where: { id: user.id } })
+    await db.$disconnect()
+  }
+})

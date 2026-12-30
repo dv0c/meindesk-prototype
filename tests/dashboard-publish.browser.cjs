@@ -18,7 +18,7 @@ test("publish review handles long titles, selection and narrow screens", async (
  const draft=Object.fromEntries(Object.keys(docs).map(id=>[id,"new"]))
  const live={...draft,[home.id]:"old"}
  const site={id:'a'.repeat(24),title:"Σοφία Πλατανισιώτη Studio",owner:true,favicon:'/icon.svg'}
- createRoot(document.querySelector("#app")).render(<WorkspaceFrame site={site} account={{name:"Test",sites:[site,{...site,id:'b'.repeat(24),title:'Other site',favicon:'/broken.png'}]}} section="publish" documents={[1,2,3,4].map(n=>({id:String(n),title:"Page "+n,kind:"page"}))}><DashboardPublish siteId={site.id} initial={{docs,draft,live}} previous={docs} website="https://sophia-preview.meindesk.gr"/></WorkspaceFrame>)`,
+ createRoot(document.querySelector("#app")).render(<WorkspaceFrame site={site} account={{name:"Test",sites:[site,{...site,id:'b'.repeat(24),title:'Other site',favicon:'/broken.png'}]}} section="publish" documents={[1,2,3,4].map(n=>({id:String(n),title:"Page "+n,kind:"page"}))}><DashboardPublish siteId={site.id} initial={{docs,draft,live}} previous={{...docs,[home.id]:{...home,title:"Previous title"}}} website="https://sophia-preview.meindesk.gr"/></WorkspaceFrame>)`,
     },
     bundle: true,
     jsx: "automatic",
@@ -37,7 +37,7 @@ test("publish review handles long titles, selection and narrow screens", async (
           )
           build.onLoad({ filter: /.*/, namespace: "shell" }, () => ({
             contents:
-              "export const useRouter=()=>({}),signOut=()=>{},DashboardAgent=()=>null,request=()=>{}; export default ()=>'Review ready'",
+              "export const useRouter=()=>({}),signOut=()=>{},DashboardAgent=()=>null,request=(_url,p)=>{if(p.op==='draftCredits')return [{name:'Test editor',time:'2026-01-01'}]; throw Error('Unexpected mutation')}; export default ()=>'Review ready'",
           }))
         },
       },
@@ -75,6 +75,16 @@ test("publish review handles long titles, selection and narrow screens", async (
   await p.waitForSelector(".pub-row", { timeout: 3000 })
   const disabled = () => p.$eval(".pub-review .pt-primary", (b) => b.disabled)
   assert.ok(await disabled())
+  await p.click(".pub-diff summary")
+  await p.waitForFunction(
+    () => document.querySelector(".pub-field small")?.textContent.includes("Test editor"),
+    { timeout: 2000 },
+  )
+  assert.equal(await p.$eval(".pub-field pre", (e) => e.textContent), "Previous title")
+  await p.click(".pub-field button")
+  await p.waitForSelector(".pub-diff dialog[open]", { timeout: 2000 })
+  await p.click(".pub-diff footer button")
+  assert.equal(await p.$(".pub-diff dialog[open]"), null)
   await p.click(".pub-row input")
   assert.ok(!(await disabled()))
   for (const width of [1450, 390, 320]) {

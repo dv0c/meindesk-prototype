@@ -65,7 +65,7 @@
   grid-template-columns: auto auto minmax(0, 1fr) auto;
   padding: 19px 21px;
 }
-.pub-row + .pub-row {
+.pub-entry + .pub-entry {
   border-top: 1px solid var(--line);
 }
 .pub-row:hover {
@@ -269,4 +269,117 @@
   .pub .pt-heading {
     margin-bottom: 16px;
   }
+}
+.pub-diff {
+  padding: 0 20px 16px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.pub-diff summary,
+.pub-diff button,
+.pub-field small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--pub-accent);
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 32px;
+}
+.pub-diff summary::-webkit-details-marker {
+  display: none;
+}
+.pub-diff[open] summary svg {
+  transform: rotate(180deg);
+}
+.pub-diff svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+.pub-field {
+  margin: 10px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+}
+.pub-field small {
+  color: var(--subtle);
+  font-size: 12px;
+  cursor: auto;
+  font-weight: 400;
+}
+.pub-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+.pub-compare > div {
+  background: var(--paper);
+  padding: 11px;
+  border-radius: 10px;
+}
+.pub-compare > div + div {
+  background: var(--pub-tint);
+}
+.pub-compare b {
+  font-size: 12px;
+  color: var(--subtle);
+}
+.pub-compare pre {
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 200px;
+  overflow: auto;
+  margin: 6px 0 0;
+}
+.pub-diff dialog {
+  margin: auto;
+  max-height: 85dvh;
+  width: min(520px, 92vw);
+  background: var(--paper);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 24px;
+}
+.pub-diff dialog::backdrop {
+  background: #09091785;
+  backdrop-filter: blur(4px);
+}
+.pub-diff dialog p {
+  margin: 16px 0;
+}
+.pub-diff footer {
+  display: flex;
+  gap: 16px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.pub-diff footer button:last-child {
+  background: #b42336;
+  color: white;
+  border-radius: 10px;
+  padding: 9px 15px;
+}
+.pub-diff [role="alert"] {
+  color: #db4655;
+}
+@container publish (max-width: 580px) {
+  .pub-compare {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pub-diff {
+    padding: 0 12px 12px;
+  }
+}
+.pub-compare mark {
+  color: inherit;
+  background: #f06b643d;
+  border-radius: 3px;
+}
+.pub-compare div + div mark {
+  background: #42bc8540;
 }

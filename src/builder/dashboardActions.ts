@@ -52,7 +52,7 @@ const routeAliases: Record<string, string> = {
   domain: "Domains", "domain settings": "Domains", "manage domains": "Domains",
   "website settings": "Settings", "team access": "Team", "manage my team": "Team",
   "website analytics": "Analytics", stats: "Analytics", "account settings": "Account",
-  "preview links": "Links panel", preview: "Preview panel", "publish panel": "Publish panel", "review changes": "Publish panel", "ελεγχος αλλαγων": "Publish panel",
+  "preview links": "Links panel", preview: "Preview panel", "publish panel": "Publish panel", "revert changes": "Publish panel", "αναιρεση αλλαγων": "Publish panel", "review changes": "Publish panel", "ελεγχος αλλαγων": "Publish panel",
   "widget editor": "Widget Studio", widgets: "Widget Studio",
   editor: "Page Builder", "visual editor": "Page Builder", builder: "Page Builder",
   "find a template in marketplace": "Marketplace", "help me manage my team": "Team",

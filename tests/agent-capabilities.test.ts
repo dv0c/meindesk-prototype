@@ -49,6 +49,7 @@ test("overview preview routes and dashboard prompt fit the smallest context", ()
     assert.equal(dashboardCommand(id,"open "+command)?.url,map.Overview+"?panel="+panel)
   }
   assert.equal(dashboardCommand(id,"open security")?.url,"/dashboard/account?tab=Security")
+  assert.equal(dashboardCommand(id, "revert changes")?.url, map.Overview + "?panel=publish")
   assert.equal(dashboardCommand(id, "review changes")?.url, map.Overview + "?panel=publish")
   assert.equal(map["Preview panel"], map.Overview + "?panel=preview")
   assert.equal(map["Links panel"], map.Overview + "?panel=links")
@@ -404,4 +405,25 @@ test("website settings and page settings resolve to independent dashboard routes
   assert.equal(routes(id).Connections, base + "/projects/settings/api")
   assert.equal(dashboardCommand(id,"Open page settings")?.url, base+"?panel=settings")
   assert.equal(dashboardCommand(id,"Open website settings")?.url, base+"/projects/settings")
+})
+
+import {differences,revertField,unchangedAt} from "../src/builder/draftDiff"
+test("review isolates edits and never applies arbitrary revert paths",()=>{
+ const original=starter("Blank","Original").site
+ const edited=structuredClone(original)
+ edited.title="Updated"
+ edited.data.testColor="purple"
+ const changes=differences(original,edited)
+ const title=changes.find(d=>d.label==="title")!
+ const color=changes.find(d=>d.label==="data › testColor")!
+ const restored=revertField(original,edited,title.path)
+ assert.equal(restored.title,original.title)
+ assert.equal(restored.data.testColor,"purple")
+ assert.equal(edited.title,"Updated")
+ assert.ok(unchangedAt(color,edited,restored))
+ assert.ok(!unchangedAt(title,edited,restored))
+ assert.deepEqual(revertField(original,restored,color.path),original)
+ assert.throws(()=>revertField(original,edited,["__proto__","test"]))
+ assert.equal(differences(undefined,edited).length,1)
+ assert.equal(differences(original,undefined).length,1)
 })

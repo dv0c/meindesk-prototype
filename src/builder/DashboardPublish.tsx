@@ -20,6 +20,7 @@ import {
   Layers,
   Check,
 } from "lucide-react"
+import { DraftReview } from "./DraftReview"
 import { SiteIcon } from "./SiteIcon"
 import "./dashboard.css"
 import "./dashboard-publish.css"
@@ -151,41 +152,53 @@ export function DashboardPublish({
                 const Icon = record ? icons[record.kind] : FileText
                 const status = !doc ? "remove" : live[id] ? "edit" : "new"
                 return (
-                  <label key={id} className="pub-row" data-checked={checked.has(id)}>
-                    <input
-                      type="checkbox"
-                      checked={checked.has(id)}
-                      disabled={busy || required}
-                      onChange={(e) =>
-                        change(e.target.checked ? [...ids, id] : ids.filter((k) => k !== id))
-                      }
+                  <div key={id} className="pub-entry">
+                    <label className="pub-row" data-checked={checked.has(id)}>
+                      <input
+                        type="checkbox"
+                        checked={checked.has(id)}
+                        disabled={busy || required}
+                        onChange={(e) =>
+                          change(e.target.checked ? [...ids, id] : ids.filter((k) => k !== id))
+                        }
+                      />
+                      <span className="pub-box">
+                        <Check />
+                      </span>
+                      <span className="pub-icon">
+                        <Icon />
+                      </span>
+                      <span className="pub-doc">
+                        <strong>{record?.title || id}</strong>
+                        <small>
+                          {doc ? pathOf(doc, docs) || doc.kind : record?.kind}
+                          {doc?.data.originalStatus === "DRAFT" && !live[id]
+                            ? t(" · CMS draft", " · Πρόχειρο CMS")
+                            : ""}
+                        </small>
+                      </span>
+                      <span className="pub-status" data-status={status}>
+                        {required && <LockKeyhole />}
+                        {required
+                          ? t("Required", "Απαραίτητο")
+                          : !doc
+                            ? t("Remove", "Διαγραφή")
+                            : live[id]
+                              ? t("Edited", "Επεξεργασμένο")
+                              : t("New", "Νέο")}
+                      </span>
+                    </label>
+                    <DraftReview
+                      url={"/api/team/" + siteId + "/studio"}
+                      id={id}
+                      generation={generation}
+                      before={previous[id]}
+                      after={doc}
+                      busy={busy}
+                      wait={wait}
+                      t={t}
                     />
-                    <span className="pub-box">
-                      <Check />
-                    </span>
-                    <span className="pub-icon">
-                      <Icon />
-                    </span>
-                    <span className="pub-doc">
-                      <strong>{record?.title || id}</strong>
-                      <small>
-                        {doc ? pathOf(doc, docs) || doc.kind : record?.kind}
-                        {doc?.data.originalStatus === "DRAFT" && !live[id]
-                          ? t(" · CMS draft", " · Πρόχειρο CMS")
-                          : ""}
-                      </small>
-                    </span>
-                    <span className="pub-status" data-status={status}>
-                      {required && <LockKeyhole />}
-                      {required
-                        ? t("Required", "Απαραίτητο")
-                        : !doc
-                          ? t("Remove", "Διαγραφή")
-                          : live[id]
-                            ? t("Edited", "Επεξεργασμένο")
-                            : t("New", "Νέο")}
-                    </span>
-                  </label>
+                  </div>
                 )
               })}
             </section>

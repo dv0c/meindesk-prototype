@@ -117,6 +117,7 @@ async function serialize<T>(siteId: string, run: (tx: Tx) => Promise<T>): Promis
       )
     } catch (e) {
       if (attempt >= 3 || (e as { code: string }).code !== "P2034") throw e
+      await new Promise((resolve) => setTimeout(resolve, 25 * 2 ** attempt))
     }
   }
 }

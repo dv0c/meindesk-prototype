@@ -1,3 +1,4 @@
+import { differences, revertField } from "./draftDiff"
 import { blockHTML } from "@/article-editor/html"
 import { prismaClient as db } from "@/lib/prisma-client"
 import { deletionBlocker } from "./documentActions"
@@ -28,6 +29,15 @@ export const command = z.discriminatedUnion("op", [
     changes: z.array(documentSchema),
     deleted: z.array(id),
     label: z.string().max(120).optional(),
+  }),
+  z.object({
+    op: z.literal("revertDraft"),
+    generation: z.number().int(),
+    id,
+    path: z
+      .array(z.union([id, z.number().int().nonnegative()]))
+      .nonempty()
+      .optional(),
   }),
   z.object({ op: z.literal("publish"), generation: z.number().int(), ids: z.array(id).nonempty() }),
   z.object({ op: z.literal("unpublishArticle"), generation: z.number().int(), id }),
@@ -98,8 +108,7 @@ export function imported(raw: Awaited<ReturnType<typeof originals>>, type: strin
   const { site, pages, articles, collections, categories } = raw
   const docs = starter(type, site.title)
   if ((site.settings as { mode?: string })?.mode === "cms") docs.site.data.api = "legacy"
-  if (articles.length)
-    for (const d of Object.values(docs)) if (d.kind === "article") delete docs[d.id]
+  if (articles.length) for (const d of Object.values(docs)) if (d.kind === "article") delete docs[d.id]
   for (const a of articles) {
     if (["DELETED", "BANNED"].includes(a.status)) continue
     const html = cleanHTML(a.html || "")
@@ -116,13 +125,7 @@ export function imported(raw: Awaited<ReturnType<typeof originals>>, type: strin
       Array.isArray(content.blocks) &&
       content.blocks.every((b) => typeof b?.source === "string")
         ? content.blocks.map((b) =>
-            node(
-              "HTML",
-              { gutenberg: b.source, html: blockHTML(b.source) },
-              {},
-              [],
-              b.label || "Block",
-            ),
+            node("HTML", { gutenberg: b.source, html: blockHTML(b.source) }, {}, [], b.label || "Block"),
           )
         : [body]
     docs[a.id] = doc(
@@ -343,6 +346,33 @@ async function commit(siteId: string, author: string, request: unknown) {
         await write(draft, input.changes)
         if (!draft.home || !draft.site) throw Error("Home and site settings are required")
         await save("checkpoint", input.label || "Autosave", draft)
+      } else if (input.op === "revertDraft") {
+        const key = input.id
+        if (draft[key] === live[key]) throw Error(conflict)
+        const docs = await materialize(siteId, draft, tx)
+        const current = docs[key]
+        const original = live[key] ? (await materialize(siteId, { [key]: live[key] }, tx))[key] : undefined
+        if (!original) {
+          if (input.path || !current) throw Error(conflict)
+          delete docs[key]
+          const reason = deletionBlocker(current, docs)
+          if (reason) throw Error(reason)
+          delete draft[key]
+        } else {
+          if (input.path && !current) throw Error(conflict)
+          const next = input.path
+            ? documentSchema.parse(revertField(original, current, input.path))
+            : original
+          docs[key] = next
+          if (!differences(original, next).length) draft[key] = live[key]
+          else await write(draft, [next])
+        }
+        validateRelease(docs)
+        await save(
+          "checkpoint",
+          ("Revert " + (current || original!).title + " " + (input.path?.join(".") || "")).slice(0, 120),
+          draft,
+        )
       } else if (input.op === "unpublishArticle") {
         const current = await materialize(siteId, live, tx)
         const article = current[input.id]
