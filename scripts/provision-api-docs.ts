@@ -6,7 +6,9 @@ import { prismaClient as db } from "../src/lib/prisma-client"
 import { provisionProject } from "../src/builder/createProject"
 import { guideHome } from "../src/builder/siteApiGuide"
 import { validateRelease } from "../src/builder/model"
-import { change, workspace } from "../src/builder/repository"
+import { differences } from "../src/builder/draftDiff"
+import { documentSchema } from "../src/builder/documentSchema"
+import { change, workspace, materialize, versions } from "../src/builder/repository"
 
 async function provision() {
   const email = process.argv[2]
@@ -40,15 +42,53 @@ async function provision() {
     ))
   const w = await workspace(site.id)
   if (!w || w.docs.home?.data.sitesGuide !== "v2") throw Error("Unexpected website")
-  if (style && (!w.release || w.draft.home !== w.live.home)) throw Error("Review existing edits manually")
+  if (style) {
+    if (!w.release || !w.live.home) throw Error("Missing published guide")
+    // Style both revisions independently so unfinished content stays private.
+    const published = await materialize(site.id, w.live)
+    const home = published.home
+    if (home.data.sitesGuide !== "v2") throw Error("Unexpected published guide")
+    const edits = differences(home, w.docs.home)
+    console.log(
+      "Draft differences",
+      edits.length,
+      edits.slice(0, 8).map((d) => d.path.join(".")),
+    )
+    if (!styleDocs(home)) return
+    styleDocs(w.docs.home)
+    const remaining = differences(home, w.docs.home)
+    console.log("Remaining private differences", remaining.length)
+    await db.$transaction(
+      async (tx) => {
+        const { write, save } = versions(tx, site.id, user.id)
+        const live = { ...w.live },
+          draft = { ...w.draft }
+        await save("checkpoint", "Before docs redesign", draft)
+        await write(live, [documentSchema.parse(home)])
+        if (remaining.length) await write(draft, [documentSchema.parse(w.docs.home)])
+        else draft.home = live.home
+        validateRelease(await materialize(site.id, live, tx))
+        await save("checkpoint", "Redesign API docs with Canvas templates", draft)
+        const release = await save("release", "Published Sites API redesign", live)
+        const result = await tx.studioWorkspace.updateMany({
+          where: { siteId: site.id, generation: w.generation },
+          data: { draft, live, release, generation: { increment: 1 } },
+        })
+        if (!result.count) throw Error("Workspace changed")
+        console.log("Docs release", release)
+      },
+      { timeout: 30000 },
+    )
+    return
+  }
   if (!w.release) {
     if (w.generation !== 0) throw Error("Review existing edits manually")
     await change(site.id, user.id, { op: "publish", generation: 0, ids: Object.keys(w.docs) })
   }
   const rebuild = process.argv[3] === "--native-guide"
-  if ((style || rebuild || process.argv[3] === "--write-guide") && w.release) {
+  if ((rebuild || process.argv[3] === "--write-guide") && w.release) {
     if (w.draft.home !== w.live.home) throw Error("Pending home changes")
-    const updated = style ? styleDocs(w.docs.home) : upgradeGuide(w.docs.home)
+    const updated = upgradeGuide(w.docs.home)
     if ((rebuild && nativeGuide(w.docs.home)) || updated) {
       validateRelease(w.docs)
       const saved = await change(site.id, user.id, {
@@ -56,11 +96,7 @@ async function provision() {
         generation: w.generation,
         changes: [w.docs.home],
         deleted: [],
-        label: style
-          ? "Redesign API docs with Canvas templates"
-          : rebuild
-            ? "Rebuild documentation with native layers"
-            : "Document scoped API writes",
+        label: rebuild ? "Rebuild documentation with native layers" : "Document scoped API writes",
       })
       await change(site.id, user.id, { op: "publish", generation: saved.generation, ids: ["home"] })
     }
