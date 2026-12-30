@@ -8,6 +8,7 @@ import { BookOpen, Braces, Copy, Loader2, Play, Terminal } from "lucide-react"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import {
+  validProject,
   methods,
   scopeFor,
   sampleBody,
@@ -26,6 +27,7 @@ export function ApiPlayground({
   hideHeader = false,
   preferV2 = false,
   allowWrites = false,
+  publicDocs = false,
 }: {
   siteId: string
   className?: string
@@ -33,6 +35,7 @@ export function ApiPlayground({
   hideHeader?: boolean
   preferV2?: boolean
   allowWrites?: boolean
+  publicDocs?: boolean
 }) {
   const [v2, version] = useState(preferV2)
   const [method, chooseMethod] = useState<Method>("GET")
@@ -40,6 +43,10 @@ export function ApiPlayground({
   const [revision, match] = useState("")
   const [bodies, edit] = useState<Record<string, string>>({})
   const writing = allowWrites && v2 && method !== "GET"
+  const [project, setProject] = useState("")
+  const personal = publicDocs && v2
+  const target = personal ? project.trim() || (writing ? "" : siteId) : siteId
+  const invalidProject = personal && !validProject(target)
   const hasBody = writing && method !== "DELETE"
   const token = secret.trim().replace(/^Bearer\s+/i, "")
   const endpoints = writing
@@ -83,7 +90,7 @@ export function ApiPlayground({
   const url =
     origin +
     (v2 ? "/api/v2/" : "/api/v1/") +
-    siteId +
+    (invalidProject ? "YOUR_PROJECT_ID" : target) +
     "/" +
     path.replace(/:(\w+)/g, (match, key) => encodeURIComponent(values[key]?.trim() || "") || match) +
     (search.size ? "?" + search : "")
@@ -97,9 +104,11 @@ export function ApiPlayground({
     /mdw_[\w-]{43}/.test(url) ||
     (writing && method !== "POST" && !/^[a-zA-Z0-9_-]{1,80}$/.test(values.id?.trim() || ""))
   const badRevision = rev && !/^[a-f0-9]{24}$/i.test(rev)
-  const disabled = loading || invalid || !!bodyError || badKey || badId || !!badRevision
+  const disabled = invalidProject || loading || invalid || !!bodyError || badKey || badId || !!badRevision
   const samples =
-    bodyError || badId || badRevision ? null : snippets(method, url, hasBody ? raw : undefined, rev)
+    invalidProject || bodyError || badId || badRevision
+      ? null
+      : snippets(method, url, hasBody ? raw : undefined, rev)
   const code =
     tab === "cURL"
       ? samples?.curl
@@ -130,7 +139,9 @@ export function ApiPlayground({
           resource +
           "/" +
           values.id.trim() +
-          " from the draft? The live site stays unchanged until you publish.",
+          " from project " +
+          target +
+          " in the draft? The live site stays unchanged until you publish.",
       )
     )
       return
@@ -207,7 +218,8 @@ export function ApiPlayground({
         </a>
       </header>
       <form
-        className="grid gap-4 p-5"
+        className="grid min-w-0 grid-cols-1 gap-4 p-5"
+        autoComplete="off"
         onSubmit={(e) => {
           e.preventDefault()
           void send()
@@ -218,7 +230,7 @@ export function ApiPlayground({
             <div
               role="group"
               aria-label="HTTP method"
-              className="inline-flex max-w-full rounded-xl bg-muted p-1"
+              className="inline-flex max-w-full flex-wrap rounded-xl bg-muted p-1"
             >
               {methods.map((m) => (
                 <button
@@ -228,7 +240,7 @@ export function ApiPlayground({
                   aria-pressed={m === method}
                   onClick={() => switchMethod(m)}
                   className={cn(
-                    "rounded-lg px-2 py-2 font-mono text-xs font-semibold sm:px-4",
+                    "rounded-lg px-2 py-2 font-mono text-xs font-semibold sm:px-3",
                     m === method ? "bg-background shadow-sm" : "text-muted-foreground",
                     m === method &&
                       {
@@ -289,6 +301,35 @@ export function ApiPlayground({
             </Button>
           )}
         </div>
+        {personal && (
+          <label className="grid min-w-0 gap-2 text-xs font-medium">
+            Project ID {writing ? "· required" : "· optional"}
+            <Input
+              aria-label="Project ID"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={writing ? "Your 24-character project ID" : siteId}
+              disabled={loading}
+              value={project}
+              aria-invalid={invalidProject && !!project}
+              onChange={(e) => {
+                setProject(e.target.value.trim())
+                authorize("")
+                match("")
+                set({})
+                edit({})
+                show(null)
+              }}
+            />
+            <span className="font-normal text-muted-foreground">
+              {invalidProject && project
+                ? "Enter a 24-character hexadecimal ID."
+                : writing
+                  ? "Use the project ID from Developer Hub and a key for that project."
+                  : "Leave blank to try the published docs site."}
+            </span>
+          </label>
+        )}
         <div className="flex min-w-0 items-center gap-3 rounded-lg border bg-muted/40 px-3 py-2">
           <strong className="font-mono text-xs">{method}</strong>
           <code className="min-w-0 flex-1 select-all break-all text-xs leading-5">{url}</code>
@@ -341,7 +382,7 @@ export function ApiPlayground({
                   spellCheck={false}
                   aria-label="API key"
                   placeholder="mdw_…"
-                  disabled={loading}
+                  disabled={loading || invalidProject}
                   value={secret}
                   onChange={(e) => {
                     authorize(e.target.value)
@@ -424,9 +465,11 @@ export function ApiPlayground({
               </div>
             )}
             <div className="flex flex-wrap items-center justify-end gap-3">
-              <a className="mr-auto text-xs underline" href={"/dashboard/" + siteId + "?panel=publish"}>
-                Review drafts
-              </a>
+              {!invalidProject && (
+                <a className="mr-auto text-xs underline" href={"/dashboard/" + target + "?panel=publish"}>
+                  Review drafts
+                </a>
+              )}
               <Button
                 type="submit"
                 disabled={disabled}
@@ -453,9 +496,7 @@ export function ApiPlayground({
           {result && (
             <>
               <b
-                className={
-                  result.status >= 200 && result.status < 300 ? "text-emerald-600" : "text-red-600"
-                }
+                className={result.status >= 200 && result.status < 300 ? "text-emerald-600" : "text-red-600"}
               >
                 {result.status || "Network error"}
               </b>{" "}

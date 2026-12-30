@@ -499,3 +499,19 @@ test("documentation templates stay scoped to their native blocks",()=>{
   assert.equal(guideKind(header,true),"Header")
   assert.equal(guideKind(header,false),"")
 })
+
+import { validProject } from "../src/components/Settings/playgroundRequest"
+import { upgradeGuide } from "../src/builder/writeGuide"
+test("official playground targets a specific project and documents scoped draft writes", () => {
+  assert.ok(validProject("0123456789abcdef01234567"))
+  for (const id of ["", "../site", "https://example.org", "mdw_" + "a".repeat(43)])
+    assert.equal(validProject(id), false)
+  assert.match(builderInstructions, /Never request keys/)
+  const page = guideHome()
+  const note = guideLayers(page.nodes).find(n => n.p.text?.includes("official docs playground"))!
+  assert.match(note.p.text, /project ID from Developer Hub/)
+  note.p.text = note.p.text.replace("In the official docs playground, select v2 and POST, PATCH or DELETE. Enter your project ID from Developer Hub.", "The public playground supports GET only. In Dashboard → Connections, select v2 and POST, PATCH or DELETE.")
+  assert.equal(upgradeGuide(page), true)
+  assert.match(note.p.text, /official docs playground/)
+  assert.equal(upgradeGuide(page), false)
+})

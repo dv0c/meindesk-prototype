@@ -44,5 +44,5 @@ export default async function Docs({ searchParams }: { searchParams: Promise<{ s
     delete d.data.file
     delete d.data.originalStatus
   }
-  return <Reader id={id} docs={docs} pageId={page.id} />
+  return <Reader official={!!guide && guide.id === id} id={id} docs={docs} pageId={page.id} />
 }

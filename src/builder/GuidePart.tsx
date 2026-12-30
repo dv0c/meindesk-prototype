@@ -1,5 +1,5 @@
 "use client"
-import { useEffect, useRef, useState } from "react"
+import { createContext, useContext, useEffect, useRef, useState } from "react"
 import { guidePreset } from "./guidePresets"
 import {
   Search,
@@ -24,6 +24,8 @@ import { walk, type Dict, type Doc } from "./model"
 import "./native-guide.css"
 import "./guide-skins.css"
 
+export const OfficialDocs = createContext(false)
+
 export function GuidePart({
   trying,
   p,
@@ -39,6 +41,7 @@ export function GuidePart({
   editing: boolean
   preview: boolean
 }) {
+  const official = useContext(OfficialDocs) && !editing && !preview
   const ref = useRef<HTMLDivElement>(null)
   const [open, toggle] = useState(false)
   const [active, mark] = useState("")
@@ -264,7 +267,7 @@ export function GuidePart({
         </>
       )
     if (p.component === "GuidePlayground")
-      return <ApiPlayground siteId={siteId} title={p.label} preferV2={p.versionApi !== "v1"} />
+      return <ApiPlayground publicDocs={official} allowWrites={official} siteId={siteId} title={p.label} preferV2={p.versionApi !== "v1"} />
     if (p.component === "GuideSchema")
       return (
         <a href={"/api/v2/" + siteId + "/openapi.json"} download="meindesk.json">

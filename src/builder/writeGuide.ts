@@ -1,4 +1,4 @@
-import { node, type Block, type Doc } from "./model"
+import { walk, node, type Block, type Doc } from "./model"
 const text = (text: string) => node("Text", { text })
 const code = (label: string, code: string) =>
   node("Component", { component: "DocumentationCode", version: "1", label, code }, {}, [], label)
@@ -10,7 +10,7 @@ const section = (anchor: string, title: string, method: string, ...children: Blo
     [node("Heading", { text: title, level: "2" }), ...children],
     title,
   )
-const playgroundHelp = "The public playground supports GET only. In Dashboard → Connections, select v2 and POST, PATCH or DELETE. Enter a scoped key and a JSON object for POST or PATCH. Use data.id for PATCH and DELETE, and optionally data.revision for If-Match. These requests change real drafts."
+const playgroundHelp = "In the official docs playground, select v2 and POST, PATCH or DELETE. Enter your project ID from Developer Hub. Enter a scoped key and a JSON object for POST or PATCH. Use data.id for PATCH and DELETE, and optionally data.revision for If-Match. These requests change real drafts."
 export function writeGuide() {
   const curl = (method: string, path: string, body?: object) =>
     code(
@@ -137,7 +137,15 @@ export function writeGuide() {
   ]
 }
 export function upgradeGuide(page: Doc) {
-  if(page.data.guideLayout==="blocks") return false
+  if(page.data.guideLayout==="blocks") {
+    const keys = walk(page.nodes).find(n => n.p.anchor === "write-keys")
+    const note = keys?.children.find(n => n.p.text?.includes("The public playground supports GET only."))
+    if (!note) return false
+    const next = note.p.text.replace(/The public playground supports GET only\.[^.]*DELETE\. Enter a scoped key[^]*?These requests change real drafts\./, playgroundHelp)
+    if (next === note.p.text) throw Error("Unexpected playground help")
+    note.p.text = next
+    return true
+  }
   const keys = page.nodes.find((n) => n.p.anchor === "write-keys")
   if (keys) {
     const old = "The playground only sends public GET requests."

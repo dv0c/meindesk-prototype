@@ -12,13 +12,14 @@ import {
 import { Sheet } from "@/builder/view"
 import { layout, walk, type Library } from "@/builder/model"
 import { ApiPlayground } from "@/components/Settings/ApiPlayground"
+import { OfficialDocs } from "@/builder/GuidePart"
 import { guideFields, type GuideField } from "@/builder/guideLayout"
 import "./guide.css"
 
-export default function Reader(props: React.ComponentProps<typeof LegacyReader>) {
+export default function Reader(props: React.ComponentProps<typeof LegacyReader> & { official?: boolean }) {
   const page = props.docs[props.pageId]
   if (page.data.guideLayout === "blocks")
-    return props.children || <Sheet docs={props.docs} page={page} siteId={props.id} />
+    return props.children || <OfficialDocs.Provider value={!!props.official}><Sheet docs={props.docs} page={page} siteId={props.id} /></OfficialDocs.Provider>
   return <LegacyReader {...props} />
 }
 

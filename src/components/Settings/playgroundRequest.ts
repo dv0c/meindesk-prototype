@@ -1,4 +1,7 @@
 import { resources } from "@/builder/contentV2"
+export function validProject(id: string) {
+  return /^[a-f0-9]{24}$/i.test(id)
+}
 export type Resource = (typeof resources)[number]
 export const methods = ["GET", "POST", "PATCH", "DELETE"] as const
 export type Method = (typeof methods)[number]
