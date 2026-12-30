@@ -1,4 +1,5 @@
 "use client"
+import {guideKind,guidePreset} from "./guidePresets"
 import {GuidePart} from "./GuidePart"
 import {parts} from "./nativeGuide"
 import {VectorIcon} from "./VectorIcon"
@@ -53,6 +54,7 @@ export function layerZone(t: HTMLElement, e: Pick<MouseEvent,"clientX"|"clientY"
   return horizontal ? (f > 0.5 ? "right" : "left") : f > 0.5 ? "after" : "before"
 }
 type View = {
+  guidePreview?: {id:string;name:string}
   pendingWidgetSources?: readonly string[]
   restoreCard?: (id:string,slot:CardSlot)=>void
   addPanel?: (id:string)=>void
@@ -420,6 +422,9 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
   const { docs, design } = c
   const p = props(n, record, docs),
     id = locked || n.id
+  const previewName=c.guidePreview?.id===id?c.guidePreview.name:undefined
+  const kind=guideKind(n,c.page.data.apiDocs==="yes")
+  const skin=kind && guidePreset(kind,previewName||p.guidePreset)
   const code = "md" + useId().replace(/[^a-z0-9]/gi, "")
   const [changed, toggle] = useState(false)
   const [editing, write] = useState(false)
@@ -713,7 +718,7 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
             layerId={id} handlers={c.uiHandlers} bindings={c.uiBindings} design={!!design}/>
           </Suspense>
         }
-        if (Object.hasOwn(parts,p.component) && p.version==="1") return <GuidePart p={p} page={c.page} siteId={c.siteId} editing={!!design || !!c.preview && !c.open} preview={!!c.preview}/>
+        if (Object.hasOwn(parts,p.component) && p.version==="1") return <GuidePart trying={!!previewName} p={previewName?{...p,guidePreset:previewName}:p} page={c.page} siteId={c.siteId} editing={!!design || !!c.preview && !c.open} preview={!!c.preview}/>
         if (p.component === "DocumentationCode" && p.version === "1")
           return <DocumentationCode code2={p.code2} label2={p.label2} code3={p.code3} label3={p.label3} code={p.code} label={p.label} siteId={c.siteId} editing={!!design} />
         return (
@@ -983,6 +988,8 @@ function Layer({ n, record, stack, locked }: Render & { n: Block }) {
         style={motion}
         role={p.navigationLabel?"navigation":undefined}
         aria-label={p.navigationLabel||undefined}
+        data-doc-skin={skin || undefined}
+        data-doc-kind={skin ? kind : undefined}
         data-safe-area={p.safeArea}
         data-reserve-bottom={p.reserveBottom}
         data-md-persistent={p.persistent==="yes"||undefined}

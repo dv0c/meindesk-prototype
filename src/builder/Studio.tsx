@@ -419,6 +419,7 @@ function EditorView({
   const [fold, collapse] = useState<Dict>({}),
     [query, filter] = useState(""),
     [area, measure] = useState(800)
+  const [previewPreset,previewGuide]=useState("")
   const guidePanel = useRef<HTMLDetailsElement>(null)
   const measureLayer = useRef<(() => void) | null>(null)
   const stopPlacement=useRef<(() => void)|undefined>(undefined)
@@ -3004,6 +3005,7 @@ function EditorView({
                               }}
                             >
                               <CanvasSheet
+                                guidePreview={previewPreset && contentTab ? {id:selected, name:previewPreset} : undefined}
                                 onLayout={field => {
                                   mark([])
                                   select("")
@@ -3043,7 +3045,7 @@ function EditorView({
                                         const ancestors: Dict = {}
                                         for(let owner=parent(d.nodes,id);owner;owner=parent(d.nodes,owner.id)) ancestors[owner.id]=""
                                         collapse(previous=>({...previous,...ancestors}))
-                                        if(find(d.nodes,id)?.type==="Component"){ showContent(true); showMotion(false) }
+                                        if(d.data.guideLayout==="blocks"||find(d.nodes,id)?.type==="Component"){ showContent(true); showMotion(false) }
                                       }
                                     }
                                   },
@@ -3264,6 +3266,7 @@ function EditorView({
                     setup={token=>showPanel("analytics",token)} />}
                   {linkedOverlays(layers).get(n.id)?.map(o=><button type="button" className="ms-row" key={o.id} onClick={()=>{select(o.id);revealLayer(o.id);showContent(true);showMotion(false)}}>Edit {o.name} · {overlayEvent(o)}</button>)}
                   <Inspector
+                    previewGuide={previewGuide}
                     {...editor}
                     {...{ n, device, actions, contentTab, detach }}
                     addPanel={addPanel}

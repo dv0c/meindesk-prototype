@@ -22,14 +22,17 @@ import {
 import { ApiPlayground } from "@/components/Settings/ApiPlayground"
 import { walk, type Dict, type Doc } from "./model"
 import "./native-guide.css"
+import "./guide-skins.css"
 
 export function GuidePart({
+  trying,
   p,
   page,
   siteId,
   editing,
   preview,
 }: {
+  trying?:boolean
   p: Dict
   page: Doc
   siteId: string
@@ -169,6 +172,11 @@ export function GuidePart({
             <span>{p.label}</span>
             {p.shortcut !== "Hide" && <kbd>⌘ K</kbd>}
           </button>
+          {trying && <div className={"guide-search-demo guide-"+preset} aria-hidden="true">
+            <strong><Search size={15}/>{p.placeholder||p.label}</strong>
+            {rich&&<div>{facets.map(f=><em key={f}>{f}</em>)}</div>}
+            {links.slice(0,3).map(l=><div key={l.anchor}>{l.title}{rich&&p.excerpts!=="Hide"&&<small>{l.description}</small>}</div>)}
+          </div>}
           {!editing && (
             <CommandDialog
               open={open}

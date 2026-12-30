@@ -431,7 +431,7 @@ test("review isolates edits and never applies arbitrary revert paths",()=>{
  assert.equal(differences(original,undefined).length,1)
 })
 
-import {guidePreset, presetsFor} from "../src/builder/guidePresets"
+import {guidePreset, guideKind, presetsFor} from "../src/builder/guidePresets"
 import {guideHome} from "../src/builder/siteApiGuide"
 import {nativeGuide} from "../src/builder/nativeGuide"
 import {walk as guideLayers} from "../src/builder/model"
@@ -487,12 +487,15 @@ test("playground validates JSON and generates server-side write examples", () =>
 
 test("documentation templates stay scoped to their native blocks",()=>{
   assert.match(builderInstructions,/Docs presets in Content/)
-  for(const name of ["GuideSearch","GuideNavigation","GuideContents"]){
+  for(const name of ["GuideSearch","GuideNavigation","GuideContents","GuidePlayground","GuideSchema","GuideProject","DocumentationCode","Header","Section","Heading","Table","Quote","Text","Grid","Stack"]){
     const choices=presetsFor(name)
     assert.ok(choices.length>=4)
     for(const preset of choices) assert.equal(guidePreset(name,preset),preset)
     assert.equal(guidePreset(name,"unknown"),choices[0])
   }
   assert.equal(guidePreset("GuideSearch","Accordion"),"Explorer")
-  assert.equal(guidePreset("GuidePlayground","Terminal"),undefined)
+  assert.equal(guidePreset("GuidePlayground","Terminal"),"Console")
+  const header = guideHome().nodes[0]
+  assert.equal(guideKind(header,true),"Header")
+  assert.equal(guideKind(header,false),"")
 })

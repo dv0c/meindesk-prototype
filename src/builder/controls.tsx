@@ -1,4 +1,5 @@
-import {guidePreset,presetsFor} from "./guidePresets"
+import {guideKind} from "./guidePresets"
+import {GuideTemplates} from "./GuideTemplates"
 import {parts} from "./nativeGuide"
 import {cardGroups,hasPanels,panelKind} from "./panelLayers"
 import {OverlayInspector} from "./OverlayInspector"
@@ -610,6 +611,7 @@ export function Settings({
   )
 }
 export type InspectorProps = Editor & {
+  previewGuide?:(name:string)=>void
   addPanel:(id:string)=>void
   upgradePanels:(id:string)=>void
   editPanel:(id:string)=>void
@@ -664,6 +666,7 @@ const options: Record<string, string[]> = {
 import {TrackingField} from "./TrackingField"
 
 export function Inspector({
+  previewGuide,
   addPanel,upgradePanels,editPanel,update,
   n,
   d,
@@ -876,6 +879,8 @@ export function Inspector({
       {contentTab && <>
       <section className="ms-section">
         <strong className="ins-layer-name">{n.name}</strong>
+        {previewGuide && <GuideTemplates key={n.id} kind={guideKind(n,d.data.apiDocs==="yes")} value={p.guidePreset}
+          preview={previewGuide} apply={guidePreset=>patch({p:{guidePreset}})}/>}
         {tracking}
         {n.type==="Button"&&<NotificationAction label="on click" message="Notification" tone="normal" raw={p.clickNotice} save={clickNotice=>patch({p:{clickNotice}})}/>}
         {n.type==="Form"&&<>
@@ -926,15 +931,6 @@ export function Inspector({
           </>
         })() : Object.hasOwn(parts,p.component) ? (
           <>
-            {!!presetsFor(p.component).length && <fieldset className="guide-presets">
-              <legend>Template</legend>
-              {presetsFor(p.component).map(name=><button type="button" key={name}
-                data-preview={name} data-search={p.component==="GuideSearch"||undefined}
-                aria-pressed={guidePreset(p.component,p.guidePreset)===name}
-                onClick={()=>patch({p:{guidePreset:name}})}>
-                <span aria-hidden="true"><i/><i/><i/></span>{name}
-              </button>)}
-            </fieldset>}
             {prop("label","Label")}
             {p.component==="GuideSearch" && <>{prop("emptyLabel","No results")}{prop("excerpts","Descriptions",["Show","Hide"])}{prop("shortcut","Shortcut",["Show","Hide"])}</>}
             {p.component==="GuideSearch" && prop("placeholder","Search prompt")}
