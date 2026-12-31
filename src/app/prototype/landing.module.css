@@ -379,6 +379,10 @@
     margin-block: 32px 64px;
     mask-image: none;
   }
+  /* Paint the first visible cards immediately while the rail keeps moving. */
+  .track > div {
+    animation: none;
+  }
   .track button {
     margin: 0 10px;
   }

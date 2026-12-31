@@ -57,6 +57,7 @@ export function Showcase({ en, features }: { en: boolean; features: Feature[] })
                         sizes="(max-width: 1228px) 215px, (max-width: 1943px) 17.5vw, 340px"
                         quality={65}
                         priority={!copy && index < 2}
+                        fetchPriority={copy || index > 1 ? "low" : index === 0 ? "high" : "auto"}
                         alt=""
                       />
                       {index === 1 && (
